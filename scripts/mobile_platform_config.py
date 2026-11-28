@@ -81,10 +81,22 @@ def harden_ios(mobile: pathlib.Path) -> None:
     data = path.read_text(encoding="utf-8")
     if CHANNEL in data:
         return
-    anchor = "GeneratedPluginRegistrant.register(with: self)"
-    if data.count(anchor) != 1:
+    modern = "GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)"
+    legacy = "GeneratedPluginRegistrant.register(with: self)"
+    if data.count(modern) == 1:
+        # Flutter 3.41+ uses UIScene; plugin channel goes on the implicit engine.
+        anchor = modern
+        snippet = SWIFT_SECURITY.replace(
+            'if let controller = window?.rootViewController as? FlutterViewController {',
+            'if let registrar = engineBridge.pluginRegistry.registrar('
+            'forPlugin: "dyrakdgramSecurity") {').replace(
+            'controller.binaryMessenger', 'registrar.messenger()')
+    elif data.count(legacy) == 1:
+        anchor = legacy
+        snippet = SWIFT_SECURITY
+    else:
         raise ValueError("Unexpected iOS AppDelegate structure; refusing to patch")
-    data = data.replace(anchor, anchor + SWIFT_SECURITY)
+    data = data.replace(anchor, anchor + snippet)
     path.write_text(data, encoding="utf-8")
     if CHANNEL not in path.read_text(encoding="utf-8"):
         raise ValueError("iOS security channel was not installed")

@@ -47,6 +47,25 @@ class MobilePlatformConfigTest(unittest.TestCase):
             mod.harden_ios(mobile)
             self.assertEqual(path.read_text().count(mod.CHANNEL), 1)
 
+    def test_ios_modern_uiscene_flutter_callback(self):
+        with tempfile.TemporaryDirectory() as directory:
+            mobile = pathlib.Path(directory)
+            path = mobile / "ios/Runner/AppDelegate.swift"
+            path.parent.mkdir(parents=True)
+            path.write_text(
+                "import Flutter\\nclass AppDelegate: FlutterImplicitEngineDelegate {\\n"
+                "func didInitializeImplicitFlutterEngine("
+                "_ engineBridge: FlutterImplicitEngineBridge) {\\n"
+                "GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)\\n"
+                "}\\n}\\n", encoding="utf-8")
+            mod.harden_ios(mobile)
+            content = path.read_text(encoding="utf-8")
+            self.assertIn("engineBridge.pluginRegistry.registrar(", content)
+            self.assertIn("registrar.messenger()", content)
+            self.assertNotIn("window?.rootViewController", content)
+            mod.harden_ios(mobile)
+            self.assertEqual(path.read_text().count(mod.CHANNEL), 1)
+
     def test_ios_fails_closed_when_template_changes(self):
         with tempfile.TemporaryDirectory() as directory:
             mobile = pathlib.Path(directory)
