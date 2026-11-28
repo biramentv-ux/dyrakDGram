@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:path_provider/path_provider.dart';
 
@@ -128,6 +129,12 @@ class TelegramController extends ChangeNotifier {
         '$base${Platform.pathSeparator}files-$environment');
     await database.create(recursive: true);
     await downloads.create(recursive: true);
+    if (Platform.isIOS) {
+      // Refuse initialization if TDLib data could be included in iCloud backup.
+      const security = MethodChannel('dyrakdgram/security');
+      await security.invokeMethod<void>('excludeFromBackup', database.path);
+      await security.invokeMethod<void>('excludeFromBackup', downloads.path);
+    }
     send('setTdlibParameters', <String, dynamic>{
       'use_test_dc': testDc,
       'database_directory': database.path,

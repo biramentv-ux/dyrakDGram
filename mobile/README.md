@@ -50,3 +50,5 @@ The app reads the Telegram API ID and hash from the user on each initialization 
 New mobile CI checks only compile/analyze/test source with mocked TDLib. A passing CI check proves neither the presence of official native TDLib libraries nor real message delivery. See `docs/MOBILE_RELEASE.md`.
 
 For exact pinned upstream commit, SHA-256 binary audit and provisional SBOM generation, see [Native provenance](../docs/MOBILE_NATIVE_PROVENANCE.md).
+
+Platform scaffolds must be hardened **after** `flutter create` and **before** any build: `python3 ../scripts/mobile_platform_config.py --mobile . --platform all` from `mobile/` (or `python3 scripts/mobile_platform_config.py` from repository root). Android backup is disabled; an iOS native method channel explicitly excludes TDLib directories from iCloud backup. The app refuses iOS TDLib initialization if exclusion fails. This is a code safeguard, **not** a completed backup/uninstall audit on physical devices.

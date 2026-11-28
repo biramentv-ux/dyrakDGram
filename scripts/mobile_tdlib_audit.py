@@ -128,11 +128,7 @@ def spdx(lock: dict, files: list[dict]) -> dict:
         "licenseConcluded": "NOASSERTION",
         "licenseDeclared": src["license"],
         "filesAnalyzed": False,
-        "externalRefs": [{
-            "referenceCategory": "PERSISTENT-ID",
-            "referenceType": "gitoid",
-            "referenceLocator": "gitoid:blob:sha1:" + src["revision"]
-        }],
+        "sourceInfo": "Pinned upstream Git commit " + src["revision"],
     }]
     for index, dependency in enumerate(lock["external_dependencies"]):
         packages.append({

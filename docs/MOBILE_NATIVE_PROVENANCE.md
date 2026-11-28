@@ -74,3 +74,5 @@ Never commit Apple signing identities, passwords or Telegram credentials.
 - [ ] Produce signed APK/AAB and IPA from *exact* audited and pinned inputs.
 
 No real device tests have been run by this source-only automation.
+
+The generated Flutter platform scaffolds are security-hardened by `scripts/mobile_platform_config.py`. Android sets `allowBackup=false`, data-extraction rules for cloud/device transfer and `usesCleartextTraffic=false`. iOS registers a restricted `excludeFromBackup` channel to set `URLResourceValues.isExcludedFromBackup` for TDLib data directories under application support. This must pass actual Android/iPhone install/backup tests before production approval.
