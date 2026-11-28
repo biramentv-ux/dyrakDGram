@@ -36,7 +36,7 @@ jobs:
       - name: Exercise authentication and messaging UI with mock TDLib events
         run: node --test web/app/app.test.mjs
       - name: Validate native TDLib smoke-test parser (no Telegram account)
-        run: python -m unittest discover -s tests -p test_tdlib_native_smoke.py
+        run: python -m unittest discover -s tests -p "test_tdlib_*.py"
       - name: Check Rust code
         run: cargo check --workspace
       - name: Run Rust tests

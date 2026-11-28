@@ -7,7 +7,13 @@
 <script type="module" src="app.js"></script>
 </head>
 <body>
-<header><strong>✦ dyrakDGram</strong><small>TDLib • експериментална версия</small><span id="status">Свързване…</span></header>
+<header><strong>✦ dyrakDGram</strong><small>TDLib • експериментална версия</small>
+<div class="profile-switcher" aria-label="Локални Telegram акаунти">
+<select id="profile-picker" aria-label="Активен Telegram профил" disabled></select>
+<button id="profile-switch" type="button" disabled>Смени</button>
+<button id="profile-create" type="button" disabled>+ Акаунт</button>
+</div>
+<span id="status">Свързване…</span></header>
 <main>
 <section id="welcome" class="panel">
 <h1>Telegram клиент</h1>

@@ -18,6 +18,7 @@ const HISTORY_SIZE = 40;
 let loginMethod = null;
 let currentState = "";
 let toastTimer = null;
+let profileSwitchPending = false;
 
 function toast(value) {
   $("notice").textContent = String(value);
@@ -27,9 +28,82 @@ function toast(value) {
 }
 
 async function request(method, args = {}, extra = "") {
+  if (profileSwitchPending) throw new Error("Изчакай рестартиране след смяна на Telegram профила.");
   const payload = { "@type": method, ...args };
   if (extra) payload["@extra"] = extra;
   await invoke("telegram_send", { request: payload });
+}
+
+
+function renderProfiles(registry) {
+  const select = $("profile-picker");
+  select.replaceChildren();
+  const profiles = registry?.profiles || [];
+  for (const profile of profiles) {
+    if (!profile?.id || !profile?.label) continue;
+    const option = document.createElement("option");
+    option.value = String(profile.id);
+    option.textContent = String(profile.label);
+    select.append(option);
+  }
+  select.value = String(registry?.selected_id || registry?.launched_id || "primary");
+  select.disabled = profiles.length === 0;
+  $("profile-switch").disabled = profiles.length === 0;
+  $("profile-create").disabled = profiles.length >= 16;
+}
+
+async function refreshProfiles() {
+  const state = await invoke("telegram_profile_list");
+  renderProfiles(state);
+  if (state?.restart_required) {
+    // This process is still bound to the previous TDLib session.
+    profileSwitchPending = true;
+    authorization("authorizationStateWaitTdlibParameters");
+    $("setup").hidden = true;
+    $("login").hidden = true;
+    $("status").textContent = "Смени профила чрез рестартиране";
+  }
+}
+
+async function activateProfile(profileId) {
+  if (!profileId) return;
+  const result = await invoke("telegram_profile_select", { profileId });
+  if (!result?.restart_required) {
+    await refreshProfiles();
+    return;
+  }
+  // The native session remains the previous account until process restart.
+  profileSwitchPending = true;
+  authorization("authorizationStateWaitTdlibParameters");
+  $("setup").hidden = true;
+  $("login").hidden = true;
+  $("profile-switch").disabled = true;
+  $("profile-create").disabled = true;
+  $("profile-picker").disabled = true;
+  $("status").textContent = "Смяна на Telegram акаунта…";
+  try {
+    if (typeof window.__TAURI__?.process?.relaunch !== "function") {
+      throw new Error("Relaunch API is unavailable");
+    }
+    await window.__TAURI__.process.relaunch();
+  } catch (error) {
+    toast("Профилът е избран. Затвори и отвори приложението отново, за да завършиш превключването.");
+  }
+}
+
+async function createProfile() {
+  const input = prompt("Име на нов локален Telegram профил (не се запазват пароли):", "");
+  if (input == null) return;
+  const label = input.trim();
+  if (!label || [...label].length > 48) {
+    toast("Въведи име от 1 до 48 символа.");
+    return;
+  }
+  try {
+    const profile = await invoke("telegram_profile_create", { label });
+    await refreshProfiles();
+    await activateProfile(profile.id);
+  } catch (error) { toast("Профил: " + String(error)); }
 }
 
 function runtimeStatus(value) {
@@ -515,6 +589,7 @@ function renderMessages() {
 }
 
 function eventReceived(event) {
+  if (profileSwitchPending) return;
   const type = event?.["@type"];
   const extra = String(event?.["@extra"] || "");
   if (type === "updateAuthorizationState") {
@@ -684,6 +759,11 @@ async function compose(event) {
 }
 
 async function boot() {
+  $("profile-create").addEventListener("click", createProfile);
+  $("profile-switch").addEventListener("click", async () => {
+    try { await activateProfile($("profile-picker").value); }
+    catch (error) { toast("Профил: " + String(error)); }
+  });
   $("setup").addEventListener("submit", configure);
   $("login").addEventListener("submit", login);
   $("compose").addEventListener("submit", compose);
@@ -727,6 +807,7 @@ async function boot() {
     if (event.payload === "ready") request("getAuthorizationState").catch(toast);
   });
   try {
+    await refreshProfiles();
     const status = await invoke("telegram_status");
     runtimeStatus(status);
     if (status === "ready") await request("getAuthorizationState");

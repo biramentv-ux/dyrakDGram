@@ -9,11 +9,11 @@ permissions:
   actions: read
 
 concurrency:
-  group: dyrakdgram-v0.3.0-alpha.3-publish
+  group: dyrakdgram-v0.4.0-alpha.1-publish
   cancel-in-progress: false
 
 env:
-  RELEASE_TAG: v0.3.0-alpha.3
+  RELEASE_TAG: v0.4.0-alpha.1
 
 jobs:
   verify:
@@ -89,7 +89,7 @@ jobs:
         run: |
           node --check web/app/app.js
           node --test web/app/app.test.mjs
-          python -m unittest discover -s tests -p test_tdlib_native_smoke.py
+          python -m unittest discover -s tests -p "test_tdlib_*.py"
           cargo test --workspace -- --test-threads=1
       - name: Compile release GUI executable
         shell: bash
@@ -102,7 +102,7 @@ jobs:
           New-Item -ItemType Directory -Force -Path preview | Out-Null
           Copy-Item target/release/dyrak-dgram.exe preview/dyrak-dgram.exe
           Copy-Item docs/RELEASE_ALPHA.md preview/README.md
-          Compress-Archive -Path preview/* -DestinationPath "dyrakDGram-v0.3.0-alpha.3-windows-${{ runner.arch }}-requires-TDLib.zip" -Force
+          Compress-Archive -Path preview/* -DestinationPath "dyrakDGram-v0.4.0-alpha.1-windows-${{ runner.arch }}-requires-TDLib.zip" -Force
       - name: Archive macOS or Linux preview (not a DMG or DEB)
         if: runner.os != 'Windows'
         shell: bash
@@ -112,11 +112,11 @@ jobs:
           cp target/release/dyrak-dgram preview/
           cp docs/RELEASE_ALPHA.md preview/README.md
           chmod +x preview/dyrak-dgram
-          tar -czf "dyrakDGram-v0.3.0-alpha.3-${{ matrix.platform }}-${{ runner.arch }}-requires-TDLib.tar.gz" -C preview .
+          tar -czf "dyrakDGram-v0.4.0-alpha.1-${{ matrix.platform }}-${{ runner.arch }}-requires-TDLib.tar.gz" -C preview .
       - uses: actions/upload-artifact@v4
         with:
           name: preview-${{ matrix.platform }}-${{ runner.arch }}
-          path: dyrakDGram-v0.3.0-alpha.3-*
+          path: dyrakDGram-v0.4.0-alpha.1-*
           if-no-files-found: error
           retention-days: 30
 
@@ -166,7 +166,7 @@ jobs:
           gh release create "$RELEASE_TAG" release-files/* \
             --repo "$GITHUB_REPOSITORY" \
             --target "$VALIDATED_SHA" \
-            --title "dyrakDGram v0.3.0 Alpha 3 - TDLib developer preview" \
+            --title "dyrakDGram v0.4.0 Alpha 1 - TDLib developer preview" \
             --notes-file docs/RELEASE_ALPHA.md \
             --prerelease
           gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json url --jq '.url'

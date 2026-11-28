@@ -1,6 +1,6 @@
 [package]
 name = "dyrak-dgram"
-version = "0.3.0-alpha.3"
+version = "0.4.0-alpha.1"
 description = "DyrakDGram desktop client foundation powered by TDLib"
 authors = ["DyrakArmy contributors"]
 license = "MIT"
@@ -11,7 +11,7 @@ build = "build.rs"
 tauri-build = { version = "1.5", features = [] }
 
 [dependencies]
-tauri = { version = "1.8", features = ["dialog-open"] }
+tauri = { version = "1.8", features = ["dialog-open", "process-relaunch"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 libloading = "0.8"

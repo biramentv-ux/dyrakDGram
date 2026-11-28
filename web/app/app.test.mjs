@@ -33,7 +33,12 @@ class Node {
   }
 }
 
-function client() {
+function client(initialProfiles = null) {
+  const profileList = initialProfiles || [{ id: "primary", label: "Основен профил" }];
+  let selectedProfile = "primary";
+  let launchedProfile = "primary";
+  let profileCounter = 0;
+  let relaunches = 0;
   const elements = new Map();
   const handlers = new Map();
   const calls = [];
@@ -47,11 +52,34 @@ function client() {
         tauri: {
           invoke: async (method, args) => {
             calls.push({ method, args });
-            return method === "telegram_status" ? "ready" : undefined;
+            if (method === "telegram_status") return "ready";
+            if (method === "telegram_profile_list") return {
+              profiles: profileList,
+              selected_id: selectedProfile,
+              launched_id: launchedProfile,
+              restart_required: selectedProfile !== launchedProfile
+            };
+            if (method === "telegram_profile_create") {
+              profileCounter++;
+              const profile = {id: String(profileCounter).padStart(32, "0"), label: args.label};
+              profileList.push(profile);
+              return profile;
+            }
+            if (method === "telegram_profile_select") {
+              if (!profileList.some((profile) => profile.id === args.profileId)) {
+                throw Error("Unknown profile");
+              }
+              selectedProfile = args.profileId;
+              return { selected_id: selectedProfile, restart_required: selectedProfile !== launchedProfile };
+            }
+            return undefined;
           }
         },
         event: {
           listen: async (name, fn) => { handlers.set(name, fn); }
+        },
+        process: {
+          relaunch: async () => { relaunches++; }
         }
       }
     },
@@ -73,7 +101,7 @@ function client() {
   const sends = (method) => calls
     .filter((call) => call.method === "telegram_send" && call.args.request["@type"] === method)
     .map((call) => call.args.request);
-  return { get, calls, handlers, emit, sends };
+  return { get, calls, handlers, emit, sends, relaunchCount: () => relaunches };
 }
 
 test("TDLib login and chat messages are forwarded via real native IPC", async () => {
@@ -472,4 +500,53 @@ test("stale server-side chat search replies cannot affect a newer query", async 
   const second = app.sends("searchChatsOnServer").at(-1);
   app.emit({"@type":"chats","@extra":second["@extra"],chat_ids:[]});
   assert.match(app.get("known-chat-hint").textContent,/Няма/);
+});
+
+
+test("separate Telegram profile creation keeps old account chat state out of the switched UI", async () => {
+  const app = client();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(app.get("profile-picker").value, "primary");
+  app.emit({"@type":"updateAuthorizationState",
+    authorization_state:{"@type":"authorizationStateReady"}});
+  app.emit({"@type":"chat",id:77,title:"Old Account",
+    positions:[{order:10,list:{"@type":"chatListMain"}}]});
+  app.get("chats").children[0].click();
+  app.emit({"@type":"messages","@extra":"history:77:0",messages:[{
+    id:8,chat_id:77,date:100,
+    content:{"@type":"messageText",text:{text:"Previous account data"}}
+  }]});
+  assert.equal(app.get("messages").children.length,1);
+  await app.get("profile-create").click();
+  const created = app.calls.find((c) => c.method === "telegram_profile_create");
+  assert.equal(created.args.label, "Отредактиран текст");
+  const selected = app.calls.find((c) => c.method === "telegram_profile_select");
+  assert.equal(selected.args.profileId,"00000000000000000000000000000001");
+  assert.equal(app.relaunchCount(),1);
+  assert.equal(app.get("messages").children.length,0);
+  assert.equal(app.get("chats").children.length,0);
+  app.emit({"@type":"updateNewMessage",message:{
+    chat_id:77,id:88,date:200,
+    content:{"@type":"messageText",text:{text:"Old session response"}}
+  }});
+  assert.equal(app.get("messages").children.length,0,"old TDLib events must be quarantined");
+  const before = app.sends("getChatHistory").length;
+  assert.equal(before,1);
+});
+
+test("explicit profile picker switches only to registered profile with app relaunch", async () => {
+  const other = "0123456789abcdef0123456789abcdef";
+  const app = client([
+    {id:"primary",label:"Основен профил"},
+    {id:other,label:"Работен акаунт"}
+  ]);
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(app.get("profile-picker").children.length,2);
+  app.get("profile-picker").value = other;
+  await app.get("profile-switch").click();
+  assert.equal(app.relaunchCount(),1);
+  assert.equal(app.get("profile-switch").disabled,true);
+  const selected = app.calls.filter((c)=>c.method==="telegram_profile_select").at(-1);
+  assert.equal(selected.args.profileId,other);
+  assert.match(app.get("status").textContent,/Смяна/);
 });

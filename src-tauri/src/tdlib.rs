@@ -28,10 +28,11 @@ pub struct TelegramBridge {
     sender: mpsc::Sender<Value>,
     status: Arc<Mutex<String>>,
     app_data: PathBuf,
+    launched_profile_id: String,
 }
 
 impl TelegramBridge {
-    pub fn start(app: AppHandle, app_data: PathBuf) -> Result<Self, String> {
+    pub fn start(app: AppHandle, app_data: PathBuf, launched_profile_id: String) -> Result<Self, String> {
         let (sender, receiver) = mpsc::channel();
         let status = Arc::new(Mutex::new("starting".to_owned()));
         let worker_status = Arc::clone(&status);
@@ -43,10 +44,12 @@ impl TelegramBridge {
             sender,
             status,
             app_data,
+            launched_profile_id,
         })
     }
 
     fn send(&self, request: Value) -> Result<(), String> {
+        crate::profiles::ensure_active(&self.app_data, &self.launched_profile_id)?;
         self.sender
             .send(request)
             .map_err(|_| "Telegram worker has stopped".to_owned())
@@ -514,7 +517,9 @@ pub fn telegram_configure(
     if database_passphrase.chars().count() < 12 {
         return Err("Database passphrase must contain at least 12 characters".into());
     }
-    let profile = tdlib_profile_directory(&state.app_data, use_test_dc);
+    crate::profiles::ensure_active(&state.app_data, &state.launched_profile_id)?;
+    let selected_root = crate::profiles::active_directory(&state.app_data, &state.launched_profile_id)?;
+    let profile = tdlib_profile_directory(&selected_root, use_test_dc);
     std::fs::create_dir_all(&profile).map_err(|e| e.to_string())?;
     let mut database_passphrase = database_passphrase;
     let database_key_result = derive_database_key(&profile, &database_passphrase);

@@ -2,6 +2,7 @@
 //! Only verified TDLib messaging commands are exposed to the UI.
 //! Legacy payment/Premium demo plugins are intentionally NOT registered.
 
+mod profiles;
 mod tdlib;
 
 use tauri::Manager;
@@ -16,7 +17,10 @@ fn main() {
                 )
             })?;
             std::fs::create_dir_all(&app_data)?;
-            let bridge = tdlib::TelegramBridge::start(app.handle(), app_data)?;
+            let profiles = profiles::ProfileStore::new(app_data.clone())?;
+            let launched_id = profiles.launched_id().to_owned();
+            let bridge = tdlib::TelegramBridge::start(app.handle(), app_data, launched_id)?;
+            app.manage(profiles);
             app.manage(bridge);
             Ok(())
         })
@@ -26,6 +30,9 @@ fn main() {
             tdlib::telegram_send,
             tdlib::telegram_pick_document,
             tdlib::telegram_pick_attachment,
+            profiles::telegram_profile_list,
+            profiles::telegram_profile_create,
+            profiles::telegram_profile_select,
         ])
         .run(tauri::generate_context!())
         .expect("Unable to start dyrakDGram desktop window");
