@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="bg">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>dyrakDGram | Telegram</title>
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<header><strong>✦ dyrakDGram</strong><small>TDLib • начален етап</small><span id="status">Свързване…</span></header>
+<main>
+<section id="welcome" class="panel">
+<h1>Telegram клиент</h1>
+<p>Реална TDLib интеграция. Няма симулирани Premium, Stars или плащания.</p>
+<p id="error" class="error" hidden></p>
+<form id="setup" hidden>
+<h2>Telegram API ключове</h2><p>Използвай собствените си API ID и hash от <a href="https://my.telegram.org">my.telegram.org</a>.</p>
+<label>API ID <input id="api-id" type="number" min="1" required></label>
+<label>API hash <input id="api-hash" type="password" minlength="32" maxlength="32" required autocomplete="off"></label>
+<button>Започни</button>
+</form>
+<form id="login" hidden>
+<h2 id="auth-title">Вход</h2><p id="auth-hint"></p>
+<label id="auth-label" for="auth-value">Стойност</label>
+<input id="auth-value" type="text" required autocomplete="off">
+<button>Продължи</button>
+</form>
+</section>
+<section id="messenger" hidden>
+<aside>
+<div class="chat-header"><h2>Разговори</h2><button id="refresh" type="button">↻</button></div>
+<div id="chats"></div><button class="logout" id="logout">Изход</button>
+</aside>
+<div class="conversation">
+<h2 id="chat-title">Избери разговор</h2>
+<div id="messages"></div>
+<form id="compose"><input id="message" placeholder="Напиши съобщение…" maxlength="4096" required disabled><button id="send" disabled>Изпрати</button></form>
+</div>
+</section>
+</main><div id="notice" role="status"></div>
+</body></html>
