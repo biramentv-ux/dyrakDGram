@@ -1,3 +1,5 @@
+> **СЪСТОЯНИЕ КЪМ 28.11.2026:** Описаните по-долу функции са амбиция, а не доказано работещ продукт. Новият TDLib клиент е в клон feat/telegram-tdlib-client-foundation. За новите функции и ограничения виж [docs/TELEGRAM_CLIENT.md](docs/TELEGRAM_CLIENT.md). Старите payment/Premium/Stars демонстрации не са активни.
+
 
 # dyrakDGram
 
