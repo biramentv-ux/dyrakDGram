@@ -12,7 +12,7 @@ use std::fs::{self, OpenOptions};
 use std::io::Write;
 use std::path::{Path, PathBuf};
 #[cfg(unix)]
-use std::os::unix::fs::OpenOptionsExt;
+use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
 use std::sync::Mutex;
 use tauri::State;
 
@@ -190,6 +190,12 @@ impl ProfileStore {
         if registry.profiles.iter().any(|p| p.id == id) { return Err("Profile ID collision".into()); }
         let root = directory(&self.root, &id)?;
         fs::create_dir_all(&root).map_err(|e| format!("Cannot create profile: {e}"))?;
+        // New profile data is private on Unix regardless of a permissive umask.
+        #[cfg(unix)]
+        for protected in [self.root.join("accounts"), root.clone()] {
+            fs::set_permissions(&protected, fs::Permissions::from_mode(0o700))
+                .map_err(|e| format!("Cannot protect local profile directory: {e}"))?;
+        }
         registry.profiles.push(Profile { id: id.clone(), label: trimmed.to_owned() });
         save(&self.root, &registry)?;
         Ok(json!({ "id": id, "label": trimmed }))
