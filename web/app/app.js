@@ -106,6 +106,49 @@ async function createProfile() {
   } catch (error) { toast("Профил: " + String(error)); }
 }
 
+
+let templateExtensions = [];
+
+function renderTemplates(entries) {
+  templateExtensions = Array.isArray(entries) ? entries : [];
+  const dropdown = $("template-choice");
+  dropdown.replaceChildren();
+  for (let i = 0; i < templateExtensions.length; i++) {
+    const template = templateExtensions[i];
+    const option = document.createElement("option");
+    option.value = String(i);
+    option.textContent = String(template.plugin_name || "Шаблони") + ": " + String(template.label || "Съобщение");
+    dropdown.append(option);
+  }
+  dropdown.disabled = templateExtensions.length === 0;
+  $("template-insert").disabled = templateExtensions.length === 0;
+  if (templateExtensions.length) dropdown.value = "0";
+}
+
+async function refreshTemplates() {
+  const response = await invoke("telegram_template_extensions");
+  renderTemplates(response?.templates || []);
+}
+
+function insertTemplate() {
+  if (activeChat === null) {
+    toast("Избери разговор, преди да използваш шаблон.");
+    return;
+  }
+  const index = Number($("template-choice").value);
+  if (!Number.isSafeInteger(index) || index < 0 || index >= templateExtensions.length) return;
+  const template = templateExtensions[index];
+  if (typeof template.text !== "string" || template.text.length > 4096) {
+    toast("Невалиден шаблон.");
+    return;
+  }
+  // This is inert text, not HTML and not an automatic Telegram send.
+  $("message").value = template.text;
+  drafts.set(activeChat, template.text);
+  $("message").focus?.();
+  toast("Шаблонът е вмъкнат. Провери го преди изпращане.");
+}
+
 function runtimeStatus(value) {
   $("status").textContent = value === "ready" ? "TDLib е зареден" : value;
   if (value.startsWith("error:")) {
@@ -759,6 +802,11 @@ async function compose(event) {
 }
 
 async function boot() {
+  $("template-insert").addEventListener("click", insertTemplate);
+  $("template-import").addEventListener("click", async () => {
+    try { await invoke("telegram_import_template_extension"); }
+    catch (error) { toast("Импорт на шаблон: " + String(error)); }
+  });
   $("profile-create").addEventListener("click", createProfile);
   $("profile-switch").addEventListener("click", async () => {
     try { await activateProfile($("profile-picker").value); }
@@ -802,12 +850,22 @@ async function boot() {
   }
   await listen("telegram:event", (event) => eventReceived(event.payload));
   await listen("telegram:file-error", (event) => toast("Файл: " + String(event.payload)));
+  await listen("telegram:template-extension", (event) => {
+    if (event.payload?.ok) {
+      toast("Импортирани локални шаблони.");
+      refreshTemplates().catch((error) => toast("Шаблони: " + String(error)));
+    } else {
+      toast("Шаблони: " + String(event.payload?.error || "Невалиден JSON"));
+    }
+  });
   await listen("telegram:status", (event) => {
     runtimeStatus(String(event.payload));
     if (event.payload === "ready") request("getAuthorizationState").catch(toast);
   });
   try {
     await refreshProfiles();
+    try { await refreshTemplates(); }
+    catch (error) { toast("Шаблони: " + String(error)); }
     const status = await invoke("telegram_status");
     runtimeStatus(status);
     if (status === "ready") await request("getAuthorizationState");

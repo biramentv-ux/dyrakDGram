@@ -24,7 +24,7 @@
 1. Reproducible packaging from **reviewed official TDLib native binaries** with pinned provenance and SBOM; OS-specific signed installers and macOS notarization with owner's signing credentials.
 2. Independent, qualified security review of FFI lifetime safety, Tauri protocol/CSP, dynamic library search paths, platform ACLs, key handling, profile switching and backups.
 3. Authenticated Telegram GUI E2E tests with two controlled accounts, including failed login, wrong passphrase, network drops, old-session event injection, media file boundary cases and protected-content chats.
-4. No untrusted JavaScript plugin execution without a separate permissioned/sandboxed extension host. Legacy Premium, Stars and fake purchase example code remains disabled.
+4. Data-only JSON template extensions use strict validation and explicit insertion into the editor without execution. No untrusted JavaScript plugin execution without a separate permissioned/sandboxed extension host. Legacy Premium, Stars and fake purchase example code remains disabled.
 5. Proper VoIP stack with authenticated media encryption, device controls, permission prompts and call cancellation. Adding a call button without this stack does not constitute working calls.
 6. On Windows/macOS check OS relaunch behavior, upgrades, multiple app instances and signing/SmartScreen/Gatekeeper behavior on a clean physical device.
 

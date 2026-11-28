@@ -1,0 +1,238 @@
+//! Explicitly user-approved data-only message-template extensions.
+//! There is NO plugin script execution, WASI, network import, or Telegram
+//! send permission. Arbitrary native/JS plugins stay disabled pending audit.
+
+use serde::Deserialize;
+use serde_json::{json, Value};
+use std::collections::HashSet;
+use std::fs::{self, OpenOptions};
+use std::io::Write;
+use std::path::{Path, PathBuf};
+#[cfg(unix)]
+use std::os::unix::fs::OpenOptionsExt;
+use tauri::{AppHandle, Manager};
+
+const MAX_MANIFEST_BYTES: usize = 32 * 1024;
+const MAX_MANIFESTS: usize = 32;
+const MAX_TEMPLATES: usize = 24;
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct MessageTemplate {
+    id: String,
+    label: String,
+    text: String,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct TemplateManifest {
+    schema_version: u32,
+    id: String,
+    name: String,
+    version: String,
+    templates: Vec<MessageTemplate>,
+}
+
+fn identifier(value: &str) -> bool {
+    (3..=64).contains(&value.len())
+        && value.bytes().all(|x| x.is_ascii_lowercase() || x.is_ascii_digit() || x == b'-')
+        && !value.starts_with('-')
+        && !value.ends_with('-')
+}
+
+fn short_printable(value: &str, limit: usize) -> bool {
+    !value.trim().is_empty()
+        && value.chars().count() <= limit
+        && !value.chars().any(char::is_control)
+}
+
+fn parse_manifest(raw: &[u8]) -> Result<TemplateManifest, String> {
+    if raw.is_empty() || raw.len() > MAX_MANIFEST_BYTES {
+        return Err("Template extension file must be 1 to 32768 bytes".into());
+    }
+    let manifest: TemplateManifest = serde_json::from_slice(raw)
+        .map_err(|_| "Template extension JSON does not match the allowed schema")?;
+    if manifest.schema_version != 1 || !identifier(&manifest.id)
+        || !short_printable(&manifest.name, 64)
+        || !short_printable(&manifest.version, 32)
+        || manifest.templates.is_empty() || manifest.templates.len() > MAX_TEMPLATES {
+        return Err("Template extension metadata or number of templates is invalid".into());
+    }
+    let mut ids = HashSet::new();
+    for entry in &manifest.templates {
+        if !identifier(&entry.id) || !ids.insert(entry.id.as_str())
+            || !short_printable(&entry.label, 64)
+            || entry.text.trim().is_empty()
+            || entry.text.chars().count() > 4096
+            || entry.text.chars().any(|ch| ch.is_control() && ch != '\n' && ch != '\t') {
+            return Err("Template extension contains invalid or duplicated template".into());
+        }
+    }
+    Ok(manifest)
+}
+
+fn extension_dir(app_data: &Path) -> PathBuf { app_data.join("extensions").join("templates") }
+
+fn app_data_dir(app: &AppHandle) -> Result<PathBuf, String> {
+    app.path_resolver().app_data_dir()
+        .ok_or_else(|| "Could not determine private application data directory".into())
+}
+
+fn manifest_dir(app_data: &Path) -> Result<PathBuf, String> {
+    let directory = extension_dir(app_data);
+    if let Ok(info) = fs::symlink_metadata(&directory) {
+        if info.file_type().is_symlink() {
+            return Err("Template extensions directory must not be a symlink".into());
+        }
+    }
+    Ok(directory)
+}
+
+fn list_templates(app_data: &Path) -> Result<Value, String> {
+    let directory = manifest_dir(app_data)?;
+    if !directory.exists() {
+        return Ok(json!({"templates": []}));
+    }
+    let mut entries = Vec::new();
+    for entry in fs::read_dir(&directory).map_err(|e| format!("Cannot list extensions: {e}"))? {
+        let entry = entry.map_err(|e| e.to_string())?;
+        if entry.path().extension().and_then(|x| x.to_str()) != Some("json") { continue; }
+        if entry.file_type().map_err(|e| e.to_string())?.is_symlink() {
+            return Err("Symlinked template manifests are not allowed".into());
+        }
+        entries.push(entry.path());
+        if entries.len() > MAX_MANIFESTS {
+            return Err("Too many local template extension files".into());
+        }
+    }
+    entries.sort();
+    let mut output = Vec::new();
+    let mut plugin_ids = HashSet::new();
+    for path in entries {
+        let size = fs::metadata(&path).map_err(|e| e.to_string())?.len();
+        if size == 0 || size > MAX_MANIFEST_BYTES as u64 {
+            return Err("Template extension file exceeds size limit".into());
+        }
+        let raw = fs::read(&path).map_err(|e| e.to_string())?;
+        let manifest = parse_manifest(&raw)?;
+        if !plugin_ids.insert(manifest.id.clone()) {
+            return Err("Duplicate template extension ID".into());
+        }
+        for template in manifest.templates {
+            output.push(json!({
+                "plugin_id": manifest.id.clone(),
+                "plugin_name": manifest.name.clone(),
+                "template_id": template.id,
+                "label": template.label,
+                "text": template.text,
+            }));
+        }
+    }
+    Ok(json!({"templates": output}))
+}
+
+fn import_manifest(app_data: &Path, selected_file: &Path) -> Result<String, String> {
+    if !selected_file.is_file() {
+        return Err("Selected template extension is not a file".into());
+    }
+    let size = fs::metadata(selected_file).map_err(|e| e.to_string())?.len();
+    if size == 0 || size > MAX_MANIFEST_BYTES as u64 {
+        return Err("Selected extension exceeds 32768 bytes".into());
+    }
+    let bytes = fs::read(selected_file).map_err(|e| e.to_string())?;
+    let manifest = parse_manifest(&bytes)?;
+    let directory = manifest_dir(app_data)?;
+    fs::create_dir_all(&directory).map_err(|e| format!("Cannot store template extension: {e}"))?;
+    let destination = directory.join(format!("{}.json", manifest.id));
+    let mut opts = OpenOptions::new();
+    opts.write(true).create_new(true);
+    #[cfg(unix)]
+    opts.mode(0o600);
+    let mut file = opts.open(&destination)
+        .map_err(|_| "This extension already exists or could not be saved")?;
+    if let Err(error) = file.write_all(&bytes).and_then(|_| file.sync_all()) {
+        drop(file);
+        let _ = fs::remove_file(&destination);
+        return Err(format!("Cannot save template extension: {error}"));
+    }
+    Ok(manifest.id)
+}
+
+#[tauri::command]
+pub fn telegram_template_extensions(app: AppHandle) -> Result<Value, String> {
+    list_templates(&app_data_dir(&app)?)
+}
+
+#[tauri::command]
+pub fn telegram_import_template_extension(app: AppHandle) -> Result<(), String> {
+    let root = app_data_dir(&app)?;
+    let handle = app.clone();
+    tauri::api::dialog::FileDialogBuilder::new()
+        .set_title("Избери JSON шаблони за съобщения")
+        .add_filter("JSON шаблони", &["json"])
+        .pick_file(move |file| {
+            if let Some(path) = file {
+                let result = import_manifest(&root, &path);
+                let event = match result {
+                    Ok(id) => json!({ "ok": true, "plugin_id": id }),
+                    Err(error) => json!({ "ok": false, "error": error })
+                };
+                let _ = handle.emit_all("telegram:template-extension", event);
+            }
+        });
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn sample() -> Vec<u8> {
+        r#"{"schema_version":1,"id":"starter-templates","name":"Стартови шаблони","version":"1.0.0","templates":[{"id":"hello","label":"Поздрав","text":"Здравей!\nКак си?"}]}"#.as_bytes().to_vec()
+    }
+
+    #[test]
+    fn accepts_data_only_template_manifest() {
+        let result = parse_manifest(&sample()).unwrap();
+        assert_eq!(result.id, "starter-templates");
+        assert_eq!(result.templates.len(), 1);
+    }
+
+    #[test]
+    fn denies_arbitrary_capabilities_or_js_code_fields() {
+        let raw = br#"{"schema_version":1,"id":"hacker-plugin","name":"Hacker","version":"1","permissions":["telegram.send"],"templates":[{"id":"unsafe","label":"Bad","text":"X"}]}"#;
+        assert!(parse_manifest(raw).is_err());
+    }
+
+    #[test]
+    fn invalid_ids_and_duplicate_templates_are_refused() {
+        let input = String::from_utf8(sample()).unwrap().replace("starter-templates", "../evil");
+        assert!(parse_manifest(input.as_bytes()).is_err());
+        let repeated = r#"{"schema_version":1,"id":"sample","name":"Test","version":"1","templates":[{"id":"same","label":"One","text":"Text"},{"id":"same","label":"Two","text":"Text"}]}"#;
+        assert!(parse_manifest(repeated.as_bytes()).is_err());
+    }
+
+    #[test]
+    fn scripts_are_never_executed_and_templates_must_be_plain_data() {
+        assert!(!identifier("../escape"));
+        assert!(!identifier("Bad_Name"));
+        assert!(!short_printable("bad\nname", 64));
+        let raw = r#"{"schema_version":1,"id":"data-only","name":"X","version":"1","templates":[{"id":"template-one","label":"Button","text":"<img onerror=alert(1)>"}]}"#;
+        assert!(parse_manifest(raw.as_bytes()).is_ok());
+        // The renderer inserts only a text string into the composer, never HTML.
+    }
+
+    #[test]
+    fn overly_large_or_non_json_extensions_are_rejected() {
+        assert!(parse_manifest(&vec![b'x'; 40_000]).is_err());
+        assert!(parse_manifest(b"this-is-not-json").is_err());
+    }
+
+    #[test]
+    fn empty_directory_has_no_executable_plugins() {
+        let directory = std::env::temp_dir().join("dyrakdgram-uninstalled-extensions-test");
+        let result = list_templates(&directory).unwrap();
+        assert_eq!(result["templates"].as_array().unwrap().len(), 0);
+    }
+}

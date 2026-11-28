@@ -4,6 +4,7 @@
 
 mod profiles;
 mod tdlib;
+mod template_extensions;
 
 use tauri::Manager;
 
@@ -33,6 +34,8 @@ fn main() {
             profiles::telegram_profile_list,
             profiles::telegram_profile_create,
             profiles::telegram_profile_select,
+            template_extensions::telegram_template_extensions,
+            template_extensions::telegram_import_template_extension,
         ])
         .run(tauri::generate_context!())
         .expect("Unable to start dyrakDGram desktop window");

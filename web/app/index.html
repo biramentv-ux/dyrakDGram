@@ -74,7 +74,12 @@
 <option value="audio">Аудио</option>
 <option value="animation">GIF</option>
 </select>
-</label><button id="attach" type="button" title="Избери файл за изпращане" disabled>📎</button><input id="message" placeholder="Напиши съобщение…" maxlength="4096" required disabled><button id="send" disabled>Изпрати</button></form>
+</label><button id="attach" type="button" title="Избери файл за изпращане" disabled>📎</button>
+<label class="template-picker-label" for="template-choice">Шаблон
+<select id="template-choice" aria-label="Шаблон за съобщение" disabled></select></label>
+<button id="template-insert" type="button" disabled>Вмъкни</button>
+<button id="template-import" type="button" title="Импортирай локален JSON шаблон">+Шаблон</button>
+<input id="message" placeholder="Напиши съобщение…" maxlength="4096" required disabled><button id="send" disabled>Изпрати</button></form>
 </div>
 </section>
 </main><div id="notice" role="status"></div>
