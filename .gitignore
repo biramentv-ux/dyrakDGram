@@ -35,3 +35,12 @@ generated/
 
 # Portable build
 portable/
+
+# Never commit staged native libraries or user TDLib session data
+/src-tauri/resources/tdlib/*.dll
+/src-tauri/resources/tdlib/*.so
+/src-tauri/resources/tdlib/*.dylib
+/src-tauri/resources/tdlib/*.pdb
+**/tdlib-data/
+**/database.salt
+**/tdlib/db.sqlite*

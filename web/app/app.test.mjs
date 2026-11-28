@@ -1,0 +1,247 @@
+import { readFileSync } from "node:fs";
+import { runInNewContext } from "node:vm";
+import test from "node:test";
+import assert from "node:assert/strict";
+
+class Node {
+  constructor(id = "") {
+    this.id = id;
+    this.hidden = false;
+    this.value = "";
+    this.textContent = "";
+    this.disabled = false;
+    this.children = [];
+    this.listeners = new Map();
+    this.classList = { add() {}, remove() {} };
+  }
+  addEventListener(name, callback) {
+    this.listeners.set(name, callback);
+  }
+  replaceChildren(...nodes) {
+    this.children = [...nodes];
+  }
+  append(...nodes) {
+    this.children.push(...nodes);
+  }
+  click() {
+    const callback = this.listeners.get("click");
+    if (callback) return callback({ preventDefault() {} });
+  }
+  submit() {
+    const callback = this.listeners.get("submit");
+    if (callback) return callback({ preventDefault() {} });
+  }
+}
+
+function client() {
+  const elements = new Map();
+  const handlers = new Map();
+  const calls = [];
+  const get = (id) => {
+    if (!elements.has(id)) elements.set(id, new Node(id));
+    return elements.get(id);
+  };
+  const sandbox = {
+    window: {
+      __TAURI__: {
+        tauri: {
+          invoke: async (method, args) => {
+            calls.push({ method, args });
+            return method === "telegram_status" ? "ready" : undefined;
+          }
+        },
+        event: {
+          listen: async (name, fn) => { handlers.set(name, fn); }
+        }
+      }
+    },
+    document: {
+      getElementById: get,
+      createElement: () => new Node(),
+    },
+    setTimeout: () => 1,
+    clearTimeout: () => {},
+    confirm: () => true,
+    console,
+    Date,
+    Map,
+  };
+  const code = readFileSync(new URL("./app.js", import.meta.url), "utf8");
+  runInNewContext(code, sandbox, { filename: "app.js" });
+  const emit = (payload) => handlers.get("telegram:event")({ payload });
+  const sends = (method) => calls
+    .filter((call) => call.method === "telegram_send" && call.args.request["@type"] === method)
+    .map((call) => call.args.request);
+  return { get, calls, handlers, emit, sends };
+}
+
+test("TDLib login and chat messages are forwarded via real native IPC", async () => {
+  const app = client();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(app.sends("getAuthorizationState").length, 1);
+
+  app.emit({ "@type": "updateAuthorizationState", authorization_state: { "@type": "authorizationStateWaitTdlibParameters" } });
+  assert.equal(app.get("setup").hidden, false);
+
+  app.get("api-id").value = "12345";
+  app.get("api-hash").value = "a".repeat(32);
+  app.get("database-passphrase").value = "test-password-12-characters";
+  await app.get("setup").submit();
+  const config = app.calls.find((call) => call.method === "telegram_configure");
+  assert.equal(config.args.apiId, 12345);
+  assert.equal(config.args.apiHash, "a".repeat(32));
+  assert.equal(config.args.databasePassphrase, "test-password-12-characters");
+  assert.equal(app.get("api-hash").value, "");
+  assert.equal(app.get("database-passphrase").value, "");
+
+  app.emit({ "@type": "updateAuthorizationState", authorization_state: { "@type": "authorizationStateWaitPhoneNumber" } });
+  assert.equal(app.get("login").hidden, false);
+  app.get("auth-value").value = "+359881234567";
+  await app.get("login").submit();
+  assert.equal(app.sends("setAuthenticationPhoneNumber")[0].phone_number, "+359881234567");
+
+  app.emit({ "@type": "updateAuthorizationState", authorization_state: { "@type": "authorizationStateWaitCode" } });
+  app.get("auth-value").value = "12345";
+  await app.get("login").submit();
+  assert.equal(app.sends("checkAuthenticationCode")[0].code, "12345");
+
+  app.emit({ "@type": "updateAuthorizationState", authorization_state: { "@type": "authorizationStateReady" } });
+  assert.equal(app.get("messenger").hidden, false);
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(app.sends("loadChats").length >= 1, true);
+
+  app.emit({ "@type": "chats", chat_ids: [321] });
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(app.sends("getChat")[0].chat_id, 321);
+
+  app.emit({
+    "@type": "chat", id: 321, title: "Тестов разговор",
+    last_message: { content: { "@type": "messageText", text: { text: "Здравей" } } },
+    positions: [{ order: 1, list: { "@type": "chatListMain" } }]
+  });
+  assert.equal(app.get("chats").children.length, 1);
+  app.get("chats").children[0].click();
+  assert.equal(app.sends("getChatHistory")[0].chat_id, 321);
+
+  const scriptPayload = "<img src=x onerror=alert(1)>";
+  app.emit({
+    "@type": "messages",
+    messages: [{ id: 1, chat_id: 321, date: 100, is_outgoing: false, content: {
+      "@type": "messageText", text: { text: scriptPayload }
+    } }]
+  });
+  const bubble = app.get("messages").children[0];
+  assert.equal(bubble.children[0].textContent, scriptPayload);
+
+  app.get("message").value = "Тестово съобщение";
+  await app.get("compose").submit();
+  assert.equal(app.sends("sendMessage")[0].chat_id, 321);
+  assert.equal(app.sends("sendMessage")[0].input_message_content.text.text, "Тестово съобщение");
+});
+
+test("Telegram error remains visible as a user notification", async () => {
+  const app = client();
+  await new Promise((resolve) => setImmediate(resolve));
+  app.emit({ "@type": "error", code: 400, message: "PHONE_NUMBER_INVALID" });
+  assert.match(app.get("notice").textContent, /PHONE_NUMBER_INVALID/);
+});
+
+
+test("registration and chat list search use real IPC without fake data", async () => {
+  const app = client();
+  await new Promise((resolve) => setImmediate(resolve));
+  app.emit({ "@type": "updateAuthorizationState", authorization_state: { "@type": "authorizationStateWaitRegistration" } });
+  assert.equal(app.get("register").hidden, false);
+  app.get("first-name").value = "Иван";
+  app.get("last-name").value = "Петров";
+  await app.get("register").submit();
+  assert.equal(app.sends("registerUser")[0].first_name, "Иван");
+  assert.equal(app.sends("registerUser")[0].last_name, "Петров");
+  app.emit({ "@type": "chat", id: 1, title: "Кодиране", positions: [{ order: "90", list: { "@type": "chatListMain" } }] });
+  app.emit({ "@type": "chat", id: 2, title: "Приятели", positions: [{ order: "91", list: { "@type": "chatListMain" } }] });
+  assert.equal(app.get("chats").children.length, 2);
+  app.get("chat-search").value = "коди";
+  app.get("chat-search").listeners.get("input")();
+  assert.equal(app.get("chats").children.length, 1);
+  assert.equal(app.get("chats").children[0].children[0].children[0].textContent, "Кодиране");
+});
+
+test("history requests correlate to their own chat and load older pages", async () => {
+  const app = client();
+  await new Promise((resolve) => setImmediate(resolve));
+  app.emit({ "@type": "chat", id: 3, title: "Първи чат", positions: [{ order: 2, list: { "@type": "chatListMain" } }] });
+  app.emit({ "@type": "chat", id: 4, title: "Втори чат", positions: [{ order: 1, list: { "@type": "chatListMain" } }] });
+  app.get("chats").children[0].click();
+  assert.equal(app.sends("getChatHistory")[0].chat_id, 3);
+  app.get("chats").children[1].click();
+  assert.equal(app.sends("getChatHistory")[1].chat_id, 4);
+  app.emit({ "@type": "messages", "@extra": "history:3:0",
+    messages: [{ id: 31, chat_id: 3, date: 10, content: { "@type": "messageText", text: { text: "не е тук" } } }] });
+  assert.equal(app.get("messages").children.length, 0, "late response must not leak chat 3 into chat 4");
+  app.emit({ "@type": "messages", "@extra": "history:4:0",
+    messages: [{ id: 41, chat_id: 4, date: 11, content: { "@type": "messageText", text: { text: "правилен" } } }] });
+  assert.equal(app.get("messages").children[0].children[0].textContent, "правилен");
+  assert.equal(app.get("older").hidden, false);
+  app.get("older").click();
+  const historyCall = app.sends("getChatHistory").at(-1);
+  assert.equal(historyCall.chat_id, 4);
+  assert.equal(historyCall.from_message_id, 41);
+  assert.equal(historyCall.offset, 1);
+  app.emit({ "@type": "messages", "@extra": "history:4:41", messages: [] });
+  assert.equal(app.get("older").hidden, true);
+});
+
+test("downloads a real TDLib file and displays its local location", async () => {
+  const app = client();
+  await new Promise((resolve) => setImmediate(resolve));
+  app.emit({ "@type": "chat", id: 7, title: "Файлове", positions: [{ order: 1, list: { "@type": "chatListMain" } }] });
+  app.get("chats").children[0].click();
+  app.emit({ "@type": "messages", "@extra": "history:7:0", messages: [{
+    id: 70, chat_id: 7, date: 100, is_outgoing: false,
+    content: { "@type": "messageDocument", document: { document: { id: 733, local: { is_downloading_completed: false } } } }
+  }] });
+  const downloadButton = app.get("messages").children[0].children[2];
+  assert.equal(downloadButton.textContent, "Изтегли файла");
+  downloadButton.click();
+  assert.equal(app.sends("downloadFile")[0].file_id, 733);
+  app.emit({ "@type": "updateFile", file: { id: 733, local: { is_downloading_completed: true, path: "/safe/test/document.pdf" } } });
+  assert.match(app.get("messages").children[0].children[2].textContent, /document.pdf/);
+});
+
+
+test("read acknowledgement opt-out and isolated in-memory drafts", async () => {
+  const app = client();
+  await new Promise((resolve) => setImmediate(resolve));
+  app.get("disable-read-receipts").checked = true;
+  app.emit({ "@type": "chat", id: 10, title: "Алфа", positions: [{order: 10,list:{"@type":"chatListMain"}}] });
+  app.emit({ "@type": "chat", id: 20, title: "Бета", positions: [{order: 9,list:{"@type":"chatListMain"}}] });
+  app.get("chats").children[0].click();
+  app.emit({ "@type": "messages", "@extra": "history:10:0",
+    messages: [{ id: 100, chat_id: 10, date: 100, is_outgoing: false,
+      content: {"@type":"messageText",text:{text:"непрочетено"}} }] });
+  assert.equal(app.sends("viewMessages").length, 0);
+  app.get("message").value = "чернова в алфа";
+  app.get("message").listeners.get("input")();
+  app.get("chats").children[1].click();
+  assert.equal(app.get("message").value, "");
+  app.get("message").value = "чернова в бета";
+  app.get("message").listeners.get("input")();
+  app.get("chats").children[0].click();
+  assert.equal(app.get("message").value, "чернова в алфа");
+  app.get("disable-read-receipts").checked = false;
+  app.emit({ "@type": "updateNewMessage", message: { id: 101, chat_id: 10, date: 101,
+    is_outgoing: false, content: {"@type":"messageText",text:{text:"ново"}} } });
+  assert.equal(app.sends("viewMessages").length > 0, true);
+});
+
+
+test('attachment picker uses the selected chat identifier', async () => {
+  const app = client();
+  await new Promise((resolve) => setImmediate(resolve));
+  app.emit({ '@type':'chat', id:7, title:'Documents', positions:[{order:10,list:{'@type':'chatListMain'}}] });
+  app.get('chats').children[0].click();
+  await app.get('attach').click();
+  const invoked = app.calls.find((call) => call.method === 'telegram_pick_document');
+  assert.equal(invoked.args.chatId, 7);
+  assert.equal(Object.prototype.hasOwnProperty.call(invoked.args,'path'), false);
+});
