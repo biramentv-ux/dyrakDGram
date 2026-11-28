@@ -33,7 +33,7 @@ class Node {
   }
 }
 
-function client(initialProfiles = null) {
+function client(initialProfiles = null, initialTemplates = []) {
   const profileList = initialProfiles || [{ id: "primary", label: "Основен профил" }];
   let selectedProfile = "primary";
   let launchedProfile = "primary";
@@ -53,6 +53,8 @@ function client(initialProfiles = null) {
           invoke: async (method, args) => {
             calls.push({ method, args });
             if (method === "telegram_status") return "ready";
+            if (method === "telegram_template_extensions") return { templates: initialTemplates };
+            if (method === "telegram_import_template_extension") return undefined;
             if (method === "telegram_profile_list") return {
               profiles: profileList,
               selected_id: selectedProfile,
@@ -549,4 +551,53 @@ test("explicit profile picker switches only to registered profile with app relau
   const selected = app.calls.filter((c)=>c.method==="telegram_profile_select").at(-1);
   assert.equal(selected.args.profileId,other);
   assert.match(app.get("status").textContent,/Смяна/);
+});
+
+
+test("data-only template extension inserts plain text without automatic Telegram send", async () => {
+  const unsafeLookingText = "<img src=x onerror=alert(1)>";
+  const app = client(null, [{
+    plugin_id:"inert-templates",plugin_name:"Шаблони",template_id:"hello-template",
+    label:"Текст",text:unsafeLookingText
+  }]);
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(app.get("template-choice").children.length, 1);
+  assert.equal(app.get("template-choice").disabled, false);
+  app.emit({
+    "@type":"chat",id:909,title:"Тестови шаблони",
+    positions:[{order:13,list:{"@type":"chatListMain"}}]
+  });
+  app.get("chats").children[0].click();
+  await app.get("template-insert").click();
+  assert.equal(app.get("message").value, unsafeLookingText);
+  assert.equal(app.sends("sendMessage").length, 0, "importing text must never automatically send it");
+  assert.equal(app.get("messages").children.length, 0, "template content must not become rendered HTML");
+});
+
+test("extension import invokes OS picker and does not expose arbitrary user file paths to JavaScript", async () => {
+  const app = client();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(app.get("template-choice").disabled, true);
+  await app.get("template-import").click();
+  const request = app.calls.find((call) => call.method === "telegram_import_template_extension");
+  assert.ok(request, "must call the registered native OS picker");
+  assert.equal(request.args, undefined, "JavaScript cannot nominate an arbitrary local file path");
+  app.handlers.get("telegram:template-extension")({
+    payload:{ok:false,error:"Bad manifest schema"}
+  });
+  assert.match(app.get("notice").textContent, /Bad manifest schema/);
+});
+
+test("template update event refreshes validated list and retains explicit-send workflow", async () => {
+  const template = {
+    plugin_id:"team-templates",plugin_name:"Екип",template_id:"status-note",
+    label:"Статус",text:"Статус на проекта"
+  };
+  const app = client(null, [template]);
+  await new Promise((resolve) => setImmediate(resolve));
+  app.handlers.get("telegram:template-extension")({payload:{ok:true,plugin_id:"team-templates"}});
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(app.get("template-choice").children.length,1);
+  assert.equal(app.get("template-choice").children[0].textContent,"Екип: Статус");
+  assert.equal(app.sends("sendMessage").length, 0);
 });
