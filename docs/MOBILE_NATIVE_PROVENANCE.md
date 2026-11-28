@@ -76,3 +76,5 @@ Never commit Apple signing identities, passwords or Telegram credentials.
 No real device tests have been run by this source-only automation.
 
 The generated Flutter platform scaffolds are security-hardened by `scripts/mobile_platform_config.py`. Android sets `allowBackup=false`, data-extraction rules for cloud/device transfer and `usesCleartextTraffic=false`. iOS registers a restricted `excludeFromBackup` channel to set `URLResourceValues.isExcludedFromBackup` for TDLib data directories under application support. This must pass actual Android/iPhone install/backup tests before production approval.
+
+**Fail-closed build policy:** the Android source-checkout helper refuses to launch an Android native build until OpenSSL, zlib, SQLite and the C++ runtime have reviewed, non-placeholder versions and SHA-256 hashes. The official Android example's OpenSSL 1.1.1 default must **not** be used in production. The native binary audit additionally inspects ELF `DT_NEEDED` shared dependencies so an unbundled dependency is not silently accepted. iOS review must inspect the actual linked Runner image.

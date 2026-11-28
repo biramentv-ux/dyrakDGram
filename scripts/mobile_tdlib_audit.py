@@ -6,6 +6,7 @@ Does not replace binary/license security review or controlled on-device tests.
 from __future__ import annotations
 
 import argparse
+import datetime
 import hashlib
 import json
 import pathlib
@@ -80,6 +81,23 @@ def exported_symbols(path: pathlib.Path, platform: str) -> set[str]:
     return set()
 
 
+SYSTEM_ANDROID_SONAMES = {
+    "libc.so", "libm.so", "libdl.so", "liblog.so", "libz.so",
+    "libandroid.so", "libEGL.so", "libGLESv2.so", "libjnigraphics.so",
+}
+
+
+def required_shared_libraries(path: pathlib.Path) -> set[str]:
+    if not shutil.which("readelf"):
+        raise ValueError("readelf is mandatory for native dependency checks")
+    completed = subprocess.run(["readelf", "-d", str(path)],
+                               capture_output=True, text=True,
+                               check=False, timeout=60)
+    if completed.returncode:
+        raise ValueError(f"Unable to inspect shared dependencies: {path.name}")
+    return set(re.findall(r"\\(NEEDED\\).*?\\[([^]]+)\\]", completed.stdout))
+
+
 def audit_android(root: pathlib.Path, lock: dict) -> list[dict]:
     files = []
     for abi in lock["android"]["abis"]:
@@ -87,9 +105,17 @@ def audit_android(root: pathlib.Path, lock: dict) -> list[dict]:
         library = folder / lock["android"]["soname"]
         if not library.is_file():
             raise ValueError(f"Missing required ABI: {library}")
+        local_names = {entry.name for entry in folder.iterdir()
+                       if entry.is_file() and entry.suffix == ".so"}
         for entry in sorted(folder.iterdir()):
+            if entry.is_symlink():
+                raise ValueError(f"Symlink prohibited in native library folder: {entry}")
             if not entry.is_file() or entry.suffix != ".so":
                 continue
+            unresolved = required_shared_libraries(entry) - local_names - SYSTEM_ANDROID_SONAMES
+            if unresolved:
+                raise ValueError(f"Unbundled native dependencies for {abi}: "
+                                 f"{sorted(unresolved)}")
             expected = ELF_MACHINES[abi]
             actual = elf_machine(entry)
             if actual != expected:
@@ -145,8 +171,25 @@ def spdx(lock: dict, files: list[dict]) -> dict:
         "SPDXID": "SPDXRef-DOCUMENT",
         "name": "dyrakDGram-mobile-TDLib-provisional",
         "documentNamespace": "https://dyrakarmy.eu/sbom/tdlib/" + src["revision"],
-        "creationInfo": {"creators": ["Tool: mobile_tdlib_audit.py"]},
+        "creationInfo": {
+            "created": datetime.datetime.now(datetime.timezone.utc)
+                .strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "creators": ["Tool: mobile_tdlib_audit.py"],
+        },
         "packages": packages,
+        "relationships": [
+            {
+                "spdxElementId": "SPDXRef-DOCUMENT",
+                "relationshipType": "DESCRIBES",
+                "relatedSpdxElement": "SPDXRef-TDLib",
+            },
+        ] + [
+            {
+                "spdxElementId": "SPDXRef-TDLib",
+                "relationshipType": "CONTAINS",
+                "relatedSpdxElement": f"SPDXRef-File{index}",
+            } for index, _ in enumerate(files)
+        ],
         "files": [{
             "fileName": entry["path"],
             "SPDXID": f"SPDXRef-File{index}",
@@ -154,7 +197,7 @@ def spdx(lock: dict, files: list[dict]) -> dict:
             "licenseConcluded": "NOASSERTION",
             "copyrightText": "NOASSERTION",
         } for index, entry in enumerate(files)],
-        "comment": "PROVISIONAL SBOM ONLY: static dependencies, binary reproducibility, "
+        "documentComment": "PROVISIONAL SBOM ONLY: static dependencies, binary reproducibility, "
                    "licenses, signing and on-device security review are not independently audited.",
     }
 

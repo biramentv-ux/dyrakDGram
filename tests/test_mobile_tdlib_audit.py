@@ -47,7 +47,7 @@ class AuditTests(unittest.TestCase):
         }])
         self.assertEqual(data["spdxVersion"], "SPDX-2.3")
         self.assertEqual(data["files"][0]["checksums"][0]["algorithm"], "SHA256")
-        self.assertIn("PROVISIONAL", data["comment"])
+        self.assertIn("PROVISIONAL", data["documentComment"])
 
 
 if __name__ == "__main__":
