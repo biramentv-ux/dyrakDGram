@@ -36,6 +36,10 @@ jobs:
             os: macos-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Validate mobile LCOV coverage tool before Flutter setup
+        run: |
+          python3 -m py_compile scripts/mobile_coverage.py
+          python3 -m unittest discover -s tests -p "test_mobile_coverage.py"
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
