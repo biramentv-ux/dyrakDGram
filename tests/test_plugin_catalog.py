@@ -18,6 +18,11 @@ class PluginCatalogTest(unittest.TestCase):
         self.assertEqual(self.catalog["total_integrated_all_platforms"], 0)
         self.assertEqual(sum(p["desktop"] == "source_implemented_data_only"
                              for p in plugins), 1)
+        self.assertEqual(self.catalog["total_source_integrated_all_platforms"], 1)
+        self.assertEqual(sum(p["android"] == "source_implemented_data_only"
+                             for p in plugins), 1)
+        self.assertEqual(sum(p["ios"] == "source_implemented_data_only"
+                             for p in plugins), 1)
         self.assertFalse(any(p["android"] == "verified" or p["ios"] == "verified"
                              for p in plugins))
 

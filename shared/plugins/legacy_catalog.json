@@ -81,8 +81,8 @@
       "name": "Message templates",
       "category": "utilities",
       "desktop": "source_implemented_data_only",
-      "android": "not_integrated",
-      "ios": "not_integrated",
+      "android": "source_implemented_data_only",
+      "ios": "source_implemented_data_only",
       "reason": "Allowed JSON message-template subfeature only; not general executable plugin"
     },
     {
@@ -1055,5 +1055,6 @@
       "ios": "not_integrated",
       "reason": "No verified implementation in all platforms"
     }
-  ]
+  ],
+  "total_source_integrated_all_platforms": 1
 }
