@@ -24,6 +24,7 @@ fn main() {
             tdlib::telegram_status,
             tdlib::telegram_configure,
             tdlib::telegram_send,
+            tdlib::telegram_pick_document,
         ])
         .run(tauri::generate_context!())
         .expect("Unable to start dyrakDGram desktop window");
