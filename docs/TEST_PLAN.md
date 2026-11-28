@@ -3,6 +3,9 @@
 ## Automated tests in GitHub Actions
 Run JavaScript syntax, VM mocked TDLib event tests, Cargo check and Cargo unit tests across Windows/macOS/Linux. These tests are *not* proof of real Telegram connectivity.
 
+## TDLib ABI-only local smoke test
+Before trying login, run python scripts/tdlib_native_smoke.py --library ABSOLUTE_PATH_TO_TDLIB with an independently verified official TDLib native library. The script prints only the library basename, SHA256 and authorization state. This confirms the native ABI can respond without any account credentials; it does not prove network connectivity.
+
 ## Native TDLib smoke test (manual, controlled)
 1. On a Windows 11 x64 test machine, build or verify the native TDLib library, check its SHA256, and run with DYRAKDGRAM_TDLIB_LIBRARY.
 2. Confirm the app sees authorizationStateWaitTdlibParameters after TDLib initializes.

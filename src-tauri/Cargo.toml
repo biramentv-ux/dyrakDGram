@@ -1,6 +1,6 @@
 [package]
 name = "dyrak-dgram"
-version = "0.2.0"
+version = "0.3.0-alpha.1"
 description = "DyrakDGram desktop client foundation powered by TDLib"
 authors = ["DyrakArmy contributors"]
 license = "MIT"
