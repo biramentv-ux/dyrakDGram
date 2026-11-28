@@ -349,6 +349,16 @@ pub fn telegram_pick_document(app: AppHandle, chat_id: i64) -> Result<(), String
 /// Create a per-installation random salt and derive a 256-bit database key.
 /// The password itself and derived key are never written to disk by this app.
 /// Without the original password the TDLib database cannot be recovered.
+fn tdlib_profile_directory(app_data: &Path, use_test_dc: bool) -> PathBuf {
+    // Preserve the existing production profile layout. Test credentials and
+    // session DB are always isolated under an independent root and salt.
+    if use_test_dc {
+        app_data.join("telegram-test-dc")
+    } else {
+        app_data.to_path_buf()
+    }
+}
+
 fn derive_database_key(app_data: &Path, passphrase: &str) -> Result<String, String> {
     let salt_path = app_data.join("database.salt");
     let salt = match std::fs::read(&salt_path) {
@@ -382,6 +392,7 @@ pub fn telegram_configure(
     api_id: i32,
     api_hash: String,
     database_passphrase: String,
+    use_test_dc: bool,
 ) -> Result<(), String> {
     if api_id <= 0 || api_hash.len() != 32 || !api_hash.bytes().all(|b| b.is_ascii_hexdigit()) {
         return Err("Use your own valid Telegram API ID and 32-character API hash from my.telegram.org".into());
@@ -389,17 +400,19 @@ pub fn telegram_configure(
     if database_passphrase.chars().count() < 12 {
         return Err("Database passphrase must contain at least 12 characters".into());
     }
+    let profile = tdlib_profile_directory(&state.app_data, use_test_dc);
+    std::fs::create_dir_all(&profile).map_err(|e| e.to_string())?;
     let mut database_passphrase = database_passphrase;
-    let database_key_result = derive_database_key(&state.app_data, &database_passphrase);
+    let database_key_result = derive_database_key(&profile, &database_passphrase);
     database_passphrase.zeroize();
     let database_key = database_key_result?;
-    let database = state.app_data.join("tdlib");
-    let files = state.app_data.join("files");
+    let database = profile.join("tdlib");
+    let files = profile.join("files");
     std::fs::create_dir_all(&database).map_err(|e| e.to_string())?;
     std::fs::create_dir_all(&files).map_err(|e| e.to_string())?;
     state.send(json!({
         "@type": "setTdlibParameters",
-        "use_test_dc": false,
+        "use_test_dc": use_test_dc,
         "database_directory": database.to_string_lossy(),
         "files_directory": files.to_string_lossy(),
         "database_encryption_key": database_key,
@@ -469,5 +482,26 @@ mod crypto_tests {
         Argon2::default().hash_password_into(b"a-long-passphrase-for-test", &salt, &mut second).unwrap();
         assert_eq!(first, second);
         first.zeroize(); second.zeroize();
+    }
+}
+
+#[cfg(test)]
+mod profile_tests {
+    use super::*;
+
+    #[test]
+    fn production_profile_remains_at_original_path() {
+        let base = std::env::temp_dir().join("dyrakdgram-profile-test");
+        assert_eq!(tdlib_profile_directory(&base, false), base);
+    }
+
+    #[test]
+    fn testing_never_shares_production_database_or_salt() {
+        let base = std::env::temp_dir().join("dyrakdgram-profile-test");
+        let prod = tdlib_profile_directory(&base, false);
+        let test = tdlib_profile_directory(&base, true);
+        assert_ne!(prod.join("database.salt"), test.join("database.salt"));
+        assert_ne!(prod.join("tdlib"), test.join("tdlib"));
+        assert_eq!(test, base.join("telegram-test-dc"));
     }
 }
