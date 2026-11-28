@@ -139,9 +139,44 @@ export function verifyFeatureCoverage(catalog, matrix) {
   return {plugins:105,mobile_features:matrix.features.length};
 }
 
-export function verifyReleaseEvidence({catalog,matrix,receipts,qaTrust,
+export function verifyScopedInventory(scope, catalog, {release = false} = {}) {
+  const entries=scope?.entries;
+  if(scope?.schema_version!==1 || scope.catalog_claim_count!==105 ||
+      !Array.isArray(entries) || entries.length!==105 ||
+      catalog?.legacy_plugins?.length!==105) {
+    throw Error('105-item release approval ledger missing');
+  }
+  const valid=new Set(catalog.legacy_plugins.map(c=>c.id));
+  const canonical=new Set();
+  const seen=new Set();
+  for(let i=0;i<105;i++){
+    const entry=entries[i], claim=catalog.legacy_plugins[i];
+    if(!entry || entry.legacy_number!==claim.legacy_number ||
+       entry.legacy_id!==claim.id || seen.has(entry.legacy_id) ||
+       !valid.has(entry.canonical_delivery_id) ||
+       entry.counts_as_distinct_delivery !==
+         (entry.canonical_delivery_id===entry.legacy_id)) {
+      throw Error('Ambiguous or duplicated legacy feature ownership');
+    }
+    seen.add(entry.legacy_id);
+    canonical.add(entry.canonical_delivery_id);
+    if(release &&
+       (entry.approval_status!=='approved' ||
+        entry.implementation_status!=='device_verified')) {
+      throw Error(`Scope approval / physical delivery missing: ${entry.legacy_id}`);
+    }
+  }
+  if(canonical.size!==scope.unique_delivery_unit_count ||
+     canonical.size!==102) {
+    throw Error('Canonical feature delivery count has been inflated');
+  }
+  return {catalog_claims:105,unique_delivery_units:canonical.size};
+}
+
+export function verifyReleaseEvidence({catalog,scope,matrix,receipts,qaTrust,
   artifactManifest,commitSha,hashFile=fileHash}) {
   const count=verifyFeatureCoverage(catalog,matrix);
+  const scoped=verifyScopedInventory(scope,catalog,{release:true});
   const physical=verifyDeviceReceipts(receipts,qaTrust,commitSha,{hashFile});
   if(artifactManifest?.schema_version!==1 ||
      artifactManifest.commit_sha!==commitSha ||
@@ -163,7 +198,7 @@ export function verifyReleaseEvidence({catalog,matrix,receipts,qaTrust,
   if(!RELEASE_PLATFORMS.every(p=>artifactPlatforms.has(p))){
     throw Error('All five signed desktop/mobile platform artifacts required');
   }
-  return {...count,...physical,artifacts:[...artifactPlatforms]};
+  return {...count,...scoped,...physical,artifacts:[...artifactPlatforms]};
 }
 
 function args(argv){
@@ -185,6 +220,7 @@ if(process.argv[1] && import.meta.url===new URL('file://'+process.argv[1]).href)
     if(flags.release){
       const status=verifyReleaseEvidence({
         catalog:loadJson('shared/plugins/legacy_catalog.json'),
+        scope:loadJson('shared/plugins/release_scope.json'),
         matrix:loadJson('mobile/FEATURE_MATRIX.json'),
         receipts:loadJson('qa/evidence/device_receipts.json'),
         qaTrust:loadJson('qa/evidence/trusted_reviewers.json'),

@@ -36,3 +36,7 @@ The desktop and mobile workflows run on pushes to `main`. When both have complet
 ## Mandatory source-level mobile policy check
 
 After generation, before compilation: `python3 scripts/mobile_platform_audit.py --platform android` or `--platform ios`. It validates Android backup/data-transfer exclusions, dangerous permission denylist, cleartext traffic controls, iOS ATS/file sharing, restrictive entitlements and the installed native backup-exclusion channel. Security audit notes and limitations are in [PLUGIN_PLATFORM_SECURITY_AUDIT.md](PLUGIN_PLATFORM_SECURITY_AUDIT.md). Only final merged manifests, signed artifacts and device behavior can validate the actual release.
+
+## Shared deliveries are counted once
+
+The verified release gate loads `shared/plugins/release_scope.json` before evaluating device receipts. Its canonical delivery IDs show **105 historical labels but 102 distinct implementation units** (auto-reply, scheduling and terminal aliases are counted once). Every label still requires a documented scope decision; every distinct unit requires approval, source tests and real-device evidence. Entries are currently pending/blocked, not approved. See [PLUGIN_SCOPE_105.md](PLUGIN_SCOPE_105.md).
