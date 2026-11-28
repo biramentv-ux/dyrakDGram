@@ -206,6 +206,24 @@ function addMessage(msg) {
   messages.get(msg.chat_id).set(msg.id, msg);
 }
 
+function downloadable(message) {
+  const content = message?.content || {};
+  const type = content["@type"];
+  if (type === "messageDocument") return content.document?.document;
+  if (type === "messageAudio") return content.audio?.audio;
+  if (type === "messageVideo") return content.video?.video;
+  if (type === "messageVoiceNote") return content.voice_note?.voice;
+  if (type === "messageAnimation") return content.animation?.animation;
+  if (type === "messagePhoto") return content.photo?.sizes?.at(-1)?.photo;
+  return null;
+}
+
+function updateFile(file) {
+  if (file?.id == null) return;
+  files.set(file.id, file);
+  if (activeChat !== null) renderMessages();
+}
+
 function renderMessages() {
   const target = $("messages");
   target.replaceChildren();
@@ -218,6 +236,28 @@ function renderMessages() {
     const time = document.createElement("small");
     time.textContent = msg.date ? new Date(msg.date * 1000).toLocaleTimeString("bg-BG", { hour: "2-digit", minute: "2-digit" }) : "";
     item.append(body, time);
+    if (msg.sending_state?.["@type"] === "messageSendingStateFailed") item.classList.add("failed");
+    if (msg.sending_state?.["@type"] === "messageSendingStatePending") item.classList.add("pending");
+    const original = downloadable(msg);
+    if (original?.id != null) {
+      const saved = files.get(original.id) || original;
+      if (saved?.local?.is_downloading_completed) {
+        const info = document.createElement("div");
+        info.className = "download-note";
+        info.textContent = "Файл: " + (saved.local.path || "изтеглен");
+        item.append(info);
+      } else {
+        const download = document.createElement("button");
+        download.type = "button";
+        download.className = "attachment";
+        download.textContent = saved?.local?.is_downloading_active ? "Изтегляне…" : "Изтегли файла";
+        download.disabled = !!saved?.local?.is_downloading_active;
+        download.addEventListener("click", () => {
+          request("downloadFile", { file_id: original.id, priority: 16, offset: 0, limit: 0, synchronous: false }, "download:" + original.id).catch(toast);
+        });
+        item.append(download);
+      }
+    }
     target.append(item);
   }
   target.scrollTop = target.scrollHeight;
@@ -225,10 +265,22 @@ function renderMessages() {
 
 function eventReceived(event) {
   const type = event?.["@type"];
-  if (type === "updateAuthorizationState") authorization(event.authorization_state?.["@type"] || "");
-  else if (type?.startsWith("authorizationState")) authorization(type);
-  else if (type === "chats") {
-    for (const id of event.chat_ids || []) request("getChat", { chat_id: id }, "chat").catch(toast);
+  const extra = String(event?.["@extra"] || "");
+  if (type === "updateAuthorizationState") {
+    authorization(event.authorization_state?.["@type"] || "");
+  } else if (type?.startsWith("authorizationState")) {
+    authorization(type);
+  } else if (type === "updateConnectionState") {
+    const statuses = {
+      connectionStateWaitingForNetwork: "Чакане на интернет…",
+      connectionStateConnecting: "Свързване към Telegram…",
+      connectionStateConnectingToProxy: "Свързване чрез прокси…",
+      connectionStateUpdating: "Синхронизиране…",
+      connectionStateReady: "Свързан"
+    };
+    $("connection").textContent = statuses[event.state?.["@type"]] || "";
+  } else if (type === "chats") {
+    for (const id of event.chat_ids || []) request("getChat", { chat_id: id }, "chat:" + id).catch(toast);
   } else if (type === "chat" || type === "updateNewChat") {
     const chat = type === "chat" ? event : event.chat;
     if (chat) { chats.set(chat.id, chat); renderChats(); }
@@ -237,17 +289,83 @@ function eventReceived(event) {
     if (chat) { chat.title = event.title; renderChats(); }
   } else if (type === "updateChatLastMessage") {
     const chat = chats.get(event.chat_id);
-    if (chat) { chat.last_message = event.last_message; chat.positions = event.positions; renderChats(); }
+    if (chat) {
+      chat.last_message = event.last_message;
+      chat.positions = event.positions || chat.positions;
+      renderChats();
+    }
+  } else if (type === "updateChatPosition") {
+    const chat = chats.get(event.chat_id);
+    if (chat) {
+      const listType = event.position?.list?.["@type"];
+      const listId = JSON.stringify(event.position?.list || {});
+      chat.positions = (chat.positions || []).filter((p) => JSON.stringify(p.list || {}) !== listId);
+      if (event.position && Number(event.position.order || 0) !== 0) chat.positions.push(event.position);
+      renderChats();
+    }
+  } else if (type === "updateChatReadInbox") {
+    const chat = chats.get(event.chat_id);
+    if (chat) {
+      chat.unread_count = event.unread_count;
+      chat.last_read_inbox_message_id = event.last_read_inbox_message_id;
+      renderChats();
+    }
+  } else if (type === "updateChatAddedToList" || type === "updateChatRemovedFromList") {
+    request("getChat", { chat_id: event.chat_id }, "chat:" + event.chat_id).catch(toast);
   } else if (type === "messages") {
-    for (const msg of event.messages || []) addMessage(msg);
-    renderMessages();
+    const match = /^history:(-?\d+):(\d+)$/.exec(extra);
+    const chatId = match ? Number(match[1]) : activeChat;
+    const page = (event.messages || []).filter((msg) => msg?.id != null);
+    for (const msg of page) addMessage(msg);
+    if (chatId != null) {
+      const state = history.get(chatId) || { loading: false, exhausted: false, cursor: 0 };
+      state.loading = false;
+      if (!page.length) {
+        state.exhausted = true;
+      } else {
+        const oldest = page.reduce((min, msg) => Math.min(min, Number(msg.id)), Infinity);
+        if (state.cursor !== 0 && oldest >= state.cursor) state.exhausted = true;
+        else if (Number.isFinite(oldest)) state.cursor = oldest;
+      }
+      history.set(chatId, state);
+      if (chatId === activeChat) {
+        showOlder();
+        renderMessages();
+        markRead(chatId);
+      }
+    }
   } else if (type === "message" || type === "updateNewMessage") {
     const msg = type === "message" ? event : event.message;
     addMessage(msg);
-    if (msg?.chat_id === activeChat) renderMessages();
-  } else if (type === "error") toast("Telegram: " + (event.message || "Грешка"));
-  else if (type === "ok" && event["@extra"] === "load") {
-    request("getChats", { chat_list: { "@type": "chatListMain" }, limit: 50 }, "list").catch(toast);
+    if (msg?.chat_id === activeChat) { renderMessages(); markRead(activeChat); }
+  } else if (type === "updateMessageSendSucceeded" || type === "updateMessageSendFailed") {
+    const msg = event.message;
+    if (msg?.chat_id != null) {
+      messages.get(msg.chat_id)?.delete(event.old_message_id);
+      addMessage(msg);
+      if (msg.chat_id === activeChat) renderMessages();
+      if (type === "updateMessageSendFailed") toast("Съобщението не е изпратено: " + (event.error?.message || "Грешка"));
+    }
+  } else if (type === "updateMessageContent") {
+    const msg = messages.get(event.chat_id)?.get(event.message_id);
+    if (msg) { msg.content = event.new_content; if (event.chat_id === activeChat) renderMessages(); }
+  } else if (type === "updateMessageEdited") {
+    const msg = messages.get(event.chat_id)?.get(event.message_id);
+    if (msg) { msg.edit_date = event.edit_date; if (event.chat_id === activeChat) renderMessages(); }
+  } else if (type === "updateDeleteMessages") {
+    const collection = messages.get(event.chat_id);
+    for (const id of event.message_ids || []) collection?.delete(id);
+    if (event.chat_id === activeChat) renderMessages();
+  } else if (type === "file" || type === "updateFile") {
+    updateFile(type === "file" ? event : event.file);
+  } else if (type === "error") {
+    const match = /^history:(-?\d+):/.exec(extra);
+    if (match) {
+      const state = history.get(Number(match[1]));
+      if (state) state.loading = false;
+      showOlder();
+    }
+    toast("Telegram: " + (event.message || "Грешка"));
   }
 }
 
@@ -273,6 +391,12 @@ async function boot() {
   $("login").addEventListener("submit", login);
   $("compose").addEventListener("submit", compose);
   $("refresh").addEventListener("click", refresh);
+  $("register").addEventListener("submit", register);
+  $("older").addEventListener("click", () => loadHistory(activeChat, true));
+  $("chat-search").addEventListener("input", () => {
+    searchTerm = $("chat-search").value.toLocaleLowerCase("bg-BG").trim();
+    renderChats();
+  });
   $("logout").addEventListener("click", () => {
     if (confirm("Да излезеш от Telegram на това устройство?")) request("logOut").catch(toast);
   });
