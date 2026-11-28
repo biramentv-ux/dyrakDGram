@@ -11,15 +11,16 @@
 - Real desktop app entry point with Tauri window, Rust service and TDLib C-JSON bridge.
 - Bulgarian-language sign-in workflow for API credentials, phone, confirmation code, two-factor password, email verification and new user registration. Official Telegram test DC selection uses isolated native database and encryption salt.
 - Chat list, local title filtering, unread counters and TDLib updates.
+- Standard emoji reaction controls with TDLib add/remove and live count updates. Message forwarding to another loaded chat through official TDLib forwardMessages (requires server permission).
 - Text chat history with earlier-page loading, chat search, replies, editing and deletion, TDLib message send and delivery/failure updates (not yet native E2E validated).
-- File download requests for documents, photos, video and audio; completed download paths are displayed. Document sending uses an OS-owned file picker but is not native TDLib E2E validated; media playback is not implemented.
+- File download requests for documents, photos, video and audio; completed download paths are displayed. Document, photo, video, audio and GIF sending use an OS-owned file picker; native TDLib E2E delivery is not yet validated. Media playback and rich previews are not implemented.
 - Local TDLib database key derived from a user-provided passphrase using Argon2 and a per-installation random salt. The passphrase is never saved by this application.
 - Automated Rust and frontend behavior tests on Linux, Windows and macOS. These checks mock network events and **do not prove Telegram network connectivity**.
 - Script to stage **trusted official** TDLib binaries and produce a Windows NSIS installer. Native binaries are not distributed in this repository.
 
 ## Not yet implemented or validated
 
-Real-account login and message exchange in a controlled TDLib environment; signed/reproducible installers with verified dependencies; rigorous security review and session storage hardening; multi-account; secret chats; global message search (local chat-title filtering and in-chat TDLib search are implemented, but not E2E validated); voice/video calls; full media experience; notifications; localization; plugin SDK; 105 finished plugins; auto updates; safe Spotify integration.
+Real-account login and message exchange in a controlled TDLib environment; signed/reproducible installers with verified dependencies; rigorous security review and session storage hardening; multi-account; secret chats; global message search (local chat-title filtering and in-chat TDLib search are implemented, but not E2E validated); voice/video calls; full media experience (sending added, receiving playback/preview missing); notifications; localization; plugin SDK; 105 finished plugins; auto updates; safe Spotify integration.
 
 **Original README claims that Telegram Premium or Telegram Stars can be unlocked locally and payment checks bypassed are not supported.** Those old illustrative sources are disabled and do not change server-side Telegram subscriptions or purchases. Similarly, end-to-end encryption is *not* provided for every Telegram chat; only officially supported Telegram Secret Chats can offer that property.
 

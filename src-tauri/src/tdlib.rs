@@ -204,6 +204,9 @@ fn allowed_request(method: &str) -> bool {
             | "deleteMessages"
             | "searchChatMessages"
             | "getMessageProperties"
+            | "addMessageReaction"
+            | "removeMessageReaction"
+            | "forwardMessages"
             | "viewMessages"
             | "downloadFile"
             | "getMe"
@@ -294,6 +297,12 @@ pub fn telegram_send(state: State<'_, TelegramBridge>, request: Value) -> Result
             let size = request.get("message_ids").and_then(Value::as_array).map_or(0, Vec::len);
             if size == 0 || size > 100 { return Err("Invalid message view batch".into()); }
         }
+        "addMessageReaction" | "removeMessageReaction" => {
+            validate_reaction_request(&request, method)?;
+        }
+        "forwardMessages" => {
+            validate_forward_request(&request)?;
+        }
         "downloadFile" => {
             let priority = request.get("priority").and_then(Value::as_i64).unwrap_or(0);
             if !(1..=32).contains(&priority) { return Err("Invalid download priority".into()); }
@@ -304,46 +313,142 @@ pub fn telegram_send(state: State<'_, TelegramBridge>, request: Value) -> Result
 }
 
 
-/// Files can be sent only after selection in an OS-owned file dialog. The
-/// renderer never supplies an arbitrary local path to Telegram.
-#[tauri::command]
-pub fn telegram_pick_document(app: AppHandle, chat_id: i64) -> Result<(), String> {
-    if chat_id == 0 {
-        return Err("Select a Telegram conversation first".into());
+/// Only IPC-whitelisted methods and intentionally narrow payloads may modify reactions.
+fn validate_reaction_request(request: &Value, method: &str) -> Result<(), String> {
+    if request.get("chat_id").and_then(Value::as_i64).unwrap_or(0) == 0
+        || request.get("message_id").and_then(Value::as_i64).unwrap_or(0) == 0 {
+        return Err("Reaction requires a chat ID and message ID".into());
     }
+    let reaction = request.get("reaction_type").ok_or("Reaction type is missing")?;
+    if reaction.get("@type").and_then(Value::as_str) != Some("reactionTypeEmoji") {
+        return Err("Only standard emoji reactions are supported".into());
+    }
+    let emoji = reaction.get("emoji").and_then(Value::as_str).unwrap_or("");
+    if emoji.is_empty() || emoji.chars().count() > 12 || emoji.chars().any(char::is_control) {
+        return Err("Invalid emoji reaction".into());
+    }
+    if method == "addMessageReaction" {
+        if request.get("is_big").and_then(Value::as_bool).is_none()
+            || request.get("update_recent_reactions").and_then(Value::as_bool).is_none() {
+            return Err("Reaction animation and recent-reactions flags are required".into());
+        }
+    }
+    Ok(())
+}
+
+fn validate_forward_request(request: &Value) -> Result<(), String> {
+    if request.get("chat_id").and_then(Value::as_i64).unwrap_or(0) == 0
+        || request.get("from_chat_id").and_then(Value::as_i64).unwrap_or(0) == 0 {
+        return Err("Forward requires source and destination chat IDs".into());
+    }
+    let ids = request.get("message_ids").and_then(Value::as_array)
+        .ok_or("Forwarded message IDs are missing")?;
+    if ids.is_empty() || ids.len() > 100 || ids.iter().any(|id| id.as_i64().unwrap_or(0) == 0) {
+        return Err("Forward requires 1 to 100 valid message IDs".into());
+    }
+    if ids.windows(2).any(|pair| pair[0].as_i64() >= pair[1].as_i64()) {
+        return Err("Forwarded message IDs must be strictly increasing".into());
+    }
+    if request.get("send_copy").and_then(Value::as_bool).is_none()
+        || request.get("remove_caption").and_then(Value::as_bool).is_none() {
+        return Err("Forward requires copy and caption flags".into());
+    }
+    Ok(())
+}
+
+/// The frontend never chooses filesystem paths. Only the native OS picker
+/// selects files, then the trusted Rust layer constructs the TDLib request.
+/// This is not a file conversion or content validation mechanism.
+fn local_attachment_message(chat_id: i64, kind: &str, path: &Path) -> Result<Value, String> {
+    if chat_id == 0 { return Err("Select a Telegram chat first".into()); }
+    if !path.is_absolute() { return Err("Attachment must be an absolute filesystem path".into()); }
+    let file = json!({"@type": "inputFileLocal", "path": path.to_string_lossy()});
+    let caption = json!({"@type": "formattedText", "text": "", "entities": []});
+    let content = match kind {
+        "document" => json!({
+            "@type": "inputMessageDocument", "document": file,
+            "disable_content_type_detection": false, "caption": caption
+        }),
+        "photo" => json!({
+            "@type": "inputMessagePhoto", "photo": file,
+            "added_sticker_file_ids": [], "width": 0, "height": 0,
+            "caption": caption, "show_caption_above_media": false, "has_spoiler": false
+        }),
+        "video" => json!({
+            "@type": "inputMessageVideo", "video": file, "duration": 0,
+            "width": 0, "height": 0, "supports_streaming": true,
+            "caption": caption, "show_caption_above_media": false, "has_spoiler": false
+        }),
+        "audio" => json!({
+            "@type": "inputMessageAudio", "audio": file, "duration": 0,
+            "title": "", "performer": "", "caption": caption
+        }),
+        "animation" => json!({
+            "@type": "inputMessageAnimation", "animation": file, "duration": 0,
+            "width": 0, "height": 0, "added_sticker_file_ids": [],
+            "caption": caption, "show_caption_above_media": false, "has_spoiler": false
+        }),
+        _ => return Err("Unsupported attachment category".into())
+    };
+    Ok(json!({
+        "@type": "sendMessage", "@extra": format!("attachment:{kind}"),
+        "chat_id": chat_id, "input_message_content": content
+    }))
+}
+
+#[tauri::command]
+pub fn telegram_pick_attachment(app: AppHandle, chat_id: i64, kind: String) -> Result<(), String> {
+    if chat_id == 0 { return Err("Select a Telegram chat first".into()); }
+    if !matches!(kind.as_str(), "document" | "photo" | "video" | "audio" | "animation") {
+        return Err("Unsupported attachment category".into());
+    }
+    let mut dialog = tauri::api::dialog::FileDialogBuilder::new()
+        .set_title("Избери файл за изпращане в Telegram");
+    dialog = match kind.as_str() {
+        "photo" => dialog.add_filter("Снимки", &["jpg", "jpeg", "png", "webp"]),
+        "video" => dialog.add_filter("Видео", &["mp4", "mov", "mkv", "webm"]),
+        "audio" => dialog.add_filter("Аудио", &["mp3", "m4a", "flac", "ogg", "wav"]),
+        "animation" => dialog.add_filter("GIF анимация", &["gif", "mp4"]),
+        _ => dialog,
+    };
     let handle = app.clone();
-    tauri::api::dialog::FileDialogBuilder::new()
-        .set_title("Избери файл за изпращане в Telegram")
-        .pick_file(move |selected_path| {
-            if let Some(path) = selected_path {
-                if !path.is_file() {
-                    let _ = handle.emit_all("telegram:file-error", "Selected file is unavailable");
+    dialog.pick_file(move |selected| {
+        if let Some(path) = selected {
+            if !path.is_file() {
+                let _ = handle.emit_all("telegram:file-error", "Selected file is unavailable");
+                return;
+            }
+            // A filter is a convenience, not a security boundary. Reject mismatched
+            // extensions; TDLib is responsible for validating the file contents.
+            if kind != "document" {
+                let extension = path.extension().and_then(|value| value.to_str())
+                    .unwrap_or("").to_ascii_lowercase();
+                let valid = match kind.as_str() {
+                    "photo" => ["jpg", "jpeg", "png", "webp"].contains(&extension.as_str()),
+                    "video" => ["mp4", "mov", "mkv", "webm"].contains(&extension.as_str()),
+                    "audio" => ["mp3", "m4a", "flac", "ogg", "wav"].contains(&extension.as_str()),
+                    "animation" => ["gif", "mp4"].contains(&extension.as_str()),
+                    _ => false,
+                };
+                if !valid {
+                    let _ = handle.emit_all("telegram:file-error", "File extension does not match the selected attachment type");
                     return;
                 }
-                let request = json!({
-                    "@type": "sendMessage",
-                    "@extra": "send-document",
-                    "chat_id": chat_id,
-                    "input_message_content": {
-                        "@type": "inputMessageDocument",
-                        "document": {
-                            "@type": "inputFileLocal",
-                            "path": path.to_string_lossy()
-                        },
-                        "disable_content_type_detection": true,
-                        "caption": {
-                            "@type": "formattedText",
-                            "text": "",
-                            "entities": []
-                        }
-                    }
-                });
-                if let Err(error) = handle.state::<TelegramBridge>().send(request) {
-                    let _ = handle.emit_all("telegram:file-error", error);
-                }
             }
-        });
+            let outcome = local_attachment_message(chat_id, &kind, &path)
+                .and_then(|req| handle.state::<TelegramBridge>().send(req));
+            if let Err(error) = outcome {
+                let _ = handle.emit_all("telegram:file-error", error);
+            }
+        }
+    });
     Ok(())
+}
+
+/// Compatibility entry point for older UI builds.
+#[tauri::command]
+pub fn telegram_pick_document(app: AppHandle, chat_id: i64) -> Result<(), String> {
+    telegram_pick_attachment(app, chat_id, "document".into())
 }
 
 /// Create a per-installation random salt and derive a 256-bit database key.
@@ -503,5 +608,55 @@ mod profile_tests {
         assert_ne!(prod.join("database.salt"), test.join("database.salt"));
         assert_ne!(prod.join("tdlib"), test.join("tdlib"));
         assert_eq!(test, base.join("telegram-test-dc"));
+    }
+}
+
+#[cfg(test)]
+mod advanced_messaging_tests {
+    use super::*;
+
+    #[test]
+    fn safe_user_reactions_allow_only_standard_emoji() {
+        let good = json!({"chat_id": 99, "message_id": 52,
+            "reaction_type":{"@type":"reactionTypeEmoji","emoji":"👍"},
+            "is_big":false,"update_recent_reactions":true});
+        assert!(validate_reaction_request(&good, "addMessageReaction").is_ok());
+        let paid = json!({"chat_id":99, "message_id":52,
+            "reaction_type":{"@type":"reactionTypePaid"}});
+        assert!(validate_reaction_request(&paid, "addMessageReaction").is_err());
+        let empty = json!({"chat_id":99, "message_id":52,
+            "reaction_type":{"@type":"reactionTypeEmoji","emoji":""}});
+        assert!(validate_reaction_request(&empty, "removeMessageReaction").is_err());
+    }
+
+    #[test]
+    fn forwarding_checks_order_and_targets() {
+        let good = json!({"chat_id":11,"from_chat_id":22,"message_ids":[10,11],
+            "send_copy":false,"remove_caption":false});
+        assert!(validate_forward_request(&good).is_ok());
+        let mut bad = good.clone();
+        bad["message_ids"] = json!([11, 10]);
+        assert!(validate_forward_request(&bad).is_err());
+        bad["message_ids"] = json!([11, 11]);
+        assert!(validate_forward_request(&bad).is_err());
+        bad["chat_id"] = json!(0);
+        assert!(validate_forward_request(&bad).is_err());
+    }
+
+    #[test]
+    fn native_attachment_builder_does_not_expose_local_paths_to_renderer() {
+        let selected = std::env::temp_dir().join("sample.gif");
+        for (kind, expected) in [
+            ("document","inputMessageDocument"), ("photo","inputMessagePhoto"),
+            ("video","inputMessageVideo"), ("audio","inputMessageAudio"),
+            ("animation","inputMessageAnimation")
+        ] {
+            let req = local_attachment_message(42, kind, &selected).unwrap();
+            assert_eq!(req["input_message_content"]["@type"], expected);
+            assert_eq!(req["chat_id"], 42);
+        }
+        assert!(local_attachment_message(42, "exe", &selected).is_err());
+        assert!(local_attachment_message(0, "photo", &selected).is_err());
+        assert!(local_attachment_message(42, "photo", Path::new("relative.png")).is_err());
     }
 }

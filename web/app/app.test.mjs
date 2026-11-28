@@ -128,7 +128,7 @@ test("TDLib login and chat messages are forwarded via real native IPC", async ()
 
   const scriptPayload = "<img src=x onerror=alert(1)>";
   app.emit({
-    "@type": "messages",
+    "@type": "messages", "@extra": "history:321:0",
     messages: [{ id: 1, chat_id: 321, date: 100, is_outgoing: false, content: {
       "@type": "messageText", text: { text: scriptPayload }
     } }]
@@ -244,8 +244,9 @@ test('attachment picker uses the selected chat identifier', async () => {
   app.emit({ '@type':'chat', id:7, title:'Documents', positions:[{order:10,list:{'@type':'chatListMain'}}] });
   app.get('chats').children[0].click();
   await app.get('attach').click();
-  const invoked = app.calls.find((call) => call.method === 'telegram_pick_document');
+  const invoked = app.calls.find((call) => call.method === 'telegram_pick_attachment');
   assert.equal(invoked.args.chatId, 7);
+  assert.equal(invoked.args.kind, 'document');
   assert.equal(Object.prototype.hasOwnProperty.call(invoked.args,'path'), false);
 });
 
@@ -288,7 +289,7 @@ test("replies, edits and deletes are forwarded to real TDLib methods", async () 
     { id: 61, chat_id: 25, is_outgoing: true, date: 100, content: { "@type": "messageText", text: { text: "оригинално" } } }
   ] });
   const actions = app.get("messages").children[0].children[2];
-  assert.equal(actions.children.length, 3);
+  assert.equal(actions.children.length, 8);
   actions.children[0].click();
   assert.equal(app.get("reply-preview").hidden, false);
   app.get("message").value = "отговор";
@@ -322,4 +323,114 @@ test("production Telegram setup leaves test DC disabled by default", async () =>
   await app.get("setup").submit();
   const config = app.calls.find((call) => call.method === "telegram_configure");
   assert.equal(config.args.useTestDc, false);
+});
+
+
+test("reactions send official user TDLib methods and reflect server interaction updates", async () => {
+  const app = client();
+  await new Promise((resolve) => setImmediate(resolve));
+  app.emit({"@type":"chat",id:31,title:"Реакции",positions:[{order:5,list:{"@type":"chatListMain"}}]});
+  app.get("chats").children[0].click();
+  app.emit({"@type":"messages","@extra":"history:31:0",messages:[{
+    id:102,chat_id:31,date:123,is_outgoing:false,
+    content:{"@type":"messageText",text:{text:"Тест"}}
+  }]});
+  let actions = app.get("messages").children[0].children[2];
+  // Incoming message: reply, forward, then four emoji reactions.
+  assert.equal(actions.children.length,6);
+  actions.children[2].click();
+  const request = app.sends("addMessageReaction")[0];
+  assert.equal(request.chat_id,31);
+  assert.equal(request.message_id,102);
+  assert.equal(request.reaction_type["@type"],"reactionTypeEmoji");
+  assert.equal(request.reaction_type.emoji,"👍");
+  assert.equal(request.update_recent_reactions,true);
+  app.emit({"@type":"updateMessageInteractionInfo",chat_id:31,message_id:102,
+    interaction_info:{reactions:{reactions:[{type:{"@type":"reactionTypeEmoji",emoji:"👍"},is_chosen:true,total_count:3}]}}
+  });
+  actions = app.get("messages").children[0].children[2];
+  assert.equal(actions.children[2].textContent,"👍 3");
+  actions.children[2].click();
+  const remove = app.sends("removeMessageReaction")[0];
+  assert.equal(remove.reaction_type.emoji,"👍");
+  assert.equal(remove.chat_id,31);
+});
+
+test("forwarding only targets a known loaded chat and never chooses an arbitrary ID", async () => {
+  const app = client();
+  await new Promise((resolve) => setImmediate(resolve));
+  app.emit({"@type":"chat",id:41,title:"Източник",positions:[{order:4,list:{"@type":"chatListMain"}}]});
+  app.emit({"@type":"chat",id:42,title:"Получател",positions:[{order:3,list:{"@type":"chatListMain"}}]});
+  app.get("chats").children[0].click();
+  app.emit({"@type":"messages","@extra":"history:41:0",messages:[{
+    id:91,chat_id:41,date:123,is_outgoing:false,
+    content:{"@type":"messageText",text:{text:"Препрати ме"}}
+  }]});
+  app.get("messages").children[0].children[2].children[1].click();
+  assert.equal(app.get("forward-panel").hidden,false);
+  assert.equal(app.get("forward-target").children.length,2);
+  app.get("forward-target").value = "987654";
+  await app.get("forward-confirm").click();
+  assert.equal(app.sends("forwardMessages").length,0,"arbitrary receiver IDs are rejected");
+  app.get("forward-target").value = "42";
+  await app.get("forward-confirm").click();
+  const forwarded = app.sends("forwardMessages")[0];
+  assert.equal(forwarded.chat_id,42);
+  assert.equal(forwarded.from_chat_id,41);
+  assert.equal(forwarded.message_ids[0],91);
+  assert.equal(forwarded.send_copy,false);
+  assert.equal(forwarded.remove_caption,false);
+  assert.equal(app.get("forward-panel").hidden,true);
+});
+
+test("OS-owned attachment selection covers image, video, audio and GIF without renderer paths", async () => {
+  const app = client();
+  await new Promise((resolve) => setImmediate(resolve));
+  app.emit({"@type":"chat",id:83,title:"Медия",positions:[{order:1,list:{"@type":"chatListMain"}}]});
+  app.get("chats").children[0].click();
+  for (const kind of ["photo","video","audio","animation","document"]) {
+    app.get("attachment-kind").value = kind;
+    await app.get("attach").click();
+    const call = app.calls.filter((entry) => entry.method === "telegram_pick_attachment").at(-1);
+    assert.equal(call.args.kind,kind);
+    assert.equal(call.args.chatId,83);
+    assert.equal("path" in call.args,false);
+  }
+});
+
+test("logout clears forwarding selection and does not retain old account messages", async () => {
+  const app = client();
+  await new Promise((resolve) => setImmediate(resolve));
+  app.emit({"@type":"updateAuthorizationState",authorization_state:{"@type":"authorizationStateReady"}});
+  app.emit({"@type":"chat",id:1,title:"Чат",positions:[{order:5,list:{"@type":"chatListMain"}}]});
+  app.get("chats").children[0].click();
+  app.emit({"@type":"messages","@extra":"history:1:0",messages:[{
+    id:23,chat_id:1,date:10,is_outgoing:false,
+    content:{"@type":"messageText",text:{text:"Секретен тест"}}
+  }]});
+  app.get("messages").children[0].children[2].children[1].click();
+  assert.equal(app.get("forward-panel").hidden,false);
+  app.emit({"@type":"updateAuthorizationState",authorization_state:{"@type":"authorizationStateWaitPhoneNumber"}});
+  assert.equal(app.get("forward-panel").hidden,true);
+  assert.equal(app.get("messages").children.length,0);
+  assert.equal(app.get("chats").children.length,0);
+});
+
+test("forwardMessages response does not corrupt active history pagination", async () => {
+  const app = client();
+  await new Promise((resolve) => setImmediate(resolve));
+  app.emit({"@type":"chat",id:51,title:"Основен",positions:[{order:2,list:{"@type":"chatListMain"}}]});
+  app.emit({"@type":"chat",id:52,title:"Цел",positions:[{order:1,list:{"@type":"chatListMain"}}]});
+  app.get("chats").children[0].click();
+  app.emit({"@type":"messages","@extra":"history:51:0",messages:[{
+    id:20,chat_id:51,date:100,content:{"@type":"messageText",text:{text:"История"}}
+  }]});
+  app.emit({"@type":"messages","@extra":"forward:51:20",messages:[{
+    id:500,chat_id:52,date:100,content:{"@type":"messageText",text:{text:"Препратено"}}
+  }]});
+  app.get("older").click();
+  const page = app.sends("getChatHistory").at(-1);
+  assert.equal(page.chat_id,51);
+  assert.equal(page.from_message_id,20);
+  assert.equal(app.get("messages").children[0].children[0].textContent,"История");
 });

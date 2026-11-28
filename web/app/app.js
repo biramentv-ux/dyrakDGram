@@ -10,6 +10,7 @@ const files = new Map();
 let activeChat = null;
 let searchTerm = "";
 let replyTo = null;
+let forwardSelection = null;
 let searchSequence = 0;
 const HISTORY_SIZE = 40;
 let loginMethod = null;
@@ -53,6 +54,7 @@ function authorization(state) {
     chats.clear(); messages.clear(); history.clear(); files.clear(); drafts.clear();
     activeChat = null;
     replyTo = null;
+    closeForward();
     showReply();
     clearMessageSearch();
     $("chats").replaceChildren(); $("messages").replaceChildren();
@@ -172,9 +174,15 @@ function markRead(chatId) {
 
 function readText(message) {
   const content = message?.content;
-  return content?.["@type"] === "messageText"
-    ? content.text?.text || ""
-    : content?.["@type"] ? "[" + content["@type"] + "]" : "";
+  if (content?.["@type"] === "messageText") return content.text?.text || "";
+  const captions = {
+    messagePhoto: "🖼 Снимка", messageVideo: "🎬 Видео", messageDocument: "📄 Документ",
+    messageAudio: "🎵 Аудио", messageVoiceNote: "🎤 Гласово съобщение",
+    messageAnimation: "🎞 GIF", messageSticker: "🎟 Стикер",
+  };
+  const label = captions[content?.["@type"]] || (content?.["@type"] ? "[" + content["@type"] + "]" : "");
+  const caption = content?.caption?.text || "";
+  return caption ? label + ": " + caption : label;
 }
 
 function renderChats() {
@@ -209,6 +217,7 @@ function renderChats() {
       if (activeChat !== null) drafts.set(activeChat, $("message").value);
       activeChat = chat.id;
       replyTo = null;
+      closeForward();
       showReply();
       clearMessageSearch();
       $("search-query").disabled = $("search-submit").disabled = $("search-clear").disabled = false;
@@ -352,6 +361,75 @@ function deleteTextMessage(message) {
   }, "delete:" + message.chat_id + ":" + message.id).catch(toast);
 }
 
+function closeForward() {
+  forwardSelection = null;
+  $("forward-panel").hidden = true;
+  $("forward-target").replaceChildren();
+  $("forward-target").value = "";
+}
+
+function chooseForward(message) {
+  if (!message || message.id == null || message.chat_id == null) return;
+  const destinations = [...chats.values()]
+    .filter((chat) => (chat.positions || []).some((pos) => pos.list?.["@type"] === "chatListMain" && BigInt(pos.order || 0) > 0n))
+    .sort((a, b) => String(a.title || "").localeCompare(String(b.title || ""), "bg-BG"));
+  if (!destinations.length) {
+    toast("Зареди разговорите, преди да препратиш съобщение.");
+    return;
+  }
+  forwardSelection = { chatId: message.chat_id, messageId: message.id };
+  const target = $("forward-target");
+  target.replaceChildren();
+  for (const chat of destinations) {
+    const option = document.createElement("option");
+    option.value = String(chat.id);
+    option.textContent = chat.title || String(chat.id);
+    target.append(option);
+  }
+  target.value = String(destinations[0].id);
+  $("forward-label").textContent = "Препращане на: " + (readText(message).slice(0, 70) || "съобщение");
+  $("forward-panel").hidden = false;
+}
+
+async function submitForward() {
+  const selected = forwardSelection;
+  const destination = Number($("forward-target").value);
+  if (!selected || !Number.isSafeInteger(destination) || !chats.has(destination)) {
+    toast("Избери действителен разговор от списъка.");
+    return;
+  }
+  try {
+    await request("forwardMessages", {
+      chat_id: destination,
+      from_chat_id: selected.chatId,
+      message_ids: [selected.messageId],
+      options: null,
+      topic_id: null,
+      send_copy: false,
+      remove_caption: false
+    }, "forward:" + selected.chatId + ":" + selected.messageId);
+    closeForward();
+    toast("Заявката за препращане е изпратена към Telegram.");
+  } catch (error) { toast(error); }
+}
+
+function changeReaction(message, emoji) {
+  const reactions = message.interaction_info?.reactions?.reactions || [];
+  const chosen = reactions.some((entry) => entry.type?.["@type"] === "reactionTypeEmoji"
+    && entry.type.emoji === emoji && entry.is_chosen === true);
+  const kind = chosen ? "removeMessageReaction" : "addMessageReaction";
+  const args = {
+    chat_id: message.chat_id,
+    message_id: message.id,
+    reaction_type: { "@type": "reactionTypeEmoji", emoji }
+  };
+  if (!chosen) {
+    args.is_big = false;
+    args.update_recent_reactions = true;
+  }
+  request(kind, args, "reaction:" + message.chat_id + ":" + message.id).catch(toast);
+}
+
 function renderMessages() {
   const target = $("messages");
   target.replaceChildren();
@@ -376,6 +454,13 @@ function renderMessages() {
     }
     if (msg.is_outgoing) {
       actions.append(buildAction("Изтрий", () => deleteTextMessage(msg)));
+    }
+    actions.append(buildAction("Препрати", () => chooseForward(msg)));
+    for (const emoji of ["👍", "❤️", "😂", "🔥"]) {
+      const reactions = msg.interaction_info?.reactions?.reactions || [];
+      const reaction = reactions.find((entry) => entry.type?.["@type"] === "reactionTypeEmoji" && entry.type.emoji === emoji);
+      const label = reaction ? emoji + " " + reaction.total_count : emoji;
+      actions.append(buildAction(label, () => changeReaction(msg, emoji)));
     }
     item.append(actions);
     if (msg.sending_state?.["@type"] === "messageSendingStateFailed") item.classList.add("failed");
@@ -456,9 +541,19 @@ function eventReceived(event) {
   } else if (type === "foundChatMessages") {
     renderSearchResults(event, extra);
   } else if (type === "messages") {
+    // TDLib forwardMessages also returns a "messages" object. Never treat
+    // its result as a history page and corrupt the pagination cursor.
+    if (extra.startsWith("forward:")) {
+      for (const message of event.messages || []) addMessage(message);
+      if ((event.messages || []).some((message) => message?.chat_id === activeChat)) {
+        renderMessages();
+      }
+      return;
+    }
     const match = /^history:(-?\d+):(\d+)$/.exec(extra);
-    const chatId = match ? Number(match[1]) : activeChat;
-    const page = (event.messages || []).filter((msg) => msg?.id != null);
+    if (!match) return;
+    const chatId = Number(match[1]);
+    const page = (event.messages || []).filter((msg) => msg?.id != null && msg.chat_id === chatId);
     for (const msg of page) addMessage(msg);
     if (chatId != null) {
       const state = history.get(chatId) || { loading: false, exhausted: false, cursor: 0 };
@@ -492,6 +587,12 @@ function eventReceived(event) {
   } else if (type === "updateMessageContent") {
     const msg = messages.get(event.chat_id)?.get(event.message_id);
     if (msg) { msg.content = event.new_content; if (event.chat_id === activeChat) renderMessages(); }
+  } else if (type === "updateMessageInteractionInfo") {
+    const msg = messages.get(event.chat_id)?.get(event.message_id);
+    if (msg) {
+      msg.interaction_info = event.interaction_info;
+      if (event.chat_id === activeChat) renderMessages();
+    }
   } else if (type === "updateMessageEdited") {
     const msg = messages.get(event.chat_id)?.get(event.message_id);
     if (msg) { msg.edit_date = event.edit_date; if (event.chat_id === activeChat) renderMessages(); }
@@ -552,11 +653,17 @@ async function boot() {
   $("message-search").addEventListener("submit", searchCurrentChat);
   $("search-clear").addEventListener("click", clearMessageSearch);
   $("cancel-reply").addEventListener("click", () => { replyTo = null; showReply(); });
+  $("forward-confirm").addEventListener("click", submitForward);
+  $("forward-cancel").addEventListener("click", closeForward);
   $("message").addEventListener("input", () => { if (activeChat !== null) drafts.set(activeChat, $("message").value); });
   $("older").addEventListener("click", () => loadHistory(activeChat, true));
   $("attach").addEventListener("click", async () => {
     if (activeChat === null) return;
-    try { await invoke("telegram_pick_document", { chatId: activeChat }); }
+    try {
+      await invoke("telegram_pick_attachment", {
+        chatId: activeChat, kind: $("attachment-kind").value || "document"
+      });
+    }
     catch (error) { toast("Файл: " + error); }
   });
   $("chat-search").addEventListener("input", () => {

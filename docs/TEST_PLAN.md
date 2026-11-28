@@ -34,3 +34,11 @@ For integration testing, select the **Telegram test network** in the API configu
 - Never send sensitive personal information to test accounts. Telegram warns that test-server content can be periodically wiped and test phone codes are intentionally predictable.
 - First run scripts/tdlib_native_smoke.py with an independently trusted official TDLib binary. Then perform a controlled test-server login and send messages only between test accounts.
 - Finally, validate separately against production Telegram servers after the test DC suite passes. Neither native-smoke nor mocked UI tests establish E2E correctness.
+
+## Additional UI and native-action test matrix (unverified with real Telegram servers)
+
+- Rust tests verify addMessageReaction, removeMessageReaction and forwardMessages accept only narrowly validated JSON payloads. No paid reactions or arbitrary native operations are exposed.
+- JS event tests verify emoji reaction requests, server-driven reaction count updates, reaction removal, forwarding to an existing loaded destination chat, and refusal of arbitrary destination IDs.
+- Document/photo/video/audio/GIF uploads are prepared from an **OS-owned native picker** rather than an untrusted JS-supplied file path. File-type extensions are screened by kind; TDLib still validates actual media content.
+- React/forward/file actions can fail at the Telegram server when permissions, file formats or chat settings disallow them. UI surfaces TDLib errors; automated mocked tests cannot prove real delivery.
+- For real E2E, test forwarding between separate accounts, restrictions on forwarding from protected chats, allowed/unavailable emojis, downloads after restart, oversized images, unread counters and media send results.
