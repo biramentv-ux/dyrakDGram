@@ -45,6 +45,14 @@ const formStates = {
 };
 
 function authorization(state) {
+  if (currentState === "authorizationStateReady" && state !== "authorizationStateReady") {
+    // Never display conversations from a previous logged-out account.
+    chats.clear(); messages.clear(); history.clear(); files.clear();
+    activeChat = null;
+    $("chats").replaceChildren(); $("messages").replaceChildren();
+    $("message").disabled = $("send").disabled = true;
+    $("chat-title").textContent = "Избери разговор";
+  }
   currentState = state;
   if (state === "authorizationStateReady") {
     $("register").hidden = true;
@@ -165,8 +173,13 @@ function readText(message) {
 function renderChats() {
   const target = $("chats");
   target.replaceChildren();
-  const order = (chat) => (chat.positions || []).find((p) => p.list?.["@type"] === "chatListMain")?.order || 0;
-  for (const chat of [...chats.values()].sort((a, b) => order(b) - order(a))) {
+  const order = (chat) => {
+    const value = (chat.positions || []).find((p) => p.list?.["@type"] === "chatListMain")?.order || 0;
+    try { return BigInt(value); } catch { return 0n; }
+  };
+  const ordered = [...chats.values()].filter((chat) => order(chat) > 0n)
+    .sort((a, b) => order(a) === order(b) ? a.id - b.id : order(a) > order(b) ? -1 : 1);
+  for (const chat of ordered) {
     if (!String(chat.title || "").toLocaleLowerCase("bg-BG").includes(searchTerm)) continue;
     const btn = document.createElement("button");
     btn.className = "chat" + (chat.id === activeChat ? " active" : "");
@@ -297,8 +310,7 @@ function eventReceived(event) {
   } else if (type === "updateChatPosition") {
     const chat = chats.get(event.chat_id);
     if (chat) {
-      const listType = event.position?.list?.["@type"];
-      const listId = JSON.stringify(event.position?.list || {});
+       const listId = JSON.stringify(event.position?.list || {});
       chat.positions = (chat.positions || []).filter((p) => JSON.stringify(p.list || {}) !== listId);
       if (event.position && Number(event.position.order || 0) !== 0) chat.positions.push(event.position);
       renderChats();
