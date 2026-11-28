@@ -61,3 +61,7 @@ GitHub Actions publishes v0.4.0-alpha.2 only after green CI for the exact versio
 ## Android and iOS (new engineering preview)
 
 A separate [Flutter mobile source application](mobile/README.md) now provides Android/iOS UI, a worker-isolate bridge to the **official native TDLib JSON API**, login inputs, chat listing and text messaging code paths. Its CI tests use a mocked TDLib transport. **This is not a tested APK/IPA, not app-store-ready and not full Telegram feature parity.** Native TDLib binaries, controlled on-device delivery tests, security review and signing are required. See [mobile release criteria](docs/MOBILE_RELEASE.md) and [mobile CI](.github/workflows/mobile.yml). No mobile package is distributed until the release gate passes.
+
+## Cross-platform plugin integration status
+
+The original 105 plugin names are audited in [the explicit platform catalogue](shared/plugins/legacy_catalog.json) and [plugin integration security contract](docs/PLUGIN_INTEGRATION.md). **105 working plugins are not shipped.** Data-only manual-insertion message templates are the narrow supported extension type; no legacy Premium/Stars bypass or unofficial Spotify downloader is enabled. Platform-specific source, native-device and security checks are required before any feature can be advertised as 100% working.
