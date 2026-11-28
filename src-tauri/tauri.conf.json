@@ -20,8 +20,23 @@
       }
     ],
     "bundle": {
-      "active": false,
-      "identifier": "eu.dyrakarmy.dyrakdgram"
+      "active": true,
+      "identifier": "eu.dyrakarmy.dyrakdgram",
+      "resources": [
+        "resources/tdlib/*"
+      ],
+      "icon": [
+        "icons/icon.png",
+        "icons/icon.ico"
+      ],
+      "category": "SocialNetworking",
+      "shortDescription": "DyrakDGram Telegram desktop client",
+      "longDescription": "Telegram desktop client using the official TDLib API. Requires an official TDLib native library.",
+      "windows": {
+        "webviewInstallMode": {
+          "type": "downloadBootstrapper"
+        }
+      }
     },
     "allowlist": {
       "all": false
