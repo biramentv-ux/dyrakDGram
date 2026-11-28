@@ -21,6 +21,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.99.1'
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -36,4 +38,4 @@ jobs:
       - name: Check Rust code
         run: cargo check --workspace
       - name: Run Rust tests
-        run: cargo test --workspace
+        run: cargo test --workspace -- --test-threads=1
