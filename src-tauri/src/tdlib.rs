@@ -203,6 +203,7 @@ fn allowed_request(method: &str) -> bool {
             | "editMessageText"
             | "deleteMessages"
             | "searchChatMessages"
+            | "searchChatsOnServer"
             | "getMessageProperties"
             | "addMessageReaction"
             | "removeMessageReaction"
@@ -285,6 +286,14 @@ pub fn telegram_send(state: State<'_, TelegramBridge>, request: Value) -> Result
                 || query.trim().is_empty() || query.chars().count() > 200
                 || !(1..=100).contains(&limit) {
                 return Err("Search requires chat ID, 1-200 character query and limit 1-100".into());
+            }
+        }
+        "searchChatsOnServer" => {
+            let query = request.get("query").and_then(Value::as_str).unwrap_or("");
+            let limit = request.get("limit").and_then(Value::as_i64).unwrap_or(0);
+            if query.trim().chars().count() < 2 || query.chars().count() > 200
+                || !(1..=100).contains(&limit) {
+                return Err("Known-chat server search requires a query of 2-200 characters and limit 1-100".into());
             }
         }
         "getMessageProperties" => {
@@ -546,6 +555,7 @@ mod tests {
         assert!(allowed_request("editMessageText"));
         assert!(allowed_request("deleteMessages"));
         assert!(allowed_request("searchChatMessages"));
+        assert!(allowed_request("searchChatsOnServer"));
         assert!(allowed_request("getMessageProperties"));
         assert!(allowed_request("downloadFile"));
         assert!(!allowed_request("setTdlibParameters"));

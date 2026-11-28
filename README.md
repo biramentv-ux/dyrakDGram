@@ -10,7 +10,7 @@
 
 - Real desktop app entry point with Tauri window, Rust service and TDLib C-JSON bridge.
 - Bulgarian-language sign-in workflow for API credentials, phone, confirmation code, two-factor password, email verification and new user registration. Official Telegram test DC selection uses isolated native database and encryption salt.
-- Chat list, local title filtering, unread counters and TDLib updates.
+- Chat list, local title filtering, opt-in Telegram server search among already known chats, unread counters and TDLib updates.
 - Standard emoji reaction controls with TDLib add/remove and live count updates. Message forwarding to another loaded chat through official TDLib forwardMessages (requires server permission).
 - Text chat history with earlier-page loading, chat search, replies, editing and deletion, TDLib message send and delivery/failure updates (not yet native E2E validated).
 - File download requests for documents, photos, video and audio; completed download paths are displayed. Document, photo, video, audio and GIF sending use an OS-owned file picker; native TDLib E2E delivery is not yet validated. Media playback and rich previews are not implemented.
