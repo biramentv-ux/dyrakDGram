@@ -4,3 +4,12 @@
 .hint{font-size:12px;color:#8dadd1!important}.search-label{padding:0 15px 10px;margin:0;font-size:11px;color:#9bb5d0}.search-label input{width:100%;display:block;margin-top:5px}.chat .title-line{display:flex;justify-content:space-between;gap:6px;align-items:center}.chat .unread{background:#279ddd;color:#fff;border-radius:13px;min-width:22px;text-align:center;font-size:11px;padding:2px 5px}.chat .pin{color:#a5bbd1;font-size:12px}.chat .preview{margin-top:5px}#older{align-self:center;margin:7px auto;background:#274968;padding:8px 16px;font-size:12px}#connection{font-size:12px;color:#a6bbd3;padding:5px 20px;border-bottom:1px solid #27344a}#connection:empty{display:none}.bubble.failed{border:1px solid #ed6f82}.bubble.pending{opacity:.75}.attachment{display:block;font-size:12px;margin-top:7px;border:1px solid #425a76;border-radius:8px;background:#263d5a;padding:6px 9px}.download-note{font-size:11px;color:#9cbeda;margin-top:5px}.empty-chats{padding:16px;color:#92a9c7}
 
 .privacy-toggle{display:flex;align-items:start;flex-wrap:wrap;gap:7px;padding:8px 14px;margin:0;font-size:12px;color:#cad7e8;cursor:pointer}.privacy-toggle input{display:inline-block;width:auto;margin:2px 4px 0 0}.privacy-toggle small{display:block;margin-left:27px;line-height:1.35;font-size:11px;color:#869db9}
+
+.message-search{display:flex;padding:10px 14px;gap:8px;background:#111f33;border-bottom:1px solid #30445f}
+.message-search input{flex:1;min-width:0}.message-search button{margin:0;padding:9px 12px}
+.search-results{padding:9px 15px;max-height:190px;overflow-y:auto;background:#15283e;border-bottom:1px solid #30445f}
+.search-results button{display:block;width:100%;margin:3px 0;padding:8px 11px;background:#2c445f;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.search-results p{color:#b5cce2;margin:6px}.bubble .actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
+.bubble .actions button{font-size:11px;padding:5px 9px;margin:0;background:#294963}
+.reply-preview{padding:8px 16px;background:#214460;border-left:4px solid #289ce9;display:flex;justify-content:space-between;align-items:center;font-size:13px}
+.reply-preview button{margin:0;padding:6px 10px;background:#375a76}
