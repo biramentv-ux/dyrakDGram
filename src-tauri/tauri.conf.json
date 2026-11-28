@@ -39,7 +39,11 @@
       }
     },
     "allowlist": {
-      "all": false
+      "all": false,
+      "dialog": {
+        "open": true,
+        "save": false
+      }
     },
     "security": {
       "csp": "default-src 'self'; img-src 'self' data:; script-src 'self'; style-src 'self'; connect-src ipc: http://ipc.localhost"
