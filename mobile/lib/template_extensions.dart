@@ -104,11 +104,11 @@ class TemplateExtensions {
     }
     clear();
     final current = _epoch;
-    final parent = Directory(root + Platform.pathSeparator + 'extensions');
+    final parent = Directory('$root${Platform.pathSeparator}extensions');
     await _safeDirectory(parent);
-    final templates = Directory(parent.path + Platform.pathSeparator + 'templates');
+    final templates = Directory('${parent.path}${Platform.pathSeparator}templates');
     await _safeDirectory(templates);
-    final dir = Directory(templates.path + Platform.pathSeparator + environment);
+    final dir = Directory('${templates.path}${Platform.pathSeparator}$environment');
     await _safeDirectory(dir);
     final found = <String, TemplatePlugin>{};
     for (final entity in dir.listSync(followLinks: false)) {
@@ -126,12 +126,12 @@ class TemplateExtensions {
       }
       final parsed = parse(await entity.readAsBytes());
       if (found.containsKey(parsed.id) ||
-          !entity.path.endsWith(parsed.id + '.json')) {
+          !entity.path.endsWith('${parsed.id}.json')) {
         throw const FormatException('Невалидно име или повторен плъгин.');
       }
       found[parsed.id] = parsed;
     }
-    final state = File(dir.path + Platform.pathSeparator + '.disabled.state');
+    final state = File('${dir.path}${Platform.pathSeparator}.disabled.state');
     final disabled = <String>{};
     final stateType = await FileSystemEntity.type(state.path, followLinks: false);
     if (stateType != FileSystemEntityType.notFound) {
@@ -180,7 +180,7 @@ class TemplateExtensions {
       throw const FormatException('Лимитът е 32 плъгина.');
     }
     await _safeDirectory(dir);
-    final file = File(dir.path + Platform.pathSeparator + plugin.id + '.json');
+    final file = File('${dir.path}${Platform.pathSeparator}${plugin.id}.json');
     await file.create(exclusive: true);
     try {
       await file.writeAsBytes(data, flush: true);
@@ -201,8 +201,8 @@ class TemplateExtensions {
     if (dir == null) throw StateError('No Telegram profile selected');
     final next = Set<String>.of(_disabled);
     if (enabled) { next.remove(id); } else { next.add(id); }
-    final state = File(dir.path + Platform.pathSeparator + '.disabled.state');
-    final temporary = File(dir.path + Platform.pathSeparator + '.disabled.tmp');
+    final state = File('${dir.path}${Platform.pathSeparator}.disabled.state');
+    final temporary = File('${dir.path}${Platform.pathSeparator}.disabled.tmp');
     if (await FileSystemEntity.type(temporary.path, followLinks: false) !=
         FileSystemEntityType.notFound) {
       throw const FileSystemException('Unexpected plugin state file');
