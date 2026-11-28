@@ -1,0 +1,164 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:dyrakdgram_mobile/td_transport.dart';
+import 'package:dyrakdgram_mobile/telegram_controller.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+class FakeTdTransport implements TdTransport {
+  final sink = StreamController<TdObject>.broadcast(sync: true);
+  final List<TdObject> sent = <TdObject>[];
+  @override
+  Stream<TdObject> get updates => sink.stream;
+  @override
+  Future<void> start() async {}
+  @override
+  void send(TdObject request) => sent.add(request);
+  @override
+  Future<void> stop() => sink.close();
+  void emit(TdObject event) => sink.add(event);
+}
+
+class MemoryKeys implements DatabaseKeyStore {
+  final keys = <String, String>{};
+  @override
+  Future<String?> read(String key) async => keys[key];
+  @override
+  Future<void> write(String key, String value) async {
+    keys[key] = value;
+  }
+}
+
+TdObject chat(String id, {String title = 'Тестов разговор'}) => {
+  '@type': 'chat',
+  'id': id,
+  'title': title,
+  'unread_count': 2,
+  'positions': [
+    {'list': {'@type': 'chatListMain'}, 'order': '922337203685477580'}
+  ],
+};
+
+TdObject message(String id, String chatId, String text) => {
+  '@type': 'message',
+  'id': id,
+  'chat_id': chatId,
+  'is_outgoing': false,
+  'content': {
+    '@type': 'messageText',
+    'text': {'@type': 'formattedText', 'text': text, 'entities': []},
+  },
+};
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  late FakeTdTransport fake;
+  late MemoryKeys keys;
+  late Directory temp;
+  late TelegramController app;
+
+  setUp(() async {
+    fake = FakeTdTransport();
+    keys = MemoryKeys();
+    temp = await Directory.systemTemp.createTemp('dyrak-mobile-test-');
+    app = TelegramController(
+      fake,
+      keyStore: keys,
+      supportDirectory: () async => temp.path,
+    );
+    await app.start();
+  });
+
+  tearDown(() async {
+    await app.shutdown();
+    app.dispose();
+    await temp.delete(recursive: true);
+  });
+
+  test('two isolated database keys are generated and reused', () async {
+    fake.emit({'@type': 'updateAuthorizationState',
+      'authorization_state': {'@type': 'authorizationStateWaitTdlibParameters'}});
+    await app.configure(apiId: '12345',
+        apiHash: '0123456789abcdef0123456789abcdef', testDc: true);
+    final test = fake.sent.last;
+    expect(test['@type'], 'setTdlibParameters');
+    expect(test['use_test_dc'], true);
+    expect((test['database_directory'] as String).contains('tdlib-test'), true);
+    expect(keys.keys.length, 1);
+    expect(keys.keys.values.single.length, greaterThan(30));
+
+    await app.configure(apiId: '12345',
+        apiHash: '0123456789abcdef0123456789abcdef', testDc: true);
+    expect(fake.sent.last['database_encryption_key'], test['database_encryption_key']);
+    await app.configure(apiId: '12345',
+        apiHash: '0123456789abcdef0123456789abcdef', testDc: false);
+    expect(keys.keys.length, 2);
+    expect(fake.sent.last['database_encryption_key'],
+        isNot(test['database_encryption_key']));
+  });
+
+  test('rejects malformed credentials without a TDLib request', () async {
+    fake.emit({'@type': 'updateAuthorizationState',
+      'authorization_state': {'@type': 'authorizationStateWaitTdlibParameters'}});
+    await expectLater(
+      app.configure(apiId: '0', apiHash: 'invalid', testDc: false),
+      throwsFormatException,
+    );
+    expect(fake.sent, isEmpty);
+  });
+
+  test('authorization transitions, loaded chats and send text', () {
+    fake.emit({'@type': 'updateAuthorizationState',
+      'authorization_state': {'@type': 'authorizationStateWaitCode'}});
+    app.submitAuthorization('12345');
+    expect(fake.sent.last['@type'], 'checkAuthenticationCode');
+
+    fake.emit({'@type': 'updateAuthorizationState',
+      'authorization_state': {'@type': 'authorizationStateReady'}});
+    expect(fake.sent.map((e) => e['@type']), contains('getChats'));
+    fake.emit({'@type': 'updateNewChat', 'chat': chat('9007199254740990')});
+    expect(app.orderedChats, hasLength(1));
+    app.selectChat('9007199254740990');
+    expect(fake.sent.last['@type'], 'getChatHistory');
+
+    fake.emit({'@type': 'messages',
+      '@extra': 'history:9007199254740990',
+      'messages': [message('300', '9007199254740990', 'Здравей')]});
+    expect(app.messages['9007199254740990'], hasLength(1));
+    expect(TelegramController.preview(
+      app.messages['9007199254740990']!.first), 'Здравей');
+    app.sendText('  тест  ');
+    final request = fake.sent.last;
+    expect(request['@type'], 'sendMessage');
+    expect(request['chat_id'], '9007199254740990');
+    expect(request['input_message_content']['text']['text'], 'тест');
+
+    fake.emit({'@type': 'updateAuthorizationState',
+      'authorization_state': {'@type': 'authorizationStateLoggingOut'}});
+    expect(app.chats, isEmpty);
+    expect(app.messages, isEmpty);
+    expect(app.activeChatId, isNull);
+  });
+
+  test('TDLib errors and updates do not fabricate success', () {
+    fake.emit({'@type': 'error', 'code': 400, 'message': 'Bad Request'});
+    expect(app.error, 'Bad Request');
+    fake.emit({'@type': 'updateMessageSendFailed'});
+    expect(app.error, contains('не успя'));
+  });
+
+  test('inbox updates and deletes only matching message IDs', () {
+    fake.emit({'@type': 'updateNewChat', 'chat': chat('1')});
+    fake.emit({'@type': 'updateNewMessage',
+      'message': message('10', '1', 'А')});
+    fake.emit({'@type': 'updateNewMessage',
+      'message': message('11', '1', 'Б')});
+    fake.emit({'@type': 'updateChatReadInbox',
+      'chat_id': '1', 'unread_count': 0});
+    expect(app.chats['1']!['unread_count'], 0);
+    fake.emit({'@type': 'updateDeleteMessages',
+      'chat_id': '1', 'message_ids': ['10']});
+    expect(app.messages['1']!.map((m) => m['id']).toList(), ['11']);
+  });
+}

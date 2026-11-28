@@ -1,0 +1,47 @@
+# dyrakDGram Mobile (Android + iOS)
+
+**Status: engineering preview, NOT a release, NOT verified with a real Telegram account.**
+
+This folder contains a shared Flutter client with the official TDLib JSON C API (the modern `td_create_client_id`, `td_send`, `td_receive` entry points). Unlike a web wrapper, Telegram state and transport are native and the UI never fabricates chats.
+
+## Current feature scope
+
+- Telegram API ID/hash entry, separate production/test DC data directories and random per-environment database keys in iOS Keychain / Android encrypted storage.
+- Official TDLib phone, login code, 2FA password, email code and new-account flow.
+- Chat listing, local chat-title search, unread badge, history/older-page loading, live incoming text updates and outgoing text send.
+- Isolation of TDLib blocking receive from the Flutter UI with a worker isolate.
+- Mocked unit tests for authorization, message handling, database key separation and error handling.
+
+**Not yet complete:** cross-platform binary linking and on-device smoke tests, working media capture/preview, voice/video calls, push/background notifications, simultaneous accounts, network reconnect torture tests, secret chat UX, all Telegram features, security audit, app-store signing. This is not 100% feature or test coverage.
+
+## Generate native Android and iOS project files
+
+Install Flutter stable, Android SDK and (for iOS) Xcode on macOS.
+
+```sh
+cd mobile
+flutter create --platforms=android,ios --project-name dyrakdgram_mobile --org eu.dyrakarmy .
+flutter pub get
+flutter analyze
+flutter test --coverage
+```
+
+`flutter create` is used so native templates track the installed, supported Flutter SDK. The generated `android/` and `ios/` folders are intentionally not checked into this preview. Regenerate them in the build environment and audit all changes before a signed distribution.
+
+## Android native dependency gate
+
+Build official TDLib JSON for Android using https://github.com/tdlib/td/tree/master/example/android , pinning a reviewed TDLib commit and capturing binary SHA-256 and licenses. Place `libtdjson.so` (and its required dependency libraries) into generated `android/app/src/main/jniLibs/<abi>/` for all supported ABIs. Confirm `td_create_client_id`, `td_send` and `td_receive` exports. Do not substitute arbitrary downloaded binaries or silently build an APK lacking TDLib. Disable Android Auto Backup for TDLib database/key material and test clean reinstall, restore and logout behavior.
+
+Only then: `flutter build appbundle --release` or `flutter build apk --release`. Signing/Play Console enrollment is separate.
+
+## iOS native dependency gate
+
+Build official TDLib for iOS arm64 and simulator, signed for the correct targets, with an audited toolchain. Link its exportable C JSON symbols into the generated Runner app; `DynamicLibrary.process()` must resolve `td_create_client_id`, `td_send` and `td_receive`. Static linking without exported symbols will fail. Add the correct XCFramework/framework and required system dependencies in Xcode; do not ship the stock scaffold without TDLib. Confirm runtime dynamic symbol lookup on a **real iPhone** and simulator, including device reboots and application termination.
+
+Then archive/sign with an Apple Developer identity and complete TestFlight/App Store checks. `flutter build ipa` alone does not validate Telegram connectivity or security.
+
+## Important behavior
+
+The app reads the Telegram API ID and hash from the user on each initialization and does not save them in app preferences. It generates a 32-byte local database key once per environment and stores it via `flutter_secure_storage`. Storage persistence must be tested on real iOS and Android hardware. Uninstall/Keychain restore behavior varies by platform. Never commit API credentials, database keys, session files or test phone codes.
+
+New mobile CI checks only compile/analyze/test source with mocked TDLib. A passing CI check proves neither the presence of official native TDLib libraries nor real message delivery. See `docs/MOBILE_RELEASE.md`.
