@@ -6,10 +6,17 @@ on:
     paths:
       - "mobile/**"
       - "shared/plugins/**"
+      - "qa/evidence/**"
+      - "tests/plugin_security.test.mjs"
+      - "tests/release_gate.test.mjs"
+      - "scripts/plugin_security.mjs"
+      - "scripts/release_gate.mjs"
       - "tests/test_plugin_catalog.py"
       - "scripts/mobile_coverage.py"
       - "scripts/mobile_tdlib_audit.py"
       - "scripts/mobile_platform_config.py"
+      - "scripts/mobile_platform_audit.py"
+      - "tests/test_mobile_platform_audit.py"
       - "scripts/mobile_feature_gate.py"
       - "mobile/FEATURE_MATRIX.json"
       - "tests/test_mobile_feature_gate.py"
@@ -21,6 +28,10 @@ on:
     paths:
       - "mobile/**"
       - "scripts/mobile_coverage.py"
+      - "scripts/plugin_security.mjs"
+      - "scripts/release_gate.mjs"
+      - "tests/plugin_security.test.mjs"
+      - "tests/release_gate.test.mjs"
       - ".github/workflows/mobile.yml"
   workflow_dispatch:
 
@@ -45,12 +56,18 @@ jobs:
             os: macos-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate signed plugin and release evidence gate tests
+        run: node --test tests/plugin_security.test.mjs tests/release_gate.test.mjs
       - name: Validate mobile LCOV coverage tool before Flutter setup
         run: |
           python3 -m py_compile scripts/mobile_coverage.py
           python3 -m unittest discover -s tests -p "test_mobile_coverage.py"
           python3 -m unittest discover -s tests -p "test_mobile_tdlib_audit.py"
           python3 -m unittest discover -s tests -p "test_mobile_platform_config.py"
+          python3 -m unittest discover -s tests -p "test_mobile_platform_audit.py"
           python3 -m unittest discover -s tests -p "test_mobile_feature_gate.py"
           python3 -m unittest discover -s tests -p "test_plugin_catalog.py"
           python3 scripts/mobile_feature_gate.py
@@ -65,6 +82,8 @@ jobs:
         run: flutter create --platforms=android,ios --project-name dyrakdgram_mobile --org eu.dyrakarmy .
       - name: Apply secure Android and iOS generated platform policies
         run: python3 scripts/mobile_platform_config.py --platform ${{ matrix.platform }}
+      - name: Verify restrictive native permissions, entitlements and backup policies
+        run: python3 scripts/mobile_platform_audit.py --platform ${{ matrix.platform }}
       - name: Remove Flutter's generated template test (replaced by project tests)
         working-directory: mobile
         run: rm -f test/widget_test.dart

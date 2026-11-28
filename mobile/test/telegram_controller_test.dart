@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:typed_data';
 import 'dart:io';
 
 import 'package:dyrakdgram_mobile/main.dart';
@@ -98,6 +100,44 @@ void main() {
     expect(keys.keys.length, 2);
     expect(fake.sent.last['database_encryption_key'],
         isNot(test['database_encryption_key']));
+  });
+
+  test('only authenticated getMe identity may bind account-scoped plugins', () async {
+    fake.emit({'@type': 'updateAuthorizationState',
+      'authorization_state': {'@type': 'authorizationStateWaitTdlibParameters'}});
+    await app.configure(apiId: '12345',
+      apiHash: '0123456789abcdef0123456789abcdef', testDc: true);
+    fake.emit({'@type': 'updateAuthorizationState',
+      'authorization_state': {'@type': 'authorizationStateReady'}});
+    final accountRequest = fake.sent.last;
+    expect(accountRequest['@type'], 'getMe');
+    final token = accountRequest['@extra'];
+    fake.emit({'@type': 'user', '@extra': 'wrong-request', 'id': 10001});
+    expect(app.templateExtensions.plugins, isEmpty);
+    await expectLater(app.importTemplateExtension(), throwsStateError);
+    fake.emit({'@type': 'user', '@extra': token, 'id': 10001});
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    final json = Uint8List.fromList(utf8.encode(jsonEncode({
+      'schema_version': 1, 'id': 'account-private', 'name': 'Private',
+      'version': '1.0.0',
+      'templates': [{'id': 'hello', 'label': 'Hi', 'text': 'Secret draft'}],
+    })));
+    await app.templateExtensions.importBytes(json);
+    expect(app.templateExtensions.enabledTemplates.single.text, 'Secret draft');
+    expect(fake.sent.where((e) => e['@type'] == 'sendMessage'), isEmpty);
+
+    fake.emit({'@type': 'updateAuthorizationState',
+      'authorization_state': {'@type': 'authorizationStateClosed'}});
+    expect(app.templateExtensions.plugins, isEmpty);
+    fake.emit({'@type': 'updateAuthorizationState',
+      'authorization_state': {'@type': 'authorizationStateReady'}});
+    final next = fake.sent.last;
+    fake.emit({'@type': 'user', '@extra': token, 'id': 10001});
+    expect(app.templateExtensions.plugins, isEmpty);
+    fake.emit({'@type': 'user', '@extra': next['@extra'], 'id': 20002});
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    expect(app.templateExtensions.plugins, isEmpty);
+    expect(fake.sent.where((e) => e['@type'] == 'sendMessage'), isEmpty);
   });
 
   test('rejects malformed credentials without a TDLib request', () async {

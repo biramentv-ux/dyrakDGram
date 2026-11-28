@@ -19,7 +19,7 @@ void main() {
   setUp(() async {
     root = await Directory.systemTemp.createTemp('dyrak-plugins-');
     extensions = TemplateExtensions();
-    await extensions.load(root.path, 'production');
+    await extensions.load(root.path, 'production', accountId: '10001');
   });
   tearDown(() async {
     extensions.clear();
@@ -37,15 +37,41 @@ void main() {
     await extensions.importBytes(payload('hello-world'));
     await extensions.setEnabled('hello-world', false);
     expect(extensions.enabledTemplates, isEmpty);
-    await extensions.load(root.path, 'production');
+    await extensions.load(root.path, 'production', accountId: '10001');
     expect(extensions.plugins, hasLength(1));
     expect(extensions.enabledTemplates, isEmpty);
     await extensions.setEnabled('hello-world', true);
     expect(extensions.enabledTemplates, hasLength(1));
-    await extensions.load(root.path, 'test');
+    await extensions.load(root.path, 'test', accountId: '10001');
     expect(extensions.plugins, isEmpty);
-    await extensions.load(root.path, 'production');
+    await extensions.load(root.path, 'production', accountId: '10001');
     expect(extensions.enabledTemplates, hasLength(1));
+  });
+
+  test('different Telegram accounts cannot access each other templates', () async {
+    await extensions.importBytes(payload('private-template'));
+    await extensions.setEnabled('private-template', false);
+    await extensions.load(root.path, 'production', accountId: '20002');
+    expect(extensions.plugins, isEmpty);
+    expect(extensions.enabledTemplates, isEmpty);
+    await extensions.importBytes(payload('second-account'));
+    await extensions.load(root.path, 'production', accountId: '10001');
+    expect(extensions.plugins.single.id, 'private-template');
+    expect(extensions.enabledTemplates, isEmpty);
+    await extensions.load(root.path, 'production', accountId: '20002');
+    expect(extensions.plugins.single.id, 'second-account');
+    expect(extensions.enabledTemplates, hasLength(1));
+  });
+
+  test('refuses unverified account IDs and path traversal', () async {
+    await expectLater(
+      extensions.load(root.path, 'production', accountId: '../escape'),
+      throwsArgumentError,
+    );
+    await expectLater(
+      extensions.load(root.path, 'production', accountId: '00001'),
+      throwsArgumentError,
+    );
   });
 
   test('rejects duplicate imports and unknown plugins', () async {
@@ -92,11 +118,12 @@ void main() {
     await extensions.importBytes(payload('first-plugin'));
     final dir = Directory(
         '${root.path}${Platform.pathSeparator}extensions'
-        '${Platform.pathSeparator}templates${Platform.pathSeparator}production');
+        '${Platform.pathSeparator}templates${Platform.pathSeparator}production'
+        '${Platform.pathSeparator}10001');
     final target = File('${dir.path}${Platform.pathSeparator}first-plugin.json');
     final link = Link('${dir.path}${Platform.pathSeparator}another-plugin.json');
     await link.create(target.path);
-    await expectLater(extensions.load(root.path, 'production'),
+    await expectLater(extensions.load(root.path, 'production', accountId: '10001'),
         throwsA(isA<FileSystemException>()));
   });
 }

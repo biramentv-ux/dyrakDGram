@@ -45,6 +45,11 @@ class TelegramController extends ChangeNotifier {
 
   final TdTransport transport;
   final TemplateExtensions templateExtensions = TemplateExtensions();
+  String? _pluginRoot;
+  String? _pluginEnvironment;
+  String? _pluginAccount;
+  int _pluginAuthorizationEpoch = 0;
+
   final DatabaseKeyStore _keyStore;
   final Future<String> Function() _supportDirectory;
   StreamSubscription<TdObject>? _subscription;
@@ -132,8 +137,12 @@ class TelegramController extends ChangeNotifier {
         '$base${Platform.pathSeparator}files-$environment');
     await database.create(recursive: true);
     await downloads.create(recursive: true);
-    await templateExtensions.load(base, environment);
-    notifyListeners();
+    // Account identity is not known before getMe succeeds.
+    // Never share templates across different users in the same test/prod DC.
+    templateExtensions.clear();
+    _pluginAccount = null;
+    _pluginRoot = base;
+    _pluginEnvironment = environment;
     if (Platform.isIOS) {
       // Refuse initialization if TDLib data could be included in iCloud backup.
       const security = MethodChannel('dyrakdgram/security');
@@ -385,9 +394,42 @@ class TelegramController extends ChangeNotifier {
     });
   }
 
+  Future<void> _bindTemplateAccount(String id, int epoch) async {
+    final root = _pluginRoot;
+    final environment = _pluginEnvironment;
+    if (root == null || environment == null ||
+        epoch != _pluginAuthorizationEpoch ||
+        authorizationState != 'authorizationStateReady') {
+      return;
+    }
+    try {
+      await templateExtensions.load(root, environment, accountId: id);
+      if (epoch != _pluginAuthorizationEpoch) return;
+      if (Platform.isIOS) {
+        // Protect account-scoped, potentially private text templates from iCloud.
+        const security = MethodChannel('dyrakdgram/security');
+        await security.invokeMethod<void>('excludeFromBackup',
+            '$root${Platform.pathSeparator}extensions');
+      }
+      if (epoch != _pluginAuthorizationEpoch ||
+          authorizationState != 'authorizationStateReady') {
+        return;
+      }
+      _pluginAccount = id;
+      notifyListeners();
+    } catch (_) {
+      if (epoch != _pluginAuthorizationEpoch) return;
+      templateExtensions.clear();
+      _pluginAccount = null;
+      error = 'Локалните плъгини не могат да бъдат заредени безопасно.';
+      notifyListeners();
+    }
+  }
+
   Future<String?> importTemplateExtension() async {
-    if (authorizationState != 'authorizationStateReady') {
-      throw StateError('Telegram is not authorized');
+    if (authorizationState != 'authorizationStateReady' ||
+        _pluginAccount == null) {
+      throw StateError('Verified Telegram account not bound to plugins');
     }
     final id = await templateExtensions.importFromPicker();
     notifyListeners();
@@ -395,6 +437,10 @@ class TelegramController extends ChangeNotifier {
   }
 
   Future<void> setTemplateEnabled(String id, bool enabled) async {
+    if (authorizationState != 'authorizationStateReady' ||
+        _pluginAccount == null) {
+      throw StateError('Verified Telegram account not bound to plugins');
+    }
     await templateExtensions.setEnabled(id, enabled);
     notifyListeners();
   }
@@ -462,8 +508,10 @@ class TelegramController extends ChangeNotifier {
         final state = event['authorization_state'];
         final next = state is Map ? state['@type']?.toString() : null;
         if (next == null) break;
-        if (authorizationState == 'authorizationStateReady' &&
-            next != 'authorizationStateReady') {
+        final wasReady = authorizationState == 'authorizationStateReady';
+        if (wasReady && next != 'authorizationStateReady') {
+          _pluginAuthorizationEpoch++;
+          _pluginAccount = null;
           chats.clear();
           messages.clear();
           typing.clear();
@@ -475,11 +523,153 @@ class TelegramController extends ChangeNotifier {
         }
         authorizationState = next;
         error = null;
-        if (next == 'authorizationStateReady') loadChats();
+        if (next == 'authorizationStateReady') {
+          loadChats();
+          if (!wasReady) {
+            _pluginAuthorizationEpoch++;
+            templateExtensions.clear();
+            _pluginAccount = null;
+            transport.send({
+              '@type': 'getMe',
+              '@extra': 'dyrak-plugin-account-$_pluginAuthorizationEpoch',
+            });
+          }
+        }
       case 'updateConnectionState':
         final state = event['state'];
         if (state is Map) connectionState = state['@type']?.toString() ?? '';
       case 'user':
+        final extra = event['@extra'];
+        final expected = 'dyrak-plugin-account-$_pluginAuthorizationEpoch';
+        if (extra == expected &&
+            authorizationState == 'authorizationStateReady' &&
+            event['id'] != null) {
+          final id = event['id'].toString();
+          if (RegExp(r'^[1-9][0-9]{0,18}$').hasMatch(id)) {
+            unawaited(_bindTemplateAccount(id, _pluginAuthorizationEpoch));
+          }
+        }
+        if (event['@extra'] == 'dyrak-saved-me' && event['id'] != null) {
+          transport.send({
+            '@type': 'createPrivateChat',
+            'user_id': numericId(event['id'].toString()),
+            'force': true,
+            '@extra': 'dyrak-saved-chat',
+          });
+        }
+      case 'chats':
+        for (final id in (event['chat_ids'] as List? ?? [])) {
+          send('getChat', {'chat_id': numericId(id.toString())});
+        }
+      case 'chat':
+        if (event['id'] != null) {
+          chats[event['id'].toString()] = Map<String, dynamic>.from(event);
+          if (event['@extra'] == 'dyrak-saved-chat') {
+            activeChatId = event['id'].toString();
+            _requestHistory(activeChatId!, 0);
+          }
+        }
+      case 'updateUserChatAction':
+        final id = event['chat_id']?.toString();
+        final action = event['action'];
+        if (id != null && action is Map) {
+          typing[id] = action['@type'] == 'chatActionTyping';
+        }
+      case 'foundChatMessages':
+        for (final msg in (event['messages'] as List? ?? [])) {
+          if (msg is Map && msg['id'] != null) {
+            searchResults[msg['id'].toString()] = Map<String, dynamic>.from(msg);
+          }
+        }
+      case 'updateFile':
+        final file = event['file'];
+        if (file is Map && file['id'] is int && file['local'] is Map) {
+          final local = file['local'] as Map;
+          if (local['is_downloading_completed'] == true &&
+              local['path'] is String && (local['path'] as String).isNotEmpty) {
+            completedFiles[file['id'] as int] = local['path'] as String;
+          }
+        }
+      case 'updateNewChat':
+        final chat = event['chat'];
+        if (chat is Map && chat['id'] != null) {
+          chats[chat['id'].toString()] = Map<String, dynamic>.from(chat);
+        }
+      case 'updateChatTitle':
+        final chat = chats[event['chat_id'].toString()];
+        if (chat != null) chat['title'] = event['title'];
+      case 'updateChatPosition':
+        final chat = chats[event['chat_id'].toString()];
+        if (chat != null && event['position'] is Map) {
+          final position = Map<String, dynamic>.from(event['position'] as Map);
+          final positions = List<dynamic>.from(chat['positions'] as List? ?? []);
+          positions.removeWhere((p) => p is Map &&
+              p['list'] is Map &&
+              position['list'] is Map &&
+              (p['list'] as Map)['@type'] ==
+                  (position['list'] as Map)['@type']);
+          positions.add(position);
+          chat['positions'] = positions;
+        }
+      case 'updateChatLastMessage':
+        final chat = chats[event['chat_id'].toString()];
+        if (chat != null) {
+          chat['last_message'] = event['last_message'];
+          if (event['positions'] is List) chat['positions'] = event['positions'];
+        }
+      case 'updateChatReadInbox':
+        final chat = chats[event['chat_id'].toString()];
+        if (chat != null) chat['unread_count'] = event['unread_count'];
+      case 'updateNewMessage':
+        if (event['message'] is Map) {
+          _rememberMessage(Map<String, dynamic>.from(event['message'] as Map));
+          if (event['message']['chat_id']?.toString() == activeChatId) {
+            _markRead(activeChatId!);
+          }
+        }
+      case 'messages':
+        final extra = event['@extra']?.toString() ?? '';
+        if (extra.startsWith('history:') && event['messages'] is List) {
+          for (final message in event['messages'] as List) {
+            if (message is Map) {
+              _rememberMessage(Map<String, dynamic>.from(message));
+            }
+          }
+          final active = activeChatId;
+          if (active != null) _markRead(active);
+        }
+      case 'updateMessageSendSucceeded':
+        final msg = event['message'];
+        if (msg is Map) {
+          final chatId = msg['chat_id']?.toString();
+          messages[chatId]?.removeWhere(
+              (m) => m['id'].toString() == event['old_message_id'].toString());
+          _rememberMessage(Map<String, dynamic>.from(msg));
+        }
+      case 'updateMessageSendFailed':
+        error = 'Telegram не успя да изпрати съобщението.';
+      case 'updateDeleteMessages':
+        final id = event['chat_id']?.toString();
+        final deleted = (event['message_ids'] as List? ?? [])
+            .map((e) => e.toString()).toSet();
+        messages[id]?.removeWhere((m) => deleted.contains(m['id'].toString()));
+      case 'error':
+        error = event['message']?.toString() ?? 'Telegram върна грешка.';
+      case 'nativeError':
+        error = 'Нативната TDLib спря неочаквано.';
+    }
+    notifyListeners();
+  }
+
+  Future<void> shutdown() async {
+    await _subscription?.cancel();
+    await transport.stop();
+  }
+}
+).hasMatch(id)) {
+            unawaited(_bindTemplateAccount(id, _pluginAuthorizationEpoch));
+          }
+        }
         if (event['@extra'] == 'dyrak-saved-me' && event['id'] != null) {
           transport.send({
             '@type': 'createPrivateChat',

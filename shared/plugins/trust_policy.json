@@ -1,0 +1,8 @@
+{
+  "schema_version": 1,
+  "allow_executable": false,
+  "trusted_signers": {},
+  "revoked_signers": [],
+  "revoked_packages": [],
+  "minimum_versions": {}
+}

@@ -31,10 +31,14 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.0-dev libayatana-appindicator3-dev librsvg2-dev patchelf
+      - name: Test plugin signature, revocation and exact-SHA evidence verifier
+        run: node --test tests/plugin_security.test.mjs tests/release_gate.test.mjs
       - name: Check frontend syntax
         run: node --check web/app/app.js
       - name: Exercise authentication and messaging UI with mock TDLib events
         run: node --test web/app/app.test.mjs
+      - name: Test native entitlement and privacy manifest policy
+        run: python -m unittest discover -s tests -p "test_mobile_platform_audit.py"
       - name: Validate truthful 105-plugin inventory
         run: python -m unittest discover -s tests -p "test_plugin_catalog.py"
       - name: Validate native TDLib smoke-test parser (no Telegram account)

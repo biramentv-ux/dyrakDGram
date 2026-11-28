@@ -24,3 +24,7 @@ Each catalogue entry requires a real implemented cross-platform capability, plat
 ## Schema conformance suite
 
 The same JSON fixture vectors in `shared/plugins/test_vectors.json` are parsed by Rust and Dart tests. Both runtimes must accept the valid manifests and reject the invalid ones. Execute `cargo test -p dyrak-dgram`, `node --test web/app/app.test.mjs`, `cd mobile && flutter test`. These are source/logic checks, **not** device security certification.
+
+## Mobile account isolation hardening
+
+The mobile data-only runtime requires a successful tagged TDLib `getMe` response before enabling import. The app-private storage key is both the production/test environment **and the verified numeric Telegram account ID**, preventing a later login on the same phone from reading prior users' templates. The iOS app marks the extensions directory excluded from cloud backup. Legacy pre-account data is not silently migrated to a newly authenticated account. This is source/CI security hardening; actual device access-control tests are still required.
