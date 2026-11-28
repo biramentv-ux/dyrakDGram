@@ -3,10 +3,18 @@
 //! channel, so C pointers never escape that thread or cross an FFI lifetime.
 //! This module contains the only unsafe code in the new client foundation.
 
+use argon2::Argon2;
+use base64::{engine::general_purpose::STANDARD as BASE64, Engine as _};
 use libloading::Library;
+use rand_core::{OsRng, RngCore};
 use serde_json::{json, Value};
 use std::ffi::{c_char, c_void, CStr, CString};
-use std::path::PathBuf;
+use std::fs::OpenOptions;
+use std::io::Write;
+use std::path::{Path, PathBuf};
+#[cfg(unix)]
+use std::os::unix::fs::OpenOptionsExt;
+use zeroize::Zeroize;
 use std::sync::{mpsc, Arc, Mutex};
 use std::thread;
 use tauri::{AppHandle, Manager, State};
@@ -52,7 +60,7 @@ fn report(app: &AppHandle, status: &Arc<Mutex<String>>, message: String) {
     let _ = app.emit_all("telegram:status", message);
 }
 
-fn open_library() -> Result<Library, String> {
+fn open_library(app: &AppHandle) -> Result<Library, String> {
     if let Ok(path) = std::env::var("DYRAKDGRAM_TDLIB_LIBRARY") {
         // SAFETY: the library is kept alive until after all function pointers are
         // finished being used, inside the worker thread.
@@ -65,6 +73,19 @@ fn open_library() -> Result<Library, String> {
     #[cfg(all(not(target_os = "windows"), not(target_os = "macos")))]
     let names = &["libtdjson.so"][..];
 
+    // First look in the application's native resources, so a signed installer
+    // can bundle TDLib without requiring a machine-wide installation.
+    if let Some(resource_dir) = app.path_resolver().resource_dir() {
+        for name in names {
+            let candidate = resource_dir.join("tdlib").join(name);
+            if candidate.is_file() {
+                // SAFETY: native library lifetime is bounded by the worker.
+                if let Ok(lib) = unsafe { Library::new(&candidate) } {
+                    return Ok(lib);
+                }
+            }
+        }
+    }
     for name in names {
         // SAFETY: same as above. No code is called until the required symbols
         // have been checked.
@@ -92,7 +113,7 @@ fn run_worker(
     receiver: mpsc::Receiver<Value>,
     status: &Arc<Mutex<String>>,
 ) -> Result<(), String> {
-    let library = open_library()?;
+    let library = open_library(app)?;
     // SAFETY: each symbol type matches the TDLib td_json_client.h ABI.
     // The library outlives all function pointers and their calls below.
     let (create, send, receive, destroy): (
@@ -161,11 +182,16 @@ fn allowed_request(method: &str) -> bool {
             | "checkAuthenticationPassword"
             | "setAuthenticationEmailAddress"
             | "checkAuthenticationEmailCode"
+            | "registerUser"
+            | "requestQrCodeAuthentication"
             | "getChats"
             | "loadChats"
             | "getChat"
             | "getChatHistory"
             | "sendMessage"
+            | "viewMessages"
+            | "downloadFile"
+            | "getMe"
             | "logOut"
     )
 }
@@ -188,7 +214,69 @@ pub fn telegram_send(state: State<'_, TelegramBridge>, request: Value) -> Result
     if !allowed_request(method) {
         return Err(format!("Unsupported Telegram request: {method}"));
     }
+    // Prevent unlimited requests, extremely large messages and intentionally
+    // malformed payloads crossing the JSON/C boundary.
+    if request.to_string().len() > 128 * 1024 {
+        return Err("Telegram request is too large".to_owned());
+    }
+    match method {
+        "getChats" | "loadChats" | "getChatHistory" => {
+            let limit = request.get("limit").and_then(Value::as_i64).unwrap_or(0);
+            if !(1..=100).contains(&limit) {
+                return Err("Telegram list limit must be between 1 and 100".into());
+            }
+        }
+        "sendMessage" => {
+            let text = request.pointer("/input_message_content/text/text")
+                .and_then(Value::as_str).unwrap_or("");
+            if text.trim().is_empty() || text.chars().count() > 4096 {
+                return Err("A text message must contain 1 to 4096 characters".into());
+            }
+            if request.pointer("/input_message_content/@type").and_then(Value::as_str) != Some("inputMessageText") {
+                return Err("Only text messages are enabled in this release".into());
+            }
+        }
+        "viewMessages" => {
+            let size = request.get("message_ids").and_then(Value::as_array).map_or(0, Vec::len);
+            if size == 0 || size > 100 { return Err("Invalid message view batch".into()); }
+        }
+        "downloadFile" => {
+            let priority = request.get("priority").and_then(Value::as_i64).unwrap_or(0);
+            if !(1..=32).contains(&priority) { return Err("Invalid download priority".into()); }
+        }
+        _ => {}
+    }
     state.send(request)
+}
+
+/// Create a per-installation random salt and derive a 256-bit database key.
+/// The password itself and derived key are never written to disk by this app.
+/// Without the original password the TDLib database cannot be recovered.
+fn derive_database_key(app_data: &Path, passphrase: &str) -> Result<String, String> {
+    let salt_path = app_data.join("database.salt");
+    let salt = match std::fs::read(&salt_path) {
+        Ok(salt) => salt,
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => {
+            let mut salt = [0u8; 16];
+            OsRng.fill_bytes(&mut salt);
+            let mut options = OpenOptions::new();
+            options.write(true).create_new(true);
+            #[cfg(unix)]
+            options.mode(0o600);
+            let mut file = options.open(&salt_path).map_err(|e| format!("Cannot create database salt: {e}"))?;
+            file.write_all(&salt).map_err(|e| format!("Cannot save database salt: {e}"))?;
+            salt.to_vec()
+        }
+        Err(err) => return Err(format!("Cannot read database salt: {err}")),
+    };
+    if salt.len() != 16 { return Err("Invalid TDLib database salt length".into()); }
+    let mut key = [0u8; 32];
+    Argon2::default()
+        .hash_password_into(passphrase.as_bytes(), &salt, &mut key)
+        .map_err(|e| format!("Database key derivation failed: {e}"))?;
+    let encoded = BASE64.encode(key);
+    key.zeroize();
+    Ok(encoded)
 }
 
 #[tauri::command]
@@ -196,10 +284,18 @@ pub fn telegram_configure(
     state: State<'_, TelegramBridge>,
     api_id: i32,
     api_hash: String,
+    database_passphrase: String,
 ) -> Result<(), String> {
     if api_id <= 0 || api_hash.len() != 32 || !api_hash.bytes().all(|b| b.is_ascii_hexdigit()) {
         return Err("Use your own valid Telegram API ID and 32-character API hash from my.telegram.org".into());
     }
+    if database_passphrase.chars().count() < 12 {
+        return Err("Database passphrase must contain at least 12 characters".into());
+    }
+    let mut database_passphrase = database_passphrase;
+    let database_key_result = derive_database_key(&state.app_data, &database_passphrase);
+    database_passphrase.zeroize();
+    let database_key = database_key_result?;
     let database = state.app_data.join("tdlib");
     let files = state.app_data.join("files");
     std::fs::create_dir_all(&database).map_err(|e| e.to_string())?;
@@ -209,6 +305,7 @@ pub fn telegram_configure(
         "use_test_dc": false,
         "database_directory": database.to_string_lossy(),
         "files_directory": files.to_string_lossy(),
+        "database_encryption_key": database_key,
         "use_file_database": true,
         "use_chat_info_database": true,
         "use_message_database": true,
@@ -217,6 +314,7 @@ pub fn telegram_configure(
         "api_hash": api_hash,
         "system_language_code": "bg",
         "device_model": "dyrakDGram Desktop",
+        "system_version": std::env::consts::OS,
         "application_version": env!("CARGO_PKG_VERSION")
     }))
 }
@@ -229,6 +327,8 @@ mod tests {
     fn only_explicit_tdlib_methods_are_accepted() {
         assert!(allowed_request("getChatHistory"));
         assert!(allowed_request("sendMessage"));
+        assert!(allowed_request("viewMessages"));
+        assert!(allowed_request("downloadFile"));
         assert!(!allowed_request("setTdlibParameters"));
         assert!(!allowed_request("deleteAccount"));
         assert!(!allowed_request("unknown"));
@@ -253,5 +353,20 @@ mod tests {
         for method in ["deleteAccount", "setTdlibParameters", "readFile", "setLogVerbosityLevel"] {
             assert!(!allowed_request(method), "unexpectedly exposed: {method}");
         }
+    }
+}
+
+#[cfg(test)]
+mod crypto_tests {
+    use super::*;
+    #[test]
+    fn key_derivation_is_stable_with_same_passphrase_and_salt() {
+        let salt = [9u8; 16];
+        let mut first = [0u8; 32];
+        let mut second = [0u8; 32];
+        Argon2::default().hash_password_into(b"a-long-passphrase-for-test", &salt, &mut first).unwrap();
+        Argon2::default().hash_password_into(b"a-long-passphrase-for-test", &salt, &mut second).unwrap();
+        assert_eq!(first, second);
+        first.zeroize(); second.zeroize();
     }
 }
