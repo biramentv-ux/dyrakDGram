@@ -1,0 +1,420 @@
+import 'package:flutter/material.dart';
+
+import 'td_transport.dart';
+import 'telegram_controller.dart';
+
+void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  runApp(const DyrakMobileApp());
+}
+
+class DyrakMobileApp extends StatefulWidget {
+  const DyrakMobileApp({super.key});
+
+  @override
+  State<DyrakMobileApp> createState() => _DyrakMobileAppState();
+}
+
+class _DyrakMobileAppState extends State<DyrakMobileApp> {
+  late final TelegramController controller;
+
+  @override
+  void initState() {
+    super.initState();
+    controller = TelegramController(NativeTdTransport());
+    controller.start();
+  }
+
+  @override
+  void dispose() {
+    controller.shutdown();
+    controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => MaterialApp(
+        title: 'dyrakDGram',
+        debugShowCheckedModeBanner: false,
+        theme: ThemeData(
+          colorScheme: ColorScheme.fromSeed(
+            seedColor: const Color(0xFF5E8AFF),
+            brightness: Brightness.dark,
+          ),
+          useMaterial3: true,
+        ),
+        home: MobileHome(controller: controller),
+      );
+}
+
+class MobileHome extends StatefulWidget {
+  const MobileHome({super.key, required this.controller});
+  final TelegramController controller;
+
+  @override
+  State<MobileHome> createState() => _MobileHomeState();
+}
+
+class _MobileHomeState extends State<MobileHome> {
+  final _apiId = TextEditingController();
+  final _apiHash = TextEditingController();
+  final _authValue = TextEditingController();
+  final _lastName = TextEditingController();
+  final _chatSearch = TextEditingController();
+  bool _testDc = false;
+
+  @override
+  void dispose() {
+    _apiId.dispose();
+    _apiHash.dispose();
+    _authValue.dispose();
+    _lastName.dispose();
+    _chatSearch.dispose();
+    super.dispose();
+  }
+
+  void _showError(Object err) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(err.toString())),
+    );
+  }
+
+  Future<void> _configure() async {
+    try {
+      await widget.controller.configure(
+        apiId: _apiId.text,
+        apiHash: _apiHash.text,
+        testDc: _testDc,
+      );
+      _apiHash.clear();
+    } catch (err) {
+      _showError(err);
+    }
+  }
+
+  void _submitAuth() {
+    try {
+      widget.controller.submitAuthorization(
+        _authValue.text,
+        lastName: _lastName.text,
+      );
+      _authValue.clear();
+      _lastName.clear();
+    } catch (err) {
+      _showError(err);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+        animation: widget.controller,
+        builder: (context, _) {
+          final state = widget.controller.authorizationState;
+          return Scaffold(
+            appBar: AppBar(
+              title: const Text('✦ dyrakDGram'),
+              actions: [
+                if (state == 'authorizationStateReady')
+                  IconButton(
+                    tooltip: 'Изход от Telegram',
+                    icon: const Icon(Icons.logout),
+                    onPressed: widget.controller.logOut,
+                  ),
+              ],
+            ),
+            body: SafeArea(
+              child: Column(
+                children: [
+                  if (widget.controller.error != null)
+                    MaterialBanner(
+                      content: Text(widget.controller.error!),
+                      actions: [
+                        TextButton(
+                          onPressed: widget.controller.clearError,
+                          child: const Text('Затвори'),
+                        )
+                      ],
+                    ),
+                  Expanded(child: _contentForState(state)),
+                ],
+              ),
+            ),
+          );
+        },
+      );
+
+  Widget _contentForState(String state) {
+    if (state == 'authorizationStateReady') return _chatList();
+    if (state == 'authorizationStateWaitTdlibParameters') return _apiSetup();
+    if (state == 'starting') {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (state == 'nativeUnavailable') {
+      return const Center(
+        child: Padding(
+          padding: EdgeInsets.all(24),
+          child: Text(
+            'Няма заредена официална TDLib библиотека. '
+            'Виж mobile/README.md за свързване на Android/iOS.',
+            textAlign: TextAlign.center,
+          ),
+        ),
+      );
+    }
+    final fields = <String, (String, bool)>{
+      'authorizationStateWaitPhoneNumber': ('Телефон с международен код', false),
+      'authorizationStateWaitCode': ('Telegram код', false),
+      'authorizationStateWaitPassword': ('Парола за двустепенна защита', true),
+      'authorizationStateWaitEmailAddress': ('Имейл адрес', false),
+      'authorizationStateWaitEmailCode': ('Код от имейл', false),
+      'authorizationStateWaitRegistration': ('Собствено име', false),
+    };
+    if (!fields.containsKey(state)) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Text(
+            state == 'authorizationStateWaitPremiumPurchase'
+                ? 'Telegram изисква официален Premium абонамент за този вход.'
+                : 'Състояние на Telegram: ' + state,
+            textAlign: TextAlign.center,
+          ),
+        ),
+      );
+    }
+    final field = fields[state]!;
+    return ListView(
+      padding: const EdgeInsets.all(24),
+      children: [
+        const Text('Вход в Telegram', style: TextStyle(fontSize: 24)),
+        const SizedBox(height: 24),
+        TextField(
+          controller: _authValue,
+          obscureText: field.$2,
+          autofillHints: field.$2 ? null : const [],
+          decoration: InputDecoration(
+            labelText: field.$1,
+            border: const OutlineInputBorder(),
+          ),
+          onSubmitted: (_) => _submitAuth(),
+        ),
+        if (state == 'authorizationStateWaitRegistration') ...[
+          const SizedBox(height: 12),
+          TextField(
+            controller: _lastName,
+            decoration: const InputDecoration(
+              labelText: 'Фамилия',
+              border: OutlineInputBorder(),
+            ),
+          ),
+        ],
+        const SizedBox(height: 16),
+        FilledButton(
+          onPressed: _submitAuth,
+          child: const Text('Продължи'),
+        ),
+      ],
+    );
+  }
+
+  Widget _apiSetup() => ListView(
+        padding: const EdgeInsets.all(24),
+        children: [
+          const Text('Свържи Telegram', style: TextStyle(fontSize: 26)),
+          const SizedBox(height: 8),
+          const Text(
+            'Въведи личните си API ID и API hash от my.telegram.org. '
+            'Ключът за локалната база се пази в Android Keystore '
+            'или iOS Keychain. Няма демонстрационни разговори.',
+          ),
+          const SizedBox(height: 24),
+          TextField(
+            controller: _apiId,
+            keyboardType: TextInputType.number,
+            decoration: const InputDecoration(
+              labelText: 'Telegram API ID',
+              border: OutlineInputBorder(),
+            ),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _apiHash,
+            obscureText: true,
+            decoration: const InputDecoration(
+              labelText: 'Telegram API hash (32 символа)',
+              border: OutlineInputBorder(),
+            ),
+          ),
+          SwitchListTile(
+            title: const Text('Telegram тестови сървъри'),
+            subtitle: const Text('Отделно криптирано хранилище'),
+            value: _testDc,
+            onChanged: (value) => setState(() => _testDc = value),
+          ),
+          const SizedBox(height: 12),
+          FilledButton(
+            onPressed: _configure,
+            child: const Text('Свържи'),
+          ),
+        ],
+      );
+
+  Widget _chatList() {
+    final query = _chatSearch.text.trim().toLowerCase();
+    final chats = widget.controller.orderedChats.where((chat) =>
+        (chat['title']?.toString() ?? '').toLowerCase().contains(query)).toList();
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.all(12),
+          child: TextField(
+            controller: _chatSearch,
+            onChanged: (_) => setState(() {}),
+            decoration: const InputDecoration(
+              prefixIcon: Icon(Icons.search),
+              labelText: 'Търси в заредените разговори',
+              border: OutlineInputBorder(),
+            ),
+          ),
+        ),
+        Expanded(
+          child: RefreshIndicator(
+            onRefresh: () async => widget.controller.loadChats(),
+            child: ListView.builder(
+              physics: const AlwaysScrollableScrollPhysics(),
+              itemCount: chats.length,
+              itemBuilder: (context, index) {
+                final chat = chats[index];
+                final id = chat['id'].toString();
+                final last = chat['last_message'];
+                final preview = last is Map
+                    ? TelegramController.preview(Map<String, dynamic>.from(last))
+                    : '';
+                return ListTile(
+                  key: ValueKey('chat-' + id),
+                  leading: const CircleAvatar(child: Icon(Icons.forum_outlined)),
+                  title: Text(chat['title']?.toString() ?? id),
+                  subtitle: Text(preview, maxLines: 1,
+                      overflow: TextOverflow.ellipsis),
+                  trailing: (chat['unread_count'] is num &&
+                          (chat['unread_count'] as num) > 0)
+                      ? Badge(label: Text(chat['unread_count'].toString()))
+                      : null,
+                  onTap: () {
+                    widget.controller.selectChat(id);
+                    Navigator.of(context).push(MaterialPageRoute<void>(
+                      builder: (_) => ChatScreen(
+                        controller: widget.controller,
+                        chatId: id,
+                      ),
+                    ));
+                  },
+                );
+              },
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class ChatScreen extends StatefulWidget {
+  const ChatScreen({super.key, required this.controller, required this.chatId});
+  final TelegramController controller;
+  final String chatId;
+
+  @override
+  State<ChatScreen> createState() => _ChatScreenState();
+}
+
+class _ChatScreenState extends State<ChatScreen> {
+  final _composer = TextEditingController();
+
+  @override
+  void dispose() {
+    _composer.dispose();
+    super.dispose();
+  }
+
+  void _send() {
+    try {
+      widget.controller.sendText(_composer.text);
+      _composer.clear();
+    } catch (err) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(err.toString())),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+        animation: widget.controller,
+        builder: (context, _) {
+          final chat = widget.controller.chats[widget.chatId];
+          final items = widget.controller.messages[widget.chatId] ?? [];
+          return Scaffold(
+            appBar: AppBar(title: Text(chat?['title']?.toString() ?? 'Разговор')),
+            body: SafeArea(
+              child: Column(
+                children: [
+                  TextButton(
+                    onPressed: widget.controller.loadOlder,
+                    child: const Text('Зареди по-стари съобщения'),
+                  ),
+                  Expanded(
+                    child: ListView.builder(
+                      reverse: true,
+                      itemCount: items.length,
+                      itemBuilder: (context, index) {
+                        final message = items[items.length - index - 1];
+                        return Align(
+                          alignment: message['is_outgoing'] == true
+                              ? Alignment.centerRight
+                              : Alignment.centerLeft,
+                          child: Card(
+                            margin: const EdgeInsets.symmetric(
+                                horizontal: 12, vertical: 3),
+                            child: Padding(
+                              padding: const EdgeInsets.all(12),
+                              child: Text(TelegramController.preview(message)),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: _composer,
+                            maxLength: 4096,
+                            maxLines: 3,
+                            minLines: 1,
+                            decoration: const InputDecoration(
+                              hintText: 'Съобщение',
+                              border: OutlineInputBorder(),
+                            ),
+                            onSubmitted: (_) => _send(),
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: 'Изпрати',
+                          icon: const Icon(Icons.send),
+                          onPressed: _send,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      );
+}

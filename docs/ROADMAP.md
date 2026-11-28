@@ -42,3 +42,14 @@
 
 ## Definition of done
 A function is only considered DONE when: (1) integrated into running product, (2) reproducible tests pass, (3) errors and offline behavior are covered, (4) security implications are reviewed, (5) documentation shows known limitations, and (6) a packaged build works for the claimed platform.
+
+## Mobile platform expansion (Android and iOS)
+- [x] Flutter cross-platform source, event-driven login/chats/messages and a TDLib worker isolate added to `mobile/`.
+- [x] Automated mocked mobile controller tests and Android/iOS scaffold compilation workflow defined.
+- [ ] CI checks pass on the exact proposed mobile commit (including both platform compiles).
+- [ ] Official TDLib binaries independently built and linked into each architecture.
+- [ ] Real-device login, two-account end-to-end messaging and database-key persistence tested.
+- [ ] Background notifications, media playback/upload, calls, accessibility, multi-account, security audit and signed builds.
+- [ ] 100% feature checklist and 100% measured production-line coverage, without relying on mocks as network proof.
+
+The full release checklist and coverage command are in [MOBILE_RELEASE.md](MOBILE_RELEASE.md).

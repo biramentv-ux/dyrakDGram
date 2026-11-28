@@ -57,3 +57,7 @@ MIT for the repository's own code. Redistributed native libraries retain their o
 ## Developer preview release
 
 GitHub Actions publishes v0.4.0-alpha.2 only after green CI for the exact versioned commit contained in main history and successful preview compiles and tests on Windows, Linux and macOS. These downloadable executables **require a trusted native TDLib library supplied by the tester** and are not signed installers. Read [the exact limitations and installation instructions](docs/RELEASE_ALPHA.md). Do not advertise as production-ready.
+
+## Android and iOS (new engineering preview)
+
+A separate [Flutter mobile source application](mobile/README.md) now provides Android/iOS UI, a worker-isolate bridge to the **official native TDLib JSON API**, login inputs, chat listing and text messaging code paths. Its CI tests use a mocked TDLib transport. **This is not a tested APK/IPA, not app-store-ready and not full Telegram feature parity.** Native TDLib binaries, controlled on-device delivery tests, security review and signing are required. See [mobile release criteria](docs/MOBILE_RELEASE.md) and [mobile CI](.github/workflows/mobile.yml). No mobile package is distributed until the release gate passes.

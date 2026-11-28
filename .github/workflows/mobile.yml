@@ -1,0 +1,71 @@
+name: iOS and Android mobile source checks
+
+on:
+  push:
+    branches: [main, "feature/ios-android-*"]
+    paths:
+      - "mobile/**"
+      - "scripts/mobile_coverage.py"
+      - ".github/workflows/mobile.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "mobile/**"
+      - "scripts/mobile_coverage.py"
+      - ".github/workflows/mobile.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  mobile:
+    name: Flutter source + ${{ matrix.platform }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: android
+            os: ubuntu-latest
+          - platform: ios
+            os: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Generate Flutter native scaffolds
+        working-directory: mobile
+        run: flutter create --platforms=android,ios --project-name dyrakdgram_mobile --org eu.dyrakarmy .
+      - name: Resolve Dart dependencies
+        working-directory: mobile
+        run: flutter pub get
+      - name: Analyze mobile source
+        working-directory: mobile
+        run: flutter analyze
+      - name: Exercise mobile controller with a mock TDLib transport
+        working-directory: mobile
+        run: flutter test --coverage
+      - name: Report measured line coverage (100% release target)
+        run: python3 scripts/mobile_coverage.py mobile/coverage/lcov.info --min 0
+      - name: Build Android debug source scaffold (NOT distributable)
+        if: matrix.platform == 'android'
+        working-directory: mobile
+        run: flutter build apk --debug
+      - name: Compile unsigned iOS source scaffold (NOT distributable)
+        if: matrix.platform == 'ios'
+        working-directory: mobile
+        run: flutter build ios --debug --no-codesign
+      - name: Save coverage data
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-coverage-${{ matrix.platform }}
+          path: mobile/coverage/lcov.info
+          if-no-files-found: error
+          retention-days: 14
