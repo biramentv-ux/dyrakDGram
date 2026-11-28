@@ -17,6 +17,8 @@
 <h2>Telegram API ключове</h2><p>Използвай собствените си API ID и hash от <a href="https://my.telegram.org">my.telegram.org</a>.</p>
 <label>API ID <input id="api-id" type="number" min="1" required></label>
 <label>API hash <input id="api-hash" type="password" minlength="32" maxlength="32" required autocomplete="off"></label>
+<label>Парола за локалната база <input id="database-passphrase" type="password" minlength="12" required autocomplete="new-password"></label>
+<p class="hint">Нужна е при всяко стартиране. Не я губи: без нея локалните съобщения не могат да се възстановят.</p>
 <button>Започни</button>
 </form>
 <form id="login" hidden>
@@ -25,14 +27,17 @@
 <input id="auth-value" type="text" required autocomplete="off">
 <button>Продължи</button>
 </form>
+<form id="register" hidden><h2>Регистрация</h2><p>Telegram изисква данни за новия акаунт.</p><label>Име <input id="first-name" required maxlength="64"></label><label>Фамилия <input id="last-name" maxlength="64"></label><button>Създай акаунт</button></form>
 </section>
 <section id="messenger" hidden>
 <aside>
 <div class="chat-header"><h2>Разговори</h2><button id="refresh" type="button">↻</button></div>
-<div id="chats"></div><button class="logout" id="logout">Изход</button>
+<label class="search-label">Търси в заредените разговори<input id="chat-search" type="search" placeholder="Име на разговор…"></label><div id="chats"></div><button class="logout" id="logout">Изход</button>
 </aside>
 <div class="conversation">
 <h2 id="chat-title">Избери разговор</h2>
+<div id="connection" role="status"></div>
+<button id="older" type="button" hidden>Зареди по-стари съобщения</button>
 <div id="messages"></div>
 <form id="compose"><input id="message" placeholder="Напиши съобщение…" maxlength="4096" required disabled><button id="send" disabled>Изпрати</button></form>
 </div>
