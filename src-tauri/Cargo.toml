@@ -1,23 +1,21 @@
 [package]
 name = "dyrak-dgram"
-version = "1.0.0"
-description = "Telegram-based desktop client with premium features and Spotify integration"
-authors = ["Dyrak"]
+version = "0.2.0"
+description = "DyrakDGram desktop client foundation powered by TDLib"
+authors = ["DyrakArmy contributors"]
 license = "MIT"
-repository = "https://github.com/dyrakdev/dyrakDGram"
-default-run = "dyrak-dgram"
-
-[dependencies]
-tauri = { version = "1.8", features = ["api-all", "system-tray", "tray-icon"] }
-serde = { version = "1.0", features = ["derive"] }
-serde_json = "1.0"
-tokio = { version = "1.37", features = ["full"] }
-reqwest = { version = "1.6", features = ["json", "rustls-tls"] }
+edition = "2021"
+build = "build.rs"
 
 [build-dependencies]
-tauri-build = "1.8"
+tauri-build = { version = "1.5", features = [] }
+
+[dependencies]
+tauri = { version = "1.8", features = [] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+libloading = "0.8"
 
 [features]
-default = ["tauri/default"]
-product-icons = ["tauri/product-icons"]
-development = ["tauri/development"]
+default = ["custom-protocol"]
+custom-protocol = ["tauri/custom-protocol"]

@@ -1,14 +1,30 @@
-// dyrakDGram Main Application
-// Telegram-based desktop client with premium features and Spotify integration
+//! dyrakDGram desktop entry point.
+//! Only verified TDLib messaging commands are exposed to the UI.
+//! Legacy payment/Premium demo plugins are intentionally NOT registered.
 
-mod plugins;
-use plugins::init_plugins;
+mod tdlib;
+
+use tauri::Manager;
 
 fn main() {
-    println!("dyrakDGram - Telegram Desktop Client with Premium Features");
-    
-    // Initialize all plugins
-    init_plugins();
+    tauri::Builder::default()
+        .setup(|app| {
+            let app_data = app.path_resolver().app_data_dir().ok_or_else(|| {
+                std::io::Error::new(
+                    std::io::ErrorKind::NotFound,
+                    "Unable to determine application data directory",
+                )
+            })?;
+            std::fs::create_dir_all(&app_data)?;
+            let bridge = tdlib::TelegramBridge::start(app.handle(), app_data)?;
+            app.manage(bridge);
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![
+            tdlib::telegram_status,
+            tdlib::telegram_configure,
+            tdlib::telegram_send,
+        ])
+        .run(tauri::generate_context!())
+        .expect("Unable to start dyrakDGram desktop window");
 }
-
-
