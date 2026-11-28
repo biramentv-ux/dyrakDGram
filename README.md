@@ -2,24 +2,24 @@
 
 **Telegram Desktop client built with Rust, Tauri v1 and the official TDLib API.**
 
-> **Development / Alpha 0.2.0.** This branch is not a completed Telegram Desktop replacement. It builds in CI but has not yet passed a native TDLib end-to-end login test or a security review. Please use a dedicated test account until the production release gates are met.
+> **Development / Alpha 0.3.0-alpha.1.** This branch is not a completed Telegram Desktop replacement. It builds in CI but has not yet passed a native TDLib end-to-end login test or a security review. Please use a dedicated test account until the production release gates are met.
 
-[Open PR #2](https://github.com/biramentv-ux/dyrakDGram/pull/2) · [Technical guide](docs/TELEGRAM_CLIENT.md) · [Native TDLib installation](docs/NATIVE_TDLIB.md) · [Delivery roadmap](docs/ROADMAP.md) · [Test plan](docs/TEST_PLAN.md)
+[Alpha releases](https://github.com/biramentv-ux/dyrakDGram/releases) · [Release instructions](docs/RELEASE_ALPHA.md) · [Technical guide](docs/TELEGRAM_CLIENT.md) · [Native TDLib installation](docs/NATIVE_TDLIB.md) · [Delivery roadmap](docs/ROADMAP.md) · [Test plan](docs/TEST_PLAN.md)
 
 ## Implemented
 
 - Real desktop app entry point with Tauri window, Rust service and TDLib C-JSON bridge.
 - Bulgarian-language sign-in workflow for API credentials, phone, confirmation code, two-factor password, email verification and new user registration.
 - Chat list, local title filtering, unread counters and TDLib updates.
-- Text chat history with earlier-page loading, TDLib message send and delivery/failure updates.
-- File download requests for documents, photos, video and audio; completed download paths are displayed. Media playback and attachment sending are not implemented.
+- Text chat history with earlier-page loading, chat search, replies, editing and deletion, TDLib message send and delivery/failure updates (not yet native E2E validated).
+- File download requests for documents, photos, video and audio; completed download paths are displayed. Document sending uses an OS-owned file picker but is not native TDLib E2E validated; media playback is not implemented.
 - Local TDLib database key derived from a user-provided passphrase using Argon2 and a per-installation random salt. The passphrase is never saved by this application.
 - Automated Rust and frontend behavior tests on Linux, Windows and macOS. These checks mock network events and **do not prove Telegram network connectivity**.
 - Script to stage **trusted official** TDLib binaries and produce a Windows NSIS installer. Native binaries are not distributed in this repository.
 
 ## Not yet implemented or validated
 
-Real-account login and message exchange in a controlled TDLib environment; signed/reproducible installers with verified dependencies; rigorous security review and session storage hardening; multi-account; secret chats; message search beyond locally loaded chat titles; voice/video calls; full media experience; notifications; localization; plugin SDK; 105 finished plugins; auto updates; safe Spotify integration.
+Real-account login and message exchange in a controlled TDLib environment; signed/reproducible installers with verified dependencies; rigorous security review and session storage hardening; multi-account; secret chats; global message search (local chat-title filtering and in-chat TDLib search are implemented, but not E2E validated); voice/video calls; full media experience; notifications; localization; plugin SDK; 105 finished plugins; auto updates; safe Spotify integration.
 
 **Original README claims that Telegram Premium or Telegram Stars can be unlocked locally and payment checks bypassed are not supported.** Those old illustrative sources are disabled and do not change server-side Telegram subscriptions or purchases. Similarly, end-to-end encryption is *not* provided for every Telegram chat; only officially supported Telegram Secret Chats can offer that property.
 
@@ -50,3 +50,7 @@ The previous 105-plugin feature list is preserved as a **product idea archive**,
 ## License
 
 MIT for the repository's own code. Redistributed native libraries retain their own licenses and must include the appropriate notices. This is an independent project, not an official Telegram app.
+
+## Developer preview release
+
+GitHub Actions publishes v0.3.0-alpha.1 only after green CI for the current main SHA and successful preview compiles and tests on Windows, Linux and macOS. These downloadable executables **require a trusted native TDLib library supplied by the tester** and are not signed installers. Read [the exact limitations and installation instructions](docs/RELEASE_ALPHA.md). Do not advertise as production-ready.
