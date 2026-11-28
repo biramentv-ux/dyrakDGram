@@ -103,7 +103,9 @@ class TemplateExtensions {
     if (environment != 'test' && environment != 'production') {
       throw ArgumentError('Unknown Telegram environment');
     }
-    if (!RegExp(r'^[1-9][0-9]{0,18}
+    if (!RegExp(r'^[1-9][0-9]{0,18}$').hasMatch(accountId)) {
+      throw ArgumentError('Verified Telegram account ID required');
+    }
     clear();
     final current = _epoch;
     final parent = Directory('$root${Platform.pathSeparator}extensions');

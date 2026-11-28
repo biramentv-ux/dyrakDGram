@@ -545,7 +545,11 @@ class TelegramController extends ChangeNotifier {
             authorizationState == 'authorizationStateReady' &&
             event['id'] != null) {
           final id = event['id'].toString();
-          if (RegExp(r'^[1-9][0-9]{0,18} && event['id'] != null) {
+          if (RegExp(r'^[1-9][0-9]{0,18}$').hasMatch(id)) {
+            unawaited(_bindTemplateAccount(id, _pluginAuthorizationEpoch));
+          }
+        }
+        if (event['@extra'] == 'dyrak-saved-me' && event['id'] != null) {
           transport.send({
             '@type': 'createPrivateChat',
             'user_id': numericId(event['id'].toString()),
