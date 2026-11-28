@@ -434,3 +434,42 @@ test("forwardMessages response does not corrupt active history pagination", asyn
   assert.equal(page.from_message_id,20);
   assert.equal(app.get("messages").children[0].children[0].textContent,"История");
 });
+
+test("explicit TDLib server chat search finds known conversations beyond first page", async () => {
+  const app = client();
+  await new Promise((resolve) => setImmediate(resolve));
+  app.emit({"@type":"chat",id:1,title:"Моят локален чат",positions:[{order:8,list:{"@type":"chatListMain"}}]});
+  app.get("chat-search").value = "сек";
+  app.get("chat-search").listeners.get("input")();
+  await app.get("chat-search-server").click();
+  const query = app.sends("searchChatsOnServer")[0];
+  assert.equal(query.query,"сек");
+  assert.equal(query.limit,50);
+  app.emit({"@type":"chats","@extra":query["@extra"],chat_ids:[9]});
+  assert.equal(app.sends("getChat").at(-1).chat_id,9);
+  app.emit({"@type":"chat",id:9,title:"Секретна група",positions:[]});
+  assert.equal(app.get("chats").children.length,1);
+  assert.equal(app.get("chats").children[0].children[0].children[0].textContent,"Секретна група");
+  app.get("chats").children[0].click();
+  assert.equal(app.sends("getChatHistory").at(-1).chat_id,9);
+  assert.match(app.get("known-chat-hint").textContent,/1/);
+});
+
+test("stale server-side chat search replies cannot affect a newer query", async () => {
+  const app = client();
+  await new Promise((resolve) => setImmediate(resolve));
+  app.get("chat-search").value = "стар";
+  app.get("chat-search").listeners.get("input")();
+  await app.get("chat-search-server").click();
+  const first = app.sends("searchChatsOnServer")[0];
+  app.get("chat-search").value = "нов";
+  app.get("chat-search").listeners.get("input")();
+  assert.equal(app.get("known-chat-hint").textContent,"");
+  app.emit({"@type":"chats","@extra":first["@extra"],chat_ids:[123]});
+  assert.equal(app.sends("getChat").filter(x=>x.chat_id===123).length,0);
+  assert.equal(app.get("chats").children.length,0);
+  await app.get("chat-search-server").click();
+  const second = app.sends("searchChatsOnServer").at(-1);
+  app.emit({"@type":"chats","@extra":second["@extra"],chat_ids:[]});
+  assert.match(app.get("known-chat-hint").textContent,/Няма/);
+});
