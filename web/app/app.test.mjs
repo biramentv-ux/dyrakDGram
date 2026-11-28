@@ -62,6 +62,7 @@ function client() {
     setTimeout: () => 1,
     clearTimeout: () => {},
     confirm: () => true,
+    prompt: () => "Отредактиран текст",
     console,
     Date,
     Map,
@@ -200,12 +201,12 @@ test("downloads a real TDLib file and displays its local location", async () => 
     id: 70, chat_id: 7, date: 100, is_outgoing: false,
     content: { "@type": "messageDocument", document: { document: { id: 733, local: { is_downloading_completed: false } } } }
   }] });
-  const downloadButton = app.get("messages").children[0].children[2];
+  const downloadButton = app.get("messages").children[0].children[3];
   assert.equal(downloadButton.textContent, "Изтегли файла");
   downloadButton.click();
   assert.equal(app.sends("downloadFile")[0].file_id, 733);
   app.emit({ "@type": "updateFile", file: { id: 733, local: { is_downloading_completed: true, path: "/safe/test/document.pdf" } } });
-  assert.match(app.get("messages").children[0].children[2].textContent, /document.pdf/);
+  assert.match(app.get("messages").children[0].children[3].textContent, /document.pdf/);
 });
 
 
@@ -244,4 +245,67 @@ test('attachment picker uses the selected chat identifier', async () => {
   const invoked = app.calls.find((call) => call.method === 'telegram_pick_document');
   assert.equal(invoked.args.chatId, 7);
   assert.equal(Object.prototype.hasOwnProperty.call(invoked.args,'path'), false);
+});
+
+
+test("Telegram server-side message search is correlated to the active chat", async () => {
+  const app = client();
+  await new Promise((resolve) => setImmediate(resolve));
+  app.emit({ "@type": "chat", id: 12, title: "Група", positions: [{ order: 2, list: { "@type": "chatListMain" } }] });
+  app.emit({ "@type": "chat", id: 13, title: "Друга", positions: [{ order: 1, list: { "@type": "chatListMain" } }] });
+  app.get("chats").children[0].click();
+  app.get("search-query").value = "спешно";
+  await app.get("message-search").submit();
+  const first = app.sends("searchChatMessages")[0];
+  assert.equal(first.chat_id, 12);
+  assert.equal(first.query, "спешно");
+  const marker = first["@extra"];
+  app.get("chats").children[1].click();
+  app.emit({ "@type": "foundChatMessages", "@extra": marker, messages: [{
+    id: 123, chat_id: 12, date: 100, content: { "@type": "messageText", text: { text: "спешно" } }
+  }] });
+  assert.equal(app.get("search-results").children.length, 0, "stale response must be ignored after a chat switch");
+  app.get("search-query").value = "важно";
+  await app.get("message-search").submit();
+  const current = app.sends("searchChatMessages").at(-1);
+  app.emit({ "@type": "foundChatMessages", "@extra": current["@extra"], messages: [{
+    id: 131, chat_id: 13, date: 100, content: { "@type": "messageText", text: { text: "<svg onload=alert(1)>" } }
+  }] });
+  assert.equal(app.get("search-results").children.length, 1);
+  assert.equal(app.get("search-results").children[0].textContent, "<svg onload=alert(1)>");
+  app.get("search-results").children[0].click();
+  assert.equal(app.get("messages").children[0].children[0].textContent, "<svg onload=alert(1)>");
+});
+
+test("replies, edits and deletes are forwarded to real TDLib methods", async () => {
+  const app = client();
+  await new Promise((resolve) => setImmediate(resolve));
+  app.emit({ "@type": "chat", id: 25, title: "Съобщения", positions: [{ order: 4, list: { "@type": "chatListMain" } }] });
+  app.get("chats").children[0].click();
+  app.emit({ "@type": "messages", "@extra": "history:25:0", messages: [
+    { id: 61, chat_id: 25, is_outgoing: true, date: 100, content: { "@type": "messageText", text: { text: "оригинално" } } }
+  ] });
+  const actions = app.get("messages").children[0].children[2];
+  assert.equal(actions.children.length, 3);
+  actions.children[0].click();
+  assert.equal(app.get("reply-preview").hidden, false);
+  app.get("message").value = "отговор";
+  await app.get("compose").submit();
+  const message = app.sends("sendMessage").at(-1);
+  assert.equal(message.reply_to.message_id, 61);
+  assert.equal(message.reply_to["@type"], "inputMessageReplyToMessage");
+  assert.equal(app.get("reply-preview").hidden, true);
+
+  actions.children[1].click();
+  const edit = app.sends("editMessageText")[0];
+  assert.equal(edit.chat_id, 25);
+  assert.equal(edit.message_id, 61);
+  assert.equal(edit.input_message_content.text.text, "Отредактиран текст");
+
+  actions.children[2].click();
+  const deletion = app.sends("deleteMessages")[0];
+  assert.equal(deletion.chat_id, 25);
+  assert.equal(deletion.message_ids.length, 1);
+  assert.equal(deletion.message_ids[0], 61);
+  assert.equal(deletion.revoke, true);
 });
