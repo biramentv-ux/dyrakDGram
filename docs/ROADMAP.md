@@ -22,8 +22,8 @@
 ## Gate 2: Modern messenger features
 - [ ] Reliable chat lists, folders, pinned chats, channels and topic navigation.
 - [ ] User and chat search, messages search, pagination, drafts and typing state.
-- [ ] Sending/receiving attachments and media, photo and video previews, voice notes, stickers.
-- [ ] Message edit, delete, forward, reply, react, schedule and saved messages.
+- [ ] Sending/receiving attachments and media, photo and video previews, voice notes, stickers. Native OS file picker supports sending documents/photos/video/audio/GIF, but without live delivery verification. Previews/voice recording/stickers are not complete.
+- [ ] Message edit, delete, forward, reply, react, schedule and saved messages. Edit/delete/reply and code-path forwarding/emoji reactions are integrated into the UI but **not** confirmed by a live native TDLib E2E test; schedule and Saved Messages features remain.
 - [ ] Notifications, background runtime, reconnect and connection UX.
 - [ ] Language packs (BG/EN/RU), accessibility, keyboard navigation and screen reader testing.
 
