@@ -35,6 +35,16 @@ class Node {
 
 function client(initialProfiles = null, initialTemplates = []) {
   const profileList = initialProfiles || [{ id: "primary", label: "Основен профил" }];
+  const installedPlugins = new Map();
+  for (const template of initialTemplates) {
+    if (!installedPlugins.has(template.plugin_id)) {
+      installedPlugins.set(template.plugin_id, {
+        id: template.plugin_id,
+        name: template.plugin_name,
+        enabled: true
+      });
+    }
+  }
   let selectedProfile = "primary";
   let launchedProfile = "primary";
   let profileCounter = 0;
@@ -53,7 +63,16 @@ function client(initialProfiles = null, initialTemplates = []) {
           invoke: async (method, args) => {
             calls.push({ method, args });
             if (method === "telegram_status") return "ready";
-            if (method === "telegram_template_extensions") return { templates: initialTemplates };
+            if (method === "telegram_template_extensions") return {
+              templates: initialTemplates.filter((entry) => installedPlugins.get(entry.plugin_id)?.enabled !== false),
+              plugins: [...installedPlugins.values()]
+            };
+            if (method === "telegram_set_template_extension_enabled") {
+              const plugin = installedPlugins.get(args.pluginId);
+              if (!plugin) throw Error("Unknown plugin");
+              plugin.enabled = args.enabled === true;
+              return undefined;
+            }
             if (method === "telegram_import_template_extension") return undefined;
             if (method === "telegram_profile_list") return {
               profiles: profileList,
@@ -611,4 +630,26 @@ test("template update event refreshes validated list and retains explicit-send w
   assert.equal(app.get("template-choice").children.length,1);
   assert.equal(app.get("template-choice").children[0].textContent,"Екип: Статус");
   assert.equal(app.sends("sendMessage").length, 0);
+});
+
+test("desktop data-only plugin enable/disable never sends Telegram messages", async () => {
+  const app = client(null, [{
+    plugin_id: "safe-templates", plugin_name: "Безопасни",
+    template_id: "hello", label: "Поздрав", text: "Здравей"
+  }]);
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(app.get("plugin-manager-choice").children.length, 1);
+  assert.equal(app.get("template-choice").children.length, 1);
+  assert.equal(app.get("plugin-toggle").textContent, "Изключи плъгина");
+  await app.get("plugin-toggle").click();
+  assert.equal(app.get("template-choice").children.length, 0);
+  assert.equal(app.get("template-insert").disabled, true);
+  assert.equal(app.get("plugin-toggle").textContent, "Включи плъгина");
+  assert.equal(app.sends("sendMessage").length, 0);
+  await app.get("plugin-toggle").click();
+  assert.equal(app.get("template-choice").children.length, 1);
+  assert.equal(app.sends("sendMessage").length, 0);
+  const calls = app.calls.filter((call) =>
+    call.method === "telegram_set_template_extension_enabled");
+  assert.deepEqual(calls.map((call) => call.args.enabled), [false, true]);
 });

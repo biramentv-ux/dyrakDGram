@@ -5,6 +5,8 @@ on:
     branches: [main, "feature/ios-android-*"]
     paths:
       - "mobile/**"
+      - "shared/plugins/**"
+      - "tests/test_plugin_catalog.py"
       - "scripts/mobile_coverage.py"
       - "scripts/mobile_tdlib_audit.py"
       - "scripts/mobile_platform_config.py"
@@ -50,6 +52,7 @@ jobs:
           python3 -m unittest discover -s tests -p "test_mobile_tdlib_audit.py"
           python3 -m unittest discover -s tests -p "test_mobile_platform_config.py"
           python3 -m unittest discover -s tests -p "test_mobile_feature_gate.py"
+          python3 -m unittest discover -s tests -p "test_plugin_catalog.py"
           python3 scripts/mobile_feature_gate.py
           python3 scripts/mobile_tdlib_audit.py --check-lock
       - uses: subosito/flutter-action@v2

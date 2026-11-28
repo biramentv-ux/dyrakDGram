@@ -1,0 +1,1060 @@
+{
+  "schema_version": 1,
+  "source": "docs/LEGACY_FEATURE_IDEAS.md",
+  "total_claimed": 105,
+  "total_integrated_all_platforms": 0,
+  "supported_safe_extension_schema": "data-only-message-templates-v1",
+  "legacy_plugins": [
+    {
+      "legacy_number": 1,
+      "id": "legacy-001",
+      "name": "MK_FuckPaymentsPlugin",
+      "category": "core",
+      "desktop": "not_integrated",
+      "android": "not_integrated",
+      "ios": "not_integrated",
+      "reason": "server-side Telegram entitlements cannot be bypassed"
+    },
+    {
+      "legacy_number": 2,
+      "id": "legacy-002",
+      "name": "FakePaymentInterceptorPlugin",
+      "category": "core",
+      "desktop": "not_integrated",
+      "android": "not_integrated",
+      "ios": "not_integrated",
+      "reason": "server-side Telegram entitlements cannot be bypassed"
+    },
+    {
+      "legacy_number": 3,
+      "id": "legacy-003",
+      "name": "UnlockStarsContentPlugin",
+      "category": "core",
+      "desktop": "not_integrated",
+      "android": "not_integrated",
+      "ios": "not_integrated",
+      "reason": "server-side Telegram entitlements cannot be bypassed"
+    },
+    {
+      "legacy_number": 4,
+      "id": "legacy-004",
+      "name": "LocalTelegramPremiumPlugin",
+      "category": "core",
+      "desktop": "not_integrated",
+      "android": "not_integrated",
+      "ios": "not_integrated",
+      "reason": "server-side Telegram entitlements cannot be bypassed"
+    },
+    {
+      "legacy_number": 5,
+      "id": "legacy-005",
+      "name": "SpotyDown",
+      "category": "core",
+      "desktop": "not_integrated",
+      "android": "not_integrated",
+      "ios": "not_integrated",
+      "reason": "Spotify media acquisition must follow authorized APIs and licenses"
+    },
+    {
+      "legacy_number": 6,
+      "id": "legacy-006",
+      "name": "Message scheduling",
+      "category": "utilities",
+      "desktop": "not_integrated",
+      "android": "not_integrated",
+      "ios": "not_integrated",
+      "reason": "No verified implementation in all platforms"
+    },
+    {
+      "legacy_number": 7,
+      "id": "legacy-007",
+      "name": "Auto-reply",
+      "category": "utilities",
+      "desktop": "not_integrated",
+      "android": "not_integrated",
+      "ios": "not_integrated",
+      "reason": "No verified implementation in all platforms"
+    },
+    {
+      "legacy_number": 8,
+      "id": "legacy-008",
+      "name": "Message templates",
+      "category": "utilities",
+      "desktop": "source_implemented_data_only",
+      "android": "source_implemented_data_only",
+      "ios": "source_implemented_data_only",
+      "reason": "Allowed JSON message-template subfeature only; not general executable plugin"
+    },
+    {
+      "legacy_number": 9,
+      "id": "legacy-009",
+      "name": "Batch operations",
+      "category": "utilities",
+      "desktop": "not_integrated",
+      "android": "not_integrated",
+      "ios": "not_integrated",
+      "reason": "No verified implementation in all platforms"
+    },
+    {
+      "legacy_number": 10,
+      "id": "legacy-010",
+      "name": "Message search",
+      "category": "utilities",
+      "desktop": "not_integrated",
+      "android": "not_integrated",
+      "ios": "not_integrated",
+      "reason": "No verified implementation in all platforms"
+    },
+    {
+      "legacy_number": 11,
+      "id": "legacy-011",
+      "name": "Quick replies",
+      "category": "utilities",
+      "desktop": "not_integrated",
+      "android": "not_integrated",
+      "ios": "not_integrated",
+      "reason": "No verified implementation in all platforms"
+    },
+    {
+      "legacy_number": 12,
+      "id": "legacy-012",
+      "name": "Message filtering",
+      "category": "utilities",
+      "desktop": "not_integrated",
+      "android": "not_integrated",
+      "ios": "not_integrated",
+      "reason": "No verified implementation in all platforms"
+    },
+    {
+      "legacy_number": 13,
+      "id": "legacy-013",
+      "name": "Message statistics",
+      "category": "utilities",
+      "desktop": "not_integrated",
+      "android": "not_integrated",
+      "ios": "not_integrated",
+      "reason": "No verified implementation in all platforms"
+    },
+    {
+      "legacy_number": 14,
+      "id": "legacy-014",
+      "name": "Auto-cleanup",
+      "category": "utilities",
+      "desktop": "not_integrated",
+      "android": "not_integrated",
+      "ios": "not_integrated",
+      "reason": "No verified implementation in all platforms"
+    },
+    {
+      "legacy_number": 15,
+      "id": "legacy-015",
+      "name": "Backup manager",
+      "category": "utilities",
+      "desktop": "not_integrated",
+      "android": "not_integrated",
+      "ios": "not_integrated",
+      "reason": "No verified implementation in all platforms"
+    },
+    {
+      "legacy_number": 16,
+      "id": "legacy-016",
+      "name": "Import/export",
+      "category": "utilities",
+      "desktop": "not_integrated",
+      "android": "not_integrated",
+      "ios": "not_integrated",
+      "reason": "No verified implementation in all platforms"
+    },
+    {
+      "legacy_number": 17,
+      "id": "legacy-017",
+      "name": "Dark mode",
+      "category": "utilities",
+      "desktop": "not_integrated",
+      "android": "not_integrated",
+      "ios": "not_integrated",
+      "reason": "No verified implementation in all platforms"
+    },
+    {
+      "legacy_number": 18,
+      "id": "legacy-018",
+      "name": "Theme customizer",
+      "category": "utilities",
+      "desktop": "not_integrated",
+      "android": "not_integrated",
+      "ios": "not_integrated",
+      "reason": "No verified implementation in all platforms"
+    },
+    {
+      "legacy_number": 19,
+      "id": "legacy-019",
+      "name": "Notification manager",
+      "category": "utilities",
+      "desktop": "not_integrated",
+      "android": "not_integrated",
+      "ios": "not_integrated",
+      "reason": "No verified implementation in all platforms"
+    },
+    {
+      "legacy_number": 20,
+      "id": "legacy-020",
+      "name": "Power saving",
+      "category": "utilities",
+      "desktop": "not_integrated",
+      "android": "not_integrated",
+      "ios": "not_integrated",
+      "reason": "No verified implementation in all platforms"
+    },
+    {
+      "legacy_number": 21,
+      "id": "legacy-021",
+      "name": "Battery monitor",
+      "category": "utilities",
+      "desktop": "not_integrated",
+      "android": "not_integrated",
+      "ios": "not_integrated",
+      "reason": "No verified implementation in all platforms"
+    },
+    {
+      "legacy_number": 22,
+      "id": "legacy-022",
+      "name": "Performance monitor",
+      "category": "utilities",
+      "desktop": "not_integrated",
+      "android": "not_integrated",
+      "ios": "not_integrated",
+      "reason": "No verified implementation in all platforms"
+    },
+    {
+      "legacy_number": 23,
+      "id": "legacy-023",
+      "name": "Memory optimizer",
+      "category": "utilities",
+      "desktop": "not_integrated",
+      "android": "not_integrated",
+      "ios": "not_integrated",
+      "reason": "No verified implementation in all platforms"
+    },
+    {
+      "legacy_number": 24,
+      "id": "legacy-024",
+      "name": "Startup manager",
+      "category": "utilities",
+      "desktop": "not_integrated",
+      "android": "not_integrated",
+      "ios": "not_integrated",
+      "reason": "No verified implementation in all platforms"
+    },
+    {
+      "legacy_number": 25,
+      "id": "legacy-025",
+      "name": "System integration",
+      "category": "utilities",
+      "desktop": "not_integrated",
+      "android": "not_integrated",
+      "ios": "not_integrated",
+      "reason": "No verified implementation in all platforms"
+    },
+    {
+      "legacy_number": 26,
+      "id": "legacy-026",
+      "name": "Quick launch",
+      "category": "utilities",
+      "desktop": "not_integrated",
+      "android": "not_integrated",
+      "ios": "not_integrated",
+      "reason": "No verified implementation in all platforms"
+    },
+    {
+      "legacy_number": 27,
+      "id": "legacy-027",
+      "name": "Desktop shortcuts",
+      "category": "utilities",
+      "desktop": "not_integrated",
+      "android": "not_integrated",
+      "ios": "not_integrated",
+      "reason": "No verified implementation in all platforms"
+    },
+    {
+      "legacy_number": 28,
+      "id": "legacy-028",
+      "name": "File manager",
+      "category": "utilities",
+      "desktop": "not_integrated",
+      "android": "not_integrated",
+      "ios": "not_integrated",
+      "reason": "No verified implementation in all platforms"
+    },
+    {
+      "legacy_number": 29,
+      "id": "legacy-029",
+      "name": "Unspecified utility idea 24",
+      "category": "utilities",
+      "desktop": "not_integrated",
+      "android": "not_integrated",
+      "ios": "not_integrated",
+      "reason": "No verified implementation in all platforms"
+    },
+    {
+      "legacy_number": 30,
+      "id": "legacy-030",
+      "name": "Unspecified utility idea 25",
+      "category": "utilities",
+      "desktop": "not_integrated",
+      "android": "not_integrated",
+      "ios": "not_integrated",
+      "reason": "No verified implementation in all platforms"
+    },
+    {
+      "legacy_number": 31,
+      "id": "legacy-031",
+      "name": "Facebook",
+      "category": "social",
+      "desktop": "not_integrated",
+      "android": "not_integrated",
+      "ios": "not_integrated",
+      "reason": "No verified implementation in all platforms"
+    },
+    {
+      "legacy_number": 32,
+      "id": "legacy-032",
+      "name": "Twitter",
+      "category": "social",
+      "desktop": "not_integrated",
+      "android": "not_integrated",
+      "ios": "not_integrated",
+      "reason": "No verified implementation in all platforms"
+    },
+    {
+      "legacy_number": 33,
+      "id": "legacy-033",
+      "name": "Instagram",
+      "category": "social",
+      "desktop": "not_integrated",
+      "android": "not_integrated",
+      "ios": "not_integrated",
+      "reason": "No verified implementation in all platforms"
+    },
+    {
+      "legacy_number": 34,
+      "id": "legacy-034",
+      "name": "YouTube",
+      "category": "social",
+      "desktop": "not_integrated",
+      "android": "not_integrated",
+      "ios": "not_integrated",
+      "reason": "No verified implementation in all platforms"
+    },
+    {
+      "legacy_number": 35,
+      "id": "legacy-035",
+      "name": "TikTok",
+      "category": "social",
+      "desktop": "not_integrated",
+      "android": "not_integrated",
+      "ios": "not_integrated",
+      "reason": "No verified implementation in all platforms"
+    },
+    {
+      "legacy_number": 36,
+      "id": "legacy-036",
+      "name": "Reddit",
+      "category": "social",
+      "desktop": "not_integrated",
+      "android": "not_integrated",
+      "ios": "not_integrated",
+      "reason": "No verified implementation in all platforms"
+    },
+    {
+      "legacy_number": 37,
+      "id": "legacy-037",
+      "name": "LinkedIn",
+      "category": "social",
+      "desktop": "not_integrated",
+      "android": "not_integrated",
+      "ios": "not_integrated",
+      "reason": "No verified implementation in all platforms"
+    },
+    {
+      "legacy_number": 38,
+      "id": "legacy-038",
+      "name": "Pinterest",
+      "category": "social",
+      "desktop": "not_integrated",
+      "android": "not_integrated",
+      "ios": "not_integrated",
+      "reason": "No verified implementation in all platforms"
+    },
+    {
+      "legacy_number": 39,
+      "id": "legacy-039",
+      "name": "Snapchat",
+      "category": "social",
+      "desktop": "not_integrated",
+      "android": "not_integrated",
+      "ios": "not_integrated",
+      "reason": "No verified implementation in all platforms"
+    },
+    {
+      "legacy_number": 40,
+      "id": "legacy-040",
+      "name": "Discord",
+      "category": "social",
+      "desktop": "not_integrated",
+      "android": "not_integrated",
+      "ios": "not_integrated",
+      "reason": "No verified implementation in all platforms"
+    },
+    {
+      "legacy_number": 41,
+      "id": "legacy-041",
+      "name": "Calendar integration",
+      "category": "productivity",
+      "desktop": "not_integrated",
+      "android": "not_integrated",
+      "ios": "not_integrated",
+      "reason": "No verified implementation in all platforms"
+    },
+    {
+      "legacy_number": 42,
+      "id": "legacy-042",
+      "name": "Task manager",
+      "category": "productivity",
+      "desktop": "not_integrated",
+      "android": "not_integrated",
+      "ios": "not_integrated",
+      "reason": "No verified implementation in all platforms"
+    },
+    {
+      "legacy_number": 43,
+      "id": "legacy-043",
+      "name": "Note taking",
+      "category": "productivity",
+      "desktop": "not_integrated",
+      "android": "not_integrated",
+      "ios": "not_integrated",
+      "reason": "No verified implementation in all platforms"
+    },
+    {
+      "legacy_number": 44,
+      "id": "legacy-044",
+      "name": "Document editor",
+      "category": "productivity",
+      "desktop": "not_integrated",
+      "android": "not_integrated",
+      "ios": "not_integrated",
+      "reason": "No verified implementation in all platforms"
+    },
+    {
+      "legacy_number": 45,
+      "id": "legacy-045",
+      "name": "Spreadsheet viewer",
+      "category": "productivity",
+      "desktop": "not_integrated",
+      "android": "not_integrated",
+      "ios": "not_integrated",
+      "reason": "No verified implementation in all platforms"
+    },
+    {
+      "legacy_number": 46,
+      "id": "legacy-046",
+      "name": "Presentation viewer",
+      "category": "productivity",
+      "desktop": "not_integrated",
+      "android": "not_integrated",
+      "ios": "not_integrated",
+      "reason": "No verified implementation in all platforms"
+    },
+    {
+      "legacy_number": 47,
+      "id": "legacy-047",
+      "name": "PDF viewer",
+      "category": "productivity",
+      "desktop": "not_integrated",
+      "android": "not_integrated",
+      "ios": "not_integrated",
+      "reason": "No verified implementation in all platforms"
+    },
+    {
+      "legacy_number": 48,
+      "id": "legacy-048",
+      "name": "Code editor",
+      "category": "productivity",
+      "desktop": "not_integrated",
+      "android": "not_integrated",
+      "ios": "not_integrated",
+      "reason": "No verified implementation in all platforms"
+    },
+    {
+      "legacy_number": 49,
+      "id": "legacy-049",
+      "name": "Terminal emulator",
+      "category": "productivity",
+      "desktop": "not_integrated",
+      "android": "not_integrated",
+      "ios": "not_integrated",
+      "reason": "No verified implementation in all platforms"
+    },
+    {
+      "legacy_number": 50,
+      "id": "legacy-050",
+      "name": "System monitor",
+      "category": "productivity",
+      "desktop": "not_integrated",
+      "android": "not_integrated",
+      "ios": "not_integrated",
+      "reason": "No verified implementation in all platforms"
+    },
+    {
+      "legacy_number": 51,
+      "id": "legacy-051",
+      "name": "Audio player",
+      "category": "multimedia",
+      "desktop": "not_integrated",
+      "android": "not_integrated",
+      "ios": "not_integrated",
+      "reason": "No verified implementation in all platforms"
+    },
+    {
+      "legacy_number": 52,
+      "id": "legacy-052",
+      "name": "Video player",
+      "category": "multimedia",
+      "desktop": "not_integrated",
+      "android": "not_integrated",
+      "ios": "not_integrated",
+      "reason": "No verified implementation in all platforms"
+    },
+    {
+      "legacy_number": 53,
+      "id": "legacy-053",
+      "name": "Image editor",
+      "category": "multimedia",
+      "desktop": "not_integrated",
+      "android": "not_integrated",
+      "ios": "not_integrated",
+      "reason": "No verified implementation in all platforms"
+    },
+    {
+      "legacy_number": 54,
+      "id": "legacy-054",
+      "name": "GIF maker",
+      "category": "multimedia",
+      "desktop": "not_integrated",
+      "android": "not_integrated",
+      "ios": "not_integrated",
+      "reason": "No verified implementation in all platforms"
+    },
+    {
+      "legacy_number": 55,
+      "id": "legacy-055",
+      "name": "Screen recorder",
+      "category": "multimedia",
+      "desktop": "not_integrated",
+      "android": "not_integrated",
+      "ios": "not_integrated",
+      "reason": "No verified implementation in all platforms"
+    },
+    {
+      "legacy_number": 56,
+      "id": "legacy-056",
+      "name": "Voice recorder",
+      "category": "multimedia",
+      "desktop": "not_integrated",
+      "android": "not_integrated",
+      "ios": "not_integrated",
+      "reason": "No verified implementation in all platforms"
+    },
+    {
+      "legacy_number": 57,
+      "id": "legacy-057",
+      "name": "Audio converter",
+      "category": "multimedia",
+      "desktop": "not_integrated",
+      "android": "not_integrated",
+      "ios": "not_integrated",
+      "reason": "No verified implementation in all platforms"
+    },
+    {
+      "legacy_number": 58,
+      "id": "legacy-058",
+      "name": "Video converter",
+      "category": "multimedia",
+      "desktop": "not_integrated",
+      "android": "not_integrated",
+      "ios": "not_integrated",
+      "reason": "No verified implementation in all platforms"
+    },
+    {
+      "legacy_number": 59,
+      "id": "legacy-059",
+      "name": "Image converter",
+      "category": "multimedia",
+      "desktop": "not_integrated",
+      "android": "not_integrated",
+      "ios": "not_integrated",
+      "reason": "No verified implementation in all platforms"
+    },
+    {
+      "legacy_number": 60,
+      "id": "legacy-060",
+      "name": "Media organizer",
+      "category": "multimedia",
+      "desktop": "not_integrated",
+      "android": "not_integrated",
+      "ios": "not_integrated",
+      "reason": "No verified implementation in all platforms"
+    },
+    {
+      "legacy_number": 61,
+      "id": "legacy-061",
+      "name": "Message encryption",
+      "category": "security",
+      "desktop": "not_integrated",
+      "android": "not_integrated",
+      "ios": "not_integrated",
+      "reason": "No verified implementation in all platforms"
+    },
+    {
+      "legacy_number": 62,
+      "id": "legacy-062",
+      "name": "File encryption",
+      "category": "security",
+      "desktop": "not_integrated",
+      "android": "not_integrated",
+      "ios": "not_integrated",
+      "reason": "No verified implementation in all platforms"
+    },
+    {
+      "legacy_number": 63,
+      "id": "legacy-063",
+      "name": "VPN integration",
+      "category": "security",
+      "desktop": "not_integrated",
+      "android": "not_integrated",
+      "ios": "not_integrated",
+      "reason": "No verified implementation in all platforms"
+    },
+    {
+      "legacy_number": 64,
+      "id": "legacy-064",
+      "name": "Ad blocker",
+      "category": "security",
+      "desktop": "not_integrated",
+      "android": "not_integrated",
+      "ios": "not_integrated",
+      "reason": "No verified implementation in all platforms"
+    },
+    {
+      "legacy_number": 65,
+      "id": "legacy-065",
+      "name": "Tracker blocker",
+      "category": "security",
+      "desktop": "not_integrated",
+      "android": "not_integrated",
+      "ios": "not_integrated",
+      "reason": "No verified implementation in all platforms"
+    },
+    {
+      "legacy_number": 66,
+      "id": "legacy-066",
+      "name": "Privacy manager",
+      "category": "security",
+      "desktop": "not_integrated",
+      "android": "not_integrated",
+      "ios": "not_integrated",
+      "reason": "No verified implementation in all platforms"
+    },
+    {
+      "legacy_number": 67,
+      "id": "legacy-067",
+      "name": "Security auditor",
+      "category": "security",
+      "desktop": "not_integrated",
+      "android": "not_integrated",
+      "ios": "not_integrated",
+      "reason": "No verified implementation in all platforms"
+    },
+    {
+      "legacy_number": 68,
+      "id": "legacy-068",
+      "name": "Password manager",
+      "category": "security",
+      "desktop": "not_integrated",
+      "android": "not_integrated",
+      "ios": "not_integrated",
+      "reason": "No verified implementation in all platforms"
+    },
+    {
+      "legacy_number": 69,
+      "id": "legacy-069",
+      "name": "Two-factor authentication",
+      "category": "security",
+      "desktop": "not_integrated",
+      "android": "not_integrated",
+      "ios": "not_integrated",
+      "reason": "No verified implementation in all platforms"
+    },
+    {
+      "legacy_number": 70,
+      "id": "legacy-070",
+      "name": "Biometric authentication",
+      "category": "security",
+      "desktop": "not_integrated",
+      "android": "not_integrated",
+      "ios": "not_integrated",
+      "reason": "No verified implementation in all platforms"
+    },
+    {
+      "legacy_number": 71,
+      "id": "legacy-071",
+      "name": "Auto-responder",
+      "category": "automation",
+      "desktop": "not_integrated",
+      "android": "not_integrated",
+      "ios": "not_integrated",
+      "reason": "No verified implementation in all platforms"
+    },
+    {
+      "legacy_number": 72,
+      "id": "legacy-072",
+      "name": "Message scheduler",
+      "category": "automation",
+      "desktop": "not_integrated",
+      "android": "not_integrated",
+      "ios": "not_integrated",
+      "reason": "No verified implementation in all platforms"
+    },
+    {
+      "legacy_number": 73,
+      "id": "legacy-073",
+      "name": "Chat bot",
+      "category": "automation",
+      "desktop": "not_integrated",
+      "android": "not_integrated",
+      "ios": "not_integrated",
+      "reason": "No verified implementation in all platforms"
+    },
+    {
+      "legacy_number": 74,
+      "id": "legacy-074",
+      "name": "Workflow automation",
+      "category": "automation",
+      "desktop": "not_integrated",
+      "android": "not_integrated",
+      "ios": "not_integrated",
+      "reason": "No verified implementation in all platforms"
+    },
+    {
+      "legacy_number": 75,
+      "id": "legacy-075",
+      "name": "Macro recorder",
+      "category": "automation",
+      "desktop": "not_integrated",
+      "android": "not_integrated",
+      "ios": "not_integrated",
+      "reason": "No verified implementation in all platforms"
+    },
+    {
+      "legacy_number": 76,
+      "id": "legacy-076",
+      "name": "API tester",
+      "category": "developer",
+      "desktop": "not_integrated",
+      "android": "not_integrated",
+      "ios": "not_integrated",
+      "reason": "No verified implementation in all platforms"
+    },
+    {
+      "legacy_number": 77,
+      "id": "legacy-077",
+      "name": "WebSocket client",
+      "category": "developer",
+      "desktop": "not_integrated",
+      "android": "not_integrated",
+      "ios": "not_integrated",
+      "reason": "No verified implementation in all platforms"
+    },
+    {
+      "legacy_number": 78,
+      "id": "legacy-078",
+      "name": "HTTP client",
+      "category": "developer",
+      "desktop": "not_integrated",
+      "android": "not_integrated",
+      "ios": "not_integrated",
+      "reason": "No verified implementation in all platforms"
+    },
+    {
+      "legacy_number": 79,
+      "id": "legacy-079",
+      "name": "Code debugger",
+      "category": "developer",
+      "desktop": "not_integrated",
+      "android": "not_integrated",
+      "ios": "not_integrated",
+      "reason": "No verified implementation in all platforms"
+    },
+    {
+      "legacy_number": 80,
+      "id": "legacy-080",
+      "name": "Terminal",
+      "category": "developer",
+      "desktop": "not_integrated",
+      "android": "not_integrated",
+      "ios": "not_integrated",
+      "reason": "No verified implementation in all platforms"
+    },
+    {
+      "legacy_number": 81,
+      "id": "legacy-081",
+      "name": "Game center",
+      "category": "entertainment",
+      "desktop": "not_integrated",
+      "android": "not_integrated",
+      "ios": "not_integrated",
+      "reason": "No verified implementation in all platforms"
+    },
+    {
+      "legacy_number": 82,
+      "id": "legacy-082",
+      "name": "Emoji picker",
+      "category": "entertainment",
+      "desktop": "not_integrated",
+      "android": "not_integrated",
+      "ios": "not_integrated",
+      "reason": "No verified implementation in all platforms"
+    },
+    {
+      "legacy_number": 83,
+      "id": "legacy-083",
+      "name": "Sticker maker",
+      "category": "entertainment",
+      "desktop": "not_integrated",
+      "android": "not_integrated",
+      "ios": "not_integrated",
+      "reason": "No verified implementation in all platforms"
+    },
+    {
+      "legacy_number": 84,
+      "id": "legacy-084",
+      "name": "Meme generator",
+      "category": "entertainment",
+      "desktop": "not_integrated",
+      "android": "not_integrated",
+      "ios": "not_integrated",
+      "reason": "No verified implementation in all platforms"
+    },
+    {
+      "legacy_number": 85,
+      "id": "legacy-085",
+      "name": "Joke generator",
+      "category": "entertainment",
+      "desktop": "not_integrated",
+      "android": "not_integrated",
+      "ios": "not_integrated",
+      "reason": "No verified implementation in all platforms"
+    },
+    {
+      "legacy_number": 86,
+      "id": "legacy-086",
+      "name": "News feed",
+      "category": "news",
+      "desktop": "not_integrated",
+      "android": "not_integrated",
+      "ios": "not_integrated",
+      "reason": "No verified implementation in all platforms"
+    },
+    {
+      "legacy_number": 87,
+      "id": "legacy-087",
+      "name": "Weather",
+      "category": "news",
+      "desktop": "not_integrated",
+      "android": "not_integrated",
+      "ios": "not_integrated",
+      "reason": "No verified implementation in all platforms"
+    },
+    {
+      "legacy_number": 88,
+      "id": "legacy-088",
+      "name": "Stocks",
+      "category": "news",
+      "desktop": "not_integrated",
+      "android": "not_integrated",
+      "ios": "not_integrated",
+      "reason": "No verified implementation in all platforms"
+    },
+    {
+      "legacy_number": 89,
+      "id": "legacy-089",
+      "name": "Cryptocurrency",
+      "category": "news",
+      "desktop": "not_integrated",
+      "android": "not_integrated",
+      "ios": "not_integrated",
+      "reason": "No verified implementation in all platforms"
+    },
+    {
+      "legacy_number": 90,
+      "id": "legacy-090",
+      "name": "Sports",
+      "category": "news",
+      "desktop": "not_integrated",
+      "android": "not_integrated",
+      "ios": "not_integrated",
+      "reason": "No verified implementation in all platforms"
+    },
+    {
+      "legacy_number": 91,
+      "id": "legacy-091",
+      "name": "Budget tracker",
+      "category": "finance",
+      "desktop": "not_integrated",
+      "android": "not_integrated",
+      "ios": "not_integrated",
+      "reason": "No verified implementation in all platforms"
+    },
+    {
+      "legacy_number": 92,
+      "id": "legacy-092",
+      "name": "Expense manager",
+      "category": "finance",
+      "desktop": "not_integrated",
+      "android": "not_integrated",
+      "ios": "not_integrated",
+      "reason": "No verified implementation in all platforms"
+    },
+    {
+      "legacy_number": 93,
+      "id": "legacy-093",
+      "name": "Tax calculator",
+      "category": "finance",
+      "desktop": "not_integrated",
+      "android": "not_integrated",
+      "ios": "not_integrated",
+      "reason": "No verified implementation in all platforms"
+    },
+    {
+      "legacy_number": 94,
+      "id": "legacy-094",
+      "name": "Investment tracker",
+      "category": "finance",
+      "desktop": "not_integrated",
+      "android": "not_integrated",
+      "ios": "not_integrated",
+      "reason": "No verified implementation in all platforms"
+    },
+    {
+      "legacy_number": 95,
+      "id": "legacy-095",
+      "name": "Crypto wallet",
+      "category": "finance",
+      "desktop": "not_integrated",
+      "android": "not_integrated",
+      "ios": "not_integrated",
+      "reason": "No verified implementation in all platforms"
+    },
+    {
+      "legacy_number": 96,
+      "id": "legacy-096",
+      "name": "Language learner",
+      "category": "education",
+      "desktop": "not_integrated",
+      "android": "not_integrated",
+      "ios": "not_integrated",
+      "reason": "No verified implementation in all platforms"
+    },
+    {
+      "legacy_number": 97,
+      "id": "legacy-097",
+      "name": "Flashcards",
+      "category": "education",
+      "desktop": "not_integrated",
+      "android": "not_integrated",
+      "ios": "not_integrated",
+      "reason": "No verified implementation in all platforms"
+    },
+    {
+      "legacy_number": 98,
+      "id": "legacy-098",
+      "name": "Calculator",
+      "category": "education",
+      "desktop": "not_integrated",
+      "android": "not_integrated",
+      "ios": "not_integrated",
+      "reason": "No verified implementation in all platforms"
+    },
+    {
+      "legacy_number": 99,
+      "id": "legacy-099",
+      "name": "Unit converter",
+      "category": "education",
+      "desktop": "not_integrated",
+      "android": "not_integrated",
+      "ios": "not_integrated",
+      "reason": "No verified implementation in all platforms"
+    },
+    {
+      "legacy_number": 100,
+      "id": "legacy-100",
+      "name": "Dictionary",
+      "category": "education",
+      "desktop": "not_integrated",
+      "android": "not_integrated",
+      "ios": "not_integrated",
+      "reason": "No verified implementation in all platforms"
+    },
+    {
+      "legacy_number": 101,
+      "id": "legacy-101",
+      "name": "Fitness tracker",
+      "category": "health",
+      "desktop": "not_integrated",
+      "android": "not_integrated",
+      "ios": "not_integrated",
+      "reason": "No verified implementation in all platforms"
+    },
+    {
+      "legacy_number": 102,
+      "id": "legacy-102",
+      "name": "Meditation guide",
+      "category": "health",
+      "desktop": "not_integrated",
+      "android": "not_integrated",
+      "ios": "not_integrated",
+      "reason": "No verified implementation in all platforms"
+    },
+    {
+      "legacy_number": 103,
+      "id": "legacy-103",
+      "name": "Water reminder",
+      "category": "health",
+      "desktop": "not_integrated",
+      "android": "not_integrated",
+      "ios": "not_integrated",
+      "reason": "No verified implementation in all platforms"
+    },
+    {
+      "legacy_number": 104,
+      "id": "legacy-104",
+      "name": "Sleep tracker",
+      "category": "health",
+      "desktop": "not_integrated",
+      "android": "not_integrated",
+      "ios": "not_integrated",
+      "reason": "No verified implementation in all platforms"
+    },
+    {
+      "legacy_number": 105,
+      "id": "legacy-105",
+      "name": "Habit tracker",
+      "category": "health",
+      "desktop": "not_integrated",
+      "android": "not_integrated",
+      "ios": "not_integrated",
+      "reason": "No verified implementation in all platforms"
+    }
+  ],
+  "total_source_integrated_all_platforms": 1
+}

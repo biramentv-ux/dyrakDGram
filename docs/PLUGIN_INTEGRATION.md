@@ -1,0 +1,26 @@
+# Cross-platform plugin integration truth and security contract
+
+The original 105-plugin catalogue is a **historical product proposal**, not code that runs on Windows, macOS, Linux, Android or iOS. See the machine-readable [105-entry audit](../shared/plugins/legacy_catalog.json). Two utility entries were never named in the original list; they are clearly labeled unspecified rather than invented as finished features.
+
+## Currently supported executable surface
+
+**Only a restrictive JSON data-only message template manifest (schema v1)** is supported. The desktop app has an OS-owned import picker and an isolated, per-desktop-profile Rust validator/store. Mobile now has the same schema in source, using the OS picker, app-private files isolated by production/test Telegram environment, with explicit insertion into the composer. Real-device verification remains outstanding. Neither platform executes third-party JavaScript, Python, Rust plugins or network imports. The plugin has **no Telegram send capability**: the user must review and press Send.
+
+### Runtime trust boundaries
+
+- Manifests must fit 32 KiB; max 32 installed, max 24 templates per manifest. Strict exact keys, lowercase-kebab IDs, unique IDs, printable labels, 4096-character text.
+- Imported data never receives TDLib authentication tokens, crypto keys or raw decrypted chat databases.
+- Unrecognized script, hook, permission, command, and URL fields are rejected.
+- Each import requires a native OS picker and a foreground user action. The currently selected account/environment must not change while a picker is open.
+- Enable/disable is per profile/environment; disabled templates disappear from composer, but their inert source files can be retained.
+- No auto-send, auto-post, arbitrary file paths from rendered frontend, arbitrary native FFI, Python execution, remote model downloading, or background automation.
+- The names `FakePaymentInterceptorPlugin`, `MK_FuckPaymentsPlugin`, `UnlockStarsContentPlugin`, `LocalTelegramPremiumPlugin` are **disabled archival examples** and cannot alter Telegram server entitlements. `SpotyDown` is not a validated licensed Spotify downloader. `NSFWImageGenerator` is an unreviewed separate prototype, **not** a mobile plugin.
+- Future executable extensions require signed packages, per-capability prompts, genuine OS sandbox isolation, crash/process boundaries, strict origin policy, reviewed updates, revocation and independent penetration testing. Source-only mock tests cannot certify this.
+
+## 100% acceptance criteria
+
+Each catalogue entry requires a real implemented cross-platform capability, platform-specific unit/integration tests and evidence on physical devices for Android and iOS. For incompatible or unlawful semantics, replace the idea with a **lawful alternative** and document explicit scope, not a fake success. The catalogue defaults to `not_integrated`, and the safe template subset only changes to implemented when CI and device tests prove it. A successful source build is not 100% feature parity.
+
+## Schema conformance suite
+
+The same JSON fixture vectors in `shared/plugins/test_vectors.json` are parsed by Rust and Dart tests. Both runtimes must accept the valid manifests and reject the invalid ones. Execute `cargo test -p dyrak-dgram`, `node --test web/app/app.test.mjs`, `cd mobile && flutter test`. These are source/logic checks, **not** device security certification.

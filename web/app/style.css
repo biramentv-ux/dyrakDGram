@@ -39,3 +39,7 @@ header #status{margin-left:0}
 .template-picker-label select{background:#122b45;color:#ecf7ff;border:1px solid #476078;border-radius:5px;padding:6px;max-width:150px}
 #template-insert,#template-import{font-size:11px;background:#304b69;padding:6px 8px}
 @media(max-width:1100px){#compose{flex-wrap:wrap}.template-picker-label{order:-1}.template-picker-label select{max-width:100px}#compose input{flex-basis:35%}}
+
+/* Restrictive data-only plugin management. Disabled manifests remain inert. */
+#plugin-toggle{font-size:11px;background:#304b69;padding:6px 8px}
+#plugin-manager-choice{max-width:140px}

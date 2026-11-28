@@ -37,5 +37,5 @@ echo "  ./check-environment.sh"
 echo "  ./fetch-sdk.sh"
 echo "  # Use separately verified OpenSSL >=3.x and its pinned source/binary hashes."
 echo "  # Do not use the upstream script's legacy OpenSSL 1.1.1 default."
-echo "  ./build-tdlib.sh '' '' '' '' 'JSON' '23' 'arm64-v8a armeabi-v7a x86_64'"
+echo "  ./build-tdlib.sh '' '' '' '' 'JSON' '24' 'arm64-v8a armeabi-v7a x86_64'"
 echo 'Do not distribute any binaries until scripts/mobile_tdlib_audit.py approves exact ABIs, exported symbols and hashes.'

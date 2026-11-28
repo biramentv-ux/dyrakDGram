@@ -52,3 +52,9 @@ New mobile CI checks only compile/analyze/test source with mocked TDLib. A passi
 For exact pinned upstream commit, SHA-256 binary audit and provisional SBOM generation, see [Native provenance](../docs/MOBILE_NATIVE_PROVENANCE.md).
 
 Platform scaffolds must be hardened **after** `flutter create` and **before** any build: `python3 ../scripts/mobile_platform_config.py --mobile . --platform all` from `mobile/` (or `python3 scripts/mobile_platform_config.py` from repository root). Android backup is disabled; an iOS native method channel explicitly excludes TDLib directories from iCloud backup. The app refuses iOS TDLib initialization if exclusion fails. This is a code safeguard, **not** a completed backup/uninstall audit on physical devices.
+
+## Безопасни плъгини за iOS и Android
+
+На екрана за разговори натисни **Плъгини**, импортирай JSON от системния файлов диалог и включвай/изключвай всеки пакет. В разговора бутонът **Шаблони** вмъква избран текст в редактора **без автоматично изпращане**. Използва се същата строга data-only схема като в настолната версия (32 KiB, 32 пакета, 24 шаблона, 4096 знака). Данните и настройките се пазят отделно за Telegram production/test DC. Импортът не изпълнява скриптове. Това е изходен код за преглед; реални iOS/Android устройства и екранни сценарии още трябва да бъдат проверени. Оригиналните 105 плъгина не са интегрирани.
+
+Dependency compatibility: `file_picker 13.4.1` is paired with `flutter_secure_storage 11.2.0`; Android uses the modern AES-GCM/Keystore-backed default, and iOS retains this-device-only Keychain accessibility. Minimum Android API is now 24. The secure-storage 9.x → 11.x migration must be validated against existing test sessions through the documented v10 migration path; users must **not** silently lose an encrypted TDLib database key.
