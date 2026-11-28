@@ -7,7 +7,7 @@
 <script type="module" src="app.js"></script>
 </head>
 <body>
-<header><strong>✦ dyrakDGram</strong><small>TDLib • начален етап</small><span id="status">Свързване…</span></header>
+<header><strong>✦ dyrakDGram</strong><small>TDLib • експериментална версия</small><span id="status">Свързване…</span></header>
 <main>
 <section id="welcome" class="panel">
 <h1>Telegram клиент</h1>
@@ -49,8 +49,24 @@
 <div id="search-results" class="search-results" hidden aria-label="Резултати от търсенето"></div>
 <button id="older" type="button" hidden>Зареди по-стари съобщения</button>
 <div id="messages"></div>
+<div id="forward-panel" class="forward-panel" hidden>
+<strong id="forward-label">Препращане</strong>
+<label for="forward-target">Към разговор</label>
+<select id="forward-target" aria-label="Избери получател за препращане"></select>
+<button id="forward-confirm" type="button">Препрати</button>
+<button id="forward-cancel" type="button">Откажи</button>
+</div>
 <div id="reply-preview" class="reply-preview" hidden><span id="reply-label"></span><button id="cancel-reply" type="button" aria-label="Откажи отговора">✕</button></div>
-<form id="compose"><button id="attach" type="button" title="Избери файл за изпращане" disabled>📎</button><input id="message" placeholder="Напиши съобщение…" maxlength="4096" required disabled><button id="send" disabled>Изпрати</button></form>
+<form id="compose">
+<label class="attachment-kind-label" for="attachment-kind">Файл
+<select id="attachment-kind" aria-label="Тип прикачен файл">
+<option value="document">Документ</option>
+<option value="photo">Снимка</option>
+<option value="video">Видео</option>
+<option value="audio">Аудио</option>
+<option value="animation">GIF</option>
+</select>
+</label><button id="attach" type="button" title="Избери файл за изпращане" disabled>📎</button><input id="message" placeholder="Напиши съобщение…" maxlength="4096" required disabled><button id="send" disabled>Изпрати</button></form>
 </div>
 </section>
 </main><div id="notice" role="status"></div>
