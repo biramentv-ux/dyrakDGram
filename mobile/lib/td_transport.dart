@@ -1,5 +1,5 @@
-/// Dedicated TDLib worker isolate. There is deliberately no mocked Telegram data
-/// in production. Native binaries must be built and supplied by the integrator.
+// Dedicated TDLib worker isolate. There is deliberately no mocked Telegram data
+// in production. Native binaries must be built and supplied by the integrator.
 import 'dart:async';
 import 'dart:convert';
 import 'dart:ffi';

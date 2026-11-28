@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:path_provider/path_provider.dart';
 
@@ -16,7 +17,13 @@ abstract class DatabaseKeyStore {
 
 class DeviceKeyStore implements DatabaseKeyStore {
   const DeviceKeyStore();
-  static const _storage = FlutterSecureStorage();
+  static const _storage = FlutterSecureStorage(
+    iOptions: IOSOptions(
+      accessibility: KeychainAccessibility.first_unlock_this_device,
+      synchronizable: false,
+    ),
+    aOptions: AndroidOptions(encryptedSharedPreferences: true),
+  );
 
   @override
   Future<String?> read(String key) => _storage.read(key: key);
@@ -45,6 +52,41 @@ class TelegramController extends ChangeNotifier {
   final Map<String, TdObject> chats = <String, TdObject>{};
   final Map<String, List<TdObject>> messages = <String, List<TdObject>>{};
   int _sequence = 0;
+  bool markAsRead = true;
+  String connectionState = 'connectionStateWaitingForNetwork';
+  final Map<String, bool> typing = <String, bool>{};
+  final Map<String, TdObject> searchResults = <String, TdObject>{};
+  final Map<int, String> completedFiles = <int, String>{};
+  String? pendingReplyMessageId;
+
+  static int numericId(String id) {
+    final value = int.tryParse(id);
+    if (value == null) throw const FormatException('Invalid Telegram integer ID');
+    return value;
+  }
+
+  void setReadReceipts(bool enabled) {
+    markAsRead = enabled;
+    notifyListeners();
+  }
+
+  void _markRead(String id) {
+    if (!markAsRead) return;
+    final ids = (messages[id] ?? [])
+        .where((m) => m['is_outgoing'] != true)
+        .map((m) => int.tryParse(m['id'].toString()))
+        .whereType<int>()
+        .take(100)
+        .toList();
+    if (ids.isNotEmpty) {
+      send('viewMessages', {
+        'chat_id': numericId(id),
+        'message_ids': ids,
+        'source': {'@type': 'messageSourceChatHistory'},
+        'force_read': true,
+      });
+    }
+  }
 
   static Future<String> _defaultSupportDirectory() async =>
       (await getApplicationSupportDirectory()).path;
@@ -74,7 +116,7 @@ class TelegramController extends ChangeNotifier {
       throw const FormatException('Невалиден Telegram API ID или API hash.');
     }
     final environment = testDc ? 'test' : 'production';
-    final keyName = 'tdlib-database-key-' + environment;
+    final keyName = 'tdlib-database-key-$environment';
     var dbKey = await _keyStore.read(keyName);
     if (dbKey == null) {
       final random = Random.secure();
@@ -83,11 +125,17 @@ class TelegramController extends ChangeNotifier {
     }
     final base = await _supportDirectory();
     final database = Directory(
-        base + Platform.pathSeparator + 'tdlib-' + environment);
+        '$base${Platform.pathSeparator}tdlib-$environment');
     final downloads = Directory(
-        base + Platform.pathSeparator + 'files-' + environment);
+        '$base${Platform.pathSeparator}files-$environment');
     await database.create(recursive: true);
     await downloads.create(recursive: true);
+    if (Platform.isIOS) {
+      // Refuse initialization if TDLib data could be included in iCloud backup.
+      const security = MethodChannel('dyrakdgram/security');
+      await security.invokeMethod<void>('excludeFromBackup', database.path);
+      await security.invokeMethod<void>('excludeFromBackup', downloads.path);
+    }
     send('setTdlibParameters', <String, dynamic>{
       'use_test_dc': testDc,
       'database_directory': database.path,
@@ -110,7 +158,7 @@ class TelegramController extends ChangeNotifier {
     transport.send(<String, dynamic>{
       '@type': method,
       ...args,
-      '@extra': 'mobile-' + (++_sequence).toString(),
+      '@extra': 'mobile-${++_sequence}',
     });
   }
 
@@ -154,18 +202,19 @@ class TelegramController extends ChangeNotifier {
     activeChatId = id;
     messages.putIfAbsent(id, () => <TdObject>[]);
     _requestHistory(id, 0);
+    _markRead(id);
     notifyListeners();
   }
 
   void _requestHistory(String id, int fromId) {
     transport.send(<String, dynamic>{
       '@type': 'getChatHistory',
-      'chat_id': id,
-      'from_message_id': fromId == 0 ? 0 : fromId.toString(),
+      'chat_id': numericId(id),
+      'from_message_id': fromId,
       'offset': fromId == 0 ? 0 : 1,
       'limit': 40,
       'only_local': false,
-      '@extra': 'history:' + id,
+      '@extra': 'history:$id',
     });
   }
 
@@ -182,7 +231,7 @@ class TelegramController extends ChangeNotifier {
     if (oldest > 0) _requestHistory(id, oldest);
   }
 
-  void sendText(String text) {
+  void sendText(String text, {String? replyToMessageId}) {
     if (authorizationState != 'authorizationStateReady' ||
         activeChatId == null) {
       throw StateError('No active authorized chat');
@@ -192,11 +241,143 @@ class TelegramController extends ChangeNotifier {
       throw const FormatException('Съобщението трябва да е от 1 до 4096 знака.');
     }
     send('sendMessage', {
-      'chat_id': activeChatId,
+      'chat_id': numericId(activeChatId!),
+      if (replyToMessageId != null)
+        'reply_to': {
+          '@type': 'inputMessageReplyToMessage',
+          'message_id': numericId(replyToMessageId),
+        },
       'input_message_content': {
         '@type': 'inputMessageText',
         'text': {'@type': 'formattedText', 'text': trimmed, 'entities': []},
       },
+    });
+  }
+
+  void reply(String messageId) {
+    if (activeChatId == null) throw StateError('No selected chat');
+    pendingReplyMessageId = messageId;
+    notifyListeners();
+  }
+
+  void clearReply() {
+    pendingReplyMessageId = null;
+    notifyListeners();
+  }
+
+  void editText(String messageId, String newText) {
+    final chat = activeChatId;
+    final text = newText.trim();
+    if (chat == null || text.isEmpty || text.runes.length > 4096) {
+      throw const FormatException('Invalid message edit');
+    }
+    send('editMessageText', {
+      'chat_id': numericId(chat),
+      'message_id': numericId(messageId),
+      'input_message_content': {
+        '@type': 'inputMessageText',
+        'text': {'@type': 'formattedText', 'text': text, 'entities': []},
+      },
+    });
+  }
+
+  void deleteMessage(String messageId, {bool revoke = true}) {
+    final chat = activeChatId;
+    if (chat == null) throw StateError('No selected chat');
+    send('deleteMessages', {
+      'chat_id': numericId(chat),
+      'message_ids': [numericId(messageId)],
+      'revoke': revoke,
+    });
+  }
+
+  void addReaction(String messageId, String emoji) {
+    final chat = activeChatId;
+    if (chat == null || emoji.isEmpty) throw ArgumentError('Invalid reaction');
+    const allowed = ['👍', '❤️', '🔥', '😂', '😮', '😢', '👏', '🎉'];
+    if (!allowed.contains(emoji)) throw ArgumentError('Unsupported emoji reaction');
+    send('addMessageReaction', {
+      'chat_id': numericId(chat),
+      'message_id': numericId(messageId),
+      'reaction_type': {'@type': 'reactionTypeEmoji', 'emoji': emoji},
+      'is_big': false,
+      'update_recent_reactions': false,
+    });
+  }
+
+  void forwardMessage(String messageId, String destinationChatId) {
+    final chat = activeChatId;
+    if (chat == null || !chats.containsKey(destinationChatId)) {
+      throw ArgumentError('Forward destination must be a loaded chat');
+    }
+    send('forwardMessages', {
+      'chat_id': numericId(destinationChatId),
+      'from_chat_id': numericId(chat),
+      'message_ids': [numericId(messageId)],
+      'send_copy': false,
+      'remove_caption': false,
+    });
+  }
+
+  void setTyping(bool value) {
+    final chat = activeChatId;
+    if (chat == null) return;
+    send('sendChatAction', {
+      'chat_id': numericId(chat),
+      'action': {'@type': value ? 'chatActionTyping' : 'chatActionCancel'},
+    });
+  }
+
+  void openSavedMessages() => transport.send({
+        '@type': 'getMe',
+        '@extra': 'dyrak-saved-me',
+      });
+
+  void searchChat(String query) {
+    final chat = activeChatId;
+    if (chat == null || query.trim().isEmpty || query.length > 200) return;
+    searchResults.clear();
+    send('searchChatMessages', {
+      'chat_id': numericId(chat),
+      'query': query.trim(),
+      'sender_id': null,
+      'from_message_id': 0,
+      'offset': 0,
+      'limit': 50,
+    });
+  }
+
+  static int? fileIdForMessage(TdObject message) {
+    final content = message['content'];
+    if (content is! Map) return null;
+    final kind = content['@type'];
+    dynamic file;
+    if (kind == 'messagePhoto' && content['photo'] is Map) {
+      final sizes = (content['photo'] as Map)['sizes'];
+      if (sizes is List && sizes.isNotEmpty) {
+        final size = sizes.last;
+        if (size is Map) file = size['photo'];
+      }
+    } else {
+      const kinds = <String, String>{
+        'messageDocument': 'document',
+        'messageVideo': 'video',
+        'messageAudio': 'audio',
+        'messageVoiceNote': 'voice',
+        'messageAnimation': 'animation',
+      };
+      if (kinds.containsKey(kind)) file = content[kinds[kind]];
+    }
+    if (file is! Map) return null;
+    final id = file['id'];
+    return id is int && id > 0 ? id : int.tryParse(id?.toString() ?? '');
+  }
+
+  void downloadFile(int fileId) {
+    if (fileId <= 0) throw ArgumentError('Invalid TDLib file id');
+    send('downloadFile', {
+      'file_id': fileId, 'priority': 10,
+      'offset': 0, 'limit': 0, 'synchronous': false,
     });
   }
 
@@ -267,11 +448,60 @@ class TelegramController extends ChangeNotifier {
             next != 'authorizationStateReady') {
           chats.clear();
           messages.clear();
+          typing.clear();
+          searchResults.clear();
+          completedFiles.clear();
           activeChatId = null;
+          pendingReplyMessageId = null;
         }
         authorizationState = next;
         error = null;
         if (next == 'authorizationStateReady') loadChats();
+      case 'updateConnectionState':
+        final state = event['state'];
+        if (state is Map) connectionState = state['@type']?.toString() ?? '';
+      case 'user':
+        if (event['@extra'] == 'dyrak-saved-me' && event['id'] != null) {
+          transport.send({
+            '@type': 'createPrivateChat',
+            'user_id': numericId(event['id'].toString()),
+            'force': true,
+            '@extra': 'dyrak-saved-chat',
+          });
+        }
+      case 'chats':
+        for (final id in (event['chat_ids'] as List? ?? [])) {
+          send('getChat', {'chat_id': numericId(id.toString())});
+        }
+      case 'chat':
+        if (event['id'] != null) {
+          chats[event['id'].toString()] = Map<String, dynamic>.from(event);
+          if (event['@extra'] == 'dyrak-saved-chat') {
+            activeChatId = event['id'].toString();
+            _requestHistory(activeChatId!, 0);
+          }
+        }
+      case 'updateUserChatAction':
+        final id = event['chat_id']?.toString();
+        final action = event['action'];
+        if (id != null && action is Map) {
+          typing[id] = action['@type'] == 'chatActionTyping';
+        }
+      case 'foundChatMessages':
+        for (final msg in (event['messages'] as List? ?? [])) {
+          if (msg is Map && msg['id'] != null) {
+            searchResults[msg['id'].toString()] = Map<String, dynamic>.from(msg);
+          }
+        }
+      case 'updateFile':
+        final file = event['file'];
+        if (file is Map && file['id'] is int && file['local'] is Map) {
+          final local = file['local'] as Map;
+          if (local['is_downloading_completed'] == true &&
+              local['path'] is String && (local['path'] as String).isNotEmpty) {
+            completedFiles[file['id'] as int] = local['path'] as String;
+          }
+        }
       case 'updateNewChat':
         final chat = event['chat'];
         if (chat is Map && chat['id'] != null) {
@@ -305,6 +535,9 @@ class TelegramController extends ChangeNotifier {
       case 'updateNewMessage':
         if (event['message'] is Map) {
           _rememberMessage(Map<String, dynamic>.from(event['message'] as Map));
+          if (event['message']['chat_id']?.toString() == activeChatId) {
+            _markRead(activeChatId!);
+          }
         }
       case 'messages':
         final extra = event['@extra']?.toString() ?? '';
@@ -314,6 +547,8 @@ class TelegramController extends ChangeNotifier {
               _rememberMessage(Map<String, dynamic>.from(message));
             }
           }
+          final active = activeChatId;
+          if (active != null) _markRead(active);
         }
       case 'updateMessageSendSucceeded':
         final msg = event['message'];

@@ -4,7 +4,7 @@ import 'dart:io';
 import 'package:dyrakdgram_mobile/main.dart';
 import 'package:dyrakdgram_mobile/td_transport.dart';
 import 'package:dyrakdgram_mobile/telegram_controller.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class FakeTdTransport implements TdTransport {
@@ -123,6 +123,7 @@ void main() {
     expect(app.orderedChats, hasLength(1));
     app.selectChat('9007199254740990');
     expect(fake.sent.last['@type'], 'getChatHistory');
+    expect(fake.sent.last['chat_id'], 9007199254740990);
 
     fake.emit({'@type': 'messages',
       '@extra': 'history:9007199254740990',
@@ -133,7 +134,7 @@ void main() {
     app.sendText('  тест  ');
     final request = fake.sent.last;
     expect(request['@type'], 'sendMessage');
-    expect(request['chat_id'], '9007199254740990');
+    expect(request['chat_id'], 9007199254740990);
     expect(request['input_message_content']['text']['text'], 'тест');
 
     fake.emit({'@type': 'updateAuthorizationState',
@@ -158,6 +159,70 @@ void main() {
       'message': message('23', '22', 'Получено съобщение')});
     await tester.pump();
     expect(find.text('Получено съобщение'), findsOneWidget);
+  });
+
+  test('action payloads use 64-bit numeric IDs and valid TDLib methods', () {
+    fake.emit({'@type': 'updateAuthorizationState',
+      'authorization_state': {'@type': 'authorizationStateReady'}});
+    fake.emit({'@type': 'updateNewChat', 'chat': chat('42')});
+    fake.emit({'@type': 'updateNewChat', 'chat': chat('43')});
+    app.selectChat('42');
+    app.addReaction('102', '👍');
+    expect(fake.sent.last['@type'], 'addMessageReaction');
+    expect(fake.sent.last['chat_id'], 42);
+    expect(fake.sent.last['message_id'], 102);
+    app.deleteMessage('102');
+    expect(fake.sent.last['@type'], 'deleteMessages');
+    expect(fake.sent.last['message_ids'], [102]);
+    app.forwardMessage('102', '43');
+    expect(fake.sent.last['@type'], 'forwardMessages');
+    expect(fake.sent.last['chat_id'], 43);
+    app.reply('102');
+    app.sendText('reply', replyToMessageId: app.pendingReplyMessageId);
+    expect(fake.sent.last['reply_to']['message_id'], 102);
+    app.clearReply();
+    expect(app.pendingReplyMessageId, isNull);
+    app.editText('102', 'edited');
+    expect(fake.sent.last['@type'], 'editMessageText');
+    app.setTyping(true);
+    expect(fake.sent.last['action']['@type'], 'chatActionTyping');
+    app.setReadReceipts(false);
+    expect(app.markAsRead, false);
+    app.openSavedMessages();
+    expect(fake.sent.last['@type'], 'getMe');
+    fake.emit({'@type': 'user', '@extra': 'mobile-1', 'id': 900});
+    expect(fake.sent.last['@type'], 'getMe');
+    fake.emit({'@type': 'user', '@extra': 'dyrak-saved-me', 'id': 900});
+    expect(fake.sent.last['@type'], 'createPrivateChat');
+    expect(fake.sent.last['user_id'], 900);
+    fake.emit({'@type': 'chat', '@extra': 'mobile-333',
+      'id': 43, 'title': 'Other'});
+    expect(app.activeChatId, '42');
+    fake.emit({'@type': 'chat', '@extra': 'dyrak-saved-chat',
+      'id': 43, 'title': 'Saved'});
+    expect(app.activeChatId, '43');
+    app.searchChat('query');
+    expect(fake.sent.last['@type'], 'searchChatMessages');
+    app.downloadFile(3);
+    expect(fake.sent.last['@type'], 'downloadFile');
+    expect(() => app.forwardMessage('102', 'not-loaded'), throwsArgumentError);
+    expect(() => app.addReaction('102', '💎'), throwsArgumentError);
+  });
+
+  test('media download is triggered only for official TDLib file ids', () {
+    final photo = <String, dynamic>{
+      'content': {'@type': 'messagePhoto', 'photo': {
+        'sizes': [{'photo': {'id': 88}}]
+      }}
+    };
+    expect(TelegramController.fileIdForMessage(photo), 88);
+    fake.emit({'@type': 'updateFile',
+      'file': {'id': 88, 'local': {
+        'is_downloading_completed': true,
+        'path': '/sandbox/file.jpg',
+      }}});
+    expect(app.completedFiles[88], '/sandbox/file.jpg');
+    expect(TelegramController.fileIdForMessage({'content': {}}), isNull);
   });
 
   test('TDLib errors and updates do not fabricate success', () {

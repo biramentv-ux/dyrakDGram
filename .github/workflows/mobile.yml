@@ -6,6 +6,13 @@ on:
     paths:
       - "mobile/**"
       - "scripts/mobile_coverage.py"
+      - "scripts/mobile_tdlib_audit.py"
+      - "scripts/mobile_platform_config.py"
+      - "scripts/mobile_feature_gate.py"
+      - "mobile/FEATURE_MATRIX.json"
+      - "tests/test_mobile_feature_gate.py"
+      - "tests/test_mobile_platform_config.py"
+      - "tests/test_mobile_tdlib_audit.py"
       - ".github/workflows/mobile.yml"
   pull_request:
     branches: [main]
@@ -36,13 +43,28 @@ jobs:
             os: macos-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Validate mobile LCOV coverage tool before Flutter setup
+        run: |
+          python3 -m py_compile scripts/mobile_coverage.py
+          python3 -m unittest discover -s tests -p "test_mobile_coverage.py"
+          python3 -m unittest discover -s tests -p "test_mobile_tdlib_audit.py"
+          python3 -m unittest discover -s tests -p "test_mobile_platform_config.py"
+          python3 -m unittest discover -s tests -p "test_mobile_feature_gate.py"
+          python3 scripts/mobile_feature_gate.py
+          python3 scripts/mobile_tdlib_audit.py --check-lock
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+          flutter-version: '3.50.1'
           cache: true
       - name: Generate Flutter native scaffolds
         working-directory: mobile
         run: flutter create --platforms=android,ios --project-name dyrakdgram_mobile --org eu.dyrakarmy .
+      - name: Apply secure Android and iOS generated platform policies
+        run: python3 scripts/mobile_platform_config.py --platform ${{ matrix.platform }}
+      - name: Remove Flutter's generated template test (replaced by project tests)
+        working-directory: mobile
+        run: rm -f test/widget_test.dart
       - name: Resolve Dart dependencies
         working-directory: mobile
         run: flutter pub get

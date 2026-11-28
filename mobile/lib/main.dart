@@ -1,4 +1,6 @@
-import 'package:flutter/material.dart';
+import 'dart:async';
+
+import 'package:material_ui/material_ui.dart';
 
 import 'td_transport.dart';
 import 'telegram_controller.dart';
@@ -117,6 +119,11 @@ class _MobileHomeState extends State<MobileHome> {
               actions: [
                 if (state == 'authorizationStateReady')
                   IconButton(
+                    tooltip: 'Запазени съобщения',
+                    icon: const Icon(Icons.bookmark_outline),
+                    onPressed: widget.controller.openSavedMessages,
+                  ),
+                  IconButton(
                     tooltip: 'Изход от Telegram',
                     icon: const Icon(Icons.logout),
                     onPressed: widget.controller.logOut,
@@ -136,6 +143,9 @@ class _MobileHomeState extends State<MobileHome> {
                         )
                       ],
                     ),
+                  if (state == 'authorizationStateReady')
+                    Text(widget.controller.connectionState,
+                        style: const TextStyle(fontSize: 11)),
                   Expanded(child: _contentForState(state)),
                 ],
               ),
@@ -177,7 +187,7 @@ class _MobileHomeState extends State<MobileHome> {
           child: Text(
             state == 'authorizationStateWaitPremiumPurchase'
                 ? 'Telegram изисква официален Premium абонамент за този вход.'
-                : 'Състояние на Telegram: ' + state,
+                : 'Състояние на Telegram: $state',
             textAlign: TextAlign.center,
           ),
         ),
@@ -292,7 +302,7 @@ class _MobileHomeState extends State<MobileHome> {
                     ? TelegramController.preview(Map<String, dynamic>.from(last))
                     : '';
                 return ListTile(
-                  key: ValueKey('chat-' + id),
+                  key: ValueKey('chat-$id'),
                   leading: const CircleAvatar(child: Icon(Icons.forum_outlined)),
                   title: Text(chat['title']?.toString() ?? id),
                   subtitle: Text(preview, maxLines: 1,
@@ -331,21 +341,137 @@ class ChatScreen extends StatefulWidget {
 
 class _ChatScreenState extends State<ChatScreen> {
   final _composer = TextEditingController();
+  Timer? _typingStop;
+  bool _typingStarted = false;
+
+  void _typingChanged(String text) {
+    if (text.isNotEmpty && !_typingStarted) {
+      widget.controller.setTyping(true);
+      _typingStarted = true;
+    }
+    _typingStop?.cancel();
+    _typingStop = Timer(const Duration(seconds: 4), () {
+      if (_typingStarted) widget.controller.setTyping(false);
+      _typingStarted = false;
+    });
+    if (text.isEmpty && _typingStarted) {
+      widget.controller.setTyping(false);
+      _typingStop?.cancel();
+      _typingStarted = false;
+    }
+  }
 
   @override
   void dispose() {
+    _typingStop?.cancel();
+    if (_typingStarted) widget.controller.setTyping(false);
     _composer.dispose();
     super.dispose();
   }
 
   void _send() {
     try {
-      widget.controller.sendText(_composer.text);
+      widget.controller.sendText(_composer.text,
+          replyToMessageId: widget.controller.pendingReplyMessageId);
+      widget.controller.clearReply();
       _composer.clear();
+      _typingChanged('');
     } catch (err) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(err.toString())),
       );
+    }
+  }
+
+  Future<void> _messageActions(Map<String, dynamic> message) async {
+    final id = message['id']?.toString();
+    if (id == null) return;
+    final action = await showModalBottomSheet<String>(
+      context: context,
+      builder: (context) => SafeArea(
+        child: Wrap(children: [
+          ListTile(
+            title: const Text('Отговори'),
+            onTap: () => Navigator.pop(context, 'reply'),
+          ),
+          ListTile(
+            title: const Text('👍 Реакция'),
+            onTap: () => Navigator.pop(context, 'react'),
+          ),
+          ListTile(
+            title: const Text('Препрати'),
+            onTap: () => Navigator.pop(context, 'forward'),
+          ),
+          if (message['is_outgoing'] == true)
+            ListTile(
+              title: const Text('Редактирай'),
+              onTap: () => Navigator.pop(context, 'edit'),
+            ),
+          if (TelegramController.fileIdForMessage(message) != null)
+            ListTile(
+              title: const Text('Изтегли файла'),
+              onTap: () => Navigator.pop(context, 'download'),
+            ),
+          ListTile(
+            title: const Text('Изтрий'),
+            onTap: () => Navigator.pop(context, 'delete'),
+          ),
+        ]),
+      ),
+    );
+    if (!mounted) return;
+    try {
+      switch (action) {
+        case 'download':
+          final fileId = TelegramController.fileIdForMessage(message);
+          if (fileId != null) widget.controller.downloadFile(fileId);
+        case 'reply':
+          widget.controller.reply(id);
+        case 'react':
+          widget.controller.addReaction(id, '👍');
+        case 'delete':
+          widget.controller.deleteMessage(id);
+        case 'edit':
+          _composer.text = TelegramController.preview(message);
+          final edited = await showDialog<bool>(
+            context: context,
+            builder: (dialog) => AlertDialog(
+              title: const Text('Редакция'),
+              content: TextField(controller: _composer),
+              actions: [
+                TextButton(onPressed: () => Navigator.pop(dialog, false),
+                    child: const Text('Отказ')),
+                TextButton(onPressed: () => Navigator.pop(dialog, true),
+                    child: const Text('Запази')),
+              ],
+            ),
+          );
+          if (edited == true) {
+            widget.controller.editText(id, _composer.text);
+            _composer.clear();
+          }
+        case 'forward':
+          final target = await showDialog<String>(
+            context: context,
+            builder: (dialog) => SimpleDialog(
+              title: const Text('Препрати към'),
+              children: [
+                for (final chat in widget.controller.orderedChats)
+                  SimpleDialogOption(
+                    onPressed: () => Navigator.pop(dialog, chat['id'].toString()),
+                    child: Text(chat['title']?.toString() ?? 'Разговор'),
+                  ),
+              ],
+            ),
+          );
+          if (target != null) widget.controller.forwardMessage(id, target);
+      }
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(error.toString())),
+        );
+      }
     }
   }
 
@@ -360,6 +486,8 @@ class _ChatScreenState extends State<ChatScreen> {
             body: SafeArea(
               child: Column(
                 children: [
+                  if (widget.controller.typing[widget.chatId] == true)
+                    const Text('Пише…'),
                   TextButton(
                     onPressed: widget.controller.loadOlder,
                     child: const Text('Зареди по-стари съобщения'),
@@ -370,7 +498,9 @@ class _ChatScreenState extends State<ChatScreen> {
                       itemCount: items.length,
                       itemBuilder: (context, index) {
                         final message = items[items.length - index - 1];
-                        return Align(
+                        return GestureDetector(
+                          onLongPress: () => _messageActions(message),
+                          child: Align(
                           alignment: message['is_outgoing'] == true
                               ? Alignment.centerRight
                               : Alignment.centerLeft,
@@ -379,13 +509,32 @@ class _ChatScreenState extends State<ChatScreen> {
                                 horizontal: 12, vertical: 3),
                             child: Padding(
                               padding: const EdgeInsets.all(12),
-                              child: Text(TelegramController.preview(message)),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(TelegramController.preview(message)),
+                                  if (TelegramController.fileIdForMessage(message)
+                                      case final int fileId)
+                                    if (widget.controller.completedFiles
+                                        .containsKey(fileId))
+                                      const Text('✓ Файлът е изтеглен'),
+                                ],
+                              ),
                             ),
+                          ),
                           ),
                         );
                       },
                     ),
                   ),
+                  if (widget.controller.pendingReplyMessageId != null)
+                    ListTile(
+                      title: const Text('Отговор на съобщение'),
+                      trailing: IconButton(
+                        icon: const Icon(Icons.close),
+                        onPressed: widget.controller.clearReply,
+                      ),
+                    ),
                   Padding(
                     padding: const EdgeInsets.all(12),
                     child: Row(
@@ -393,6 +542,7 @@ class _ChatScreenState extends State<ChatScreen> {
                         Expanded(
                           child: TextField(
                             controller: _composer,
+                            onChanged: _typingChanged,
                             maxLength: 4096,
                             maxLines: 3,
                             minLines: 1,
