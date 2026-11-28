@@ -43,6 +43,10 @@
       "dialog": {
         "open": true,
         "save": false
+      },
+      "process": {
+        "relaunch": true,
+        "exit": false
       }
     },
     "security": {
