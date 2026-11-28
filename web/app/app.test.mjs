@@ -87,11 +87,13 @@ test("TDLib login and chat messages are forwarded via real native IPC", async ()
   app.get("api-id").value = "12345";
   app.get("api-hash").value = "a".repeat(32);
   app.get("database-passphrase").value = "test-password-12-characters";
+  app.get("test-dc").checked = true;
   await app.get("setup").submit();
   const config = app.calls.find((call) => call.method === "telegram_configure");
   assert.equal(config.args.apiId, 12345);
   assert.equal(config.args.apiHash, "a".repeat(32));
   assert.equal(config.args.databasePassphrase, "test-password-12-characters");
+  assert.equal(config.args.useTestDc, true);
   assert.equal(app.get("api-hash").value, "");
   assert.equal(app.get("database-passphrase").value, "");
 
@@ -308,4 +310,16 @@ test("replies, edits and deletes are forwarded to real TDLib methods", async () 
   assert.equal(deletion.message_ids.length, 1);
   assert.equal(deletion.message_ids[0], 61);
   assert.equal(deletion.revoke, true);
+});
+
+
+test("production Telegram setup leaves test DC disabled by default", async () => {
+  const app = client();
+  await new Promise((resolve) => setImmediate(resolve));
+  app.get("api-id").value = "23456";
+  app.get("api-hash").value = "b".repeat(32);
+  app.get("database-passphrase").value = "a-long-and-unique-passphrase";
+  await app.get("setup").submit();
+  const config = app.calls.find((call) => call.method === "telegram_configure");
+  assert.equal(config.args.useTestDc, false);
 });
