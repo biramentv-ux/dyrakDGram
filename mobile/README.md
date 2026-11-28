@@ -16,11 +16,12 @@ This folder contains a shared Flutter client with the official TDLib JSON C API 
 
 ## Generate native Android and iOS project files
 
-Install Flutter stable, Android SDK and (for iOS) Xcode on macOS.
+Install Flutter 3.50.1, Android SDK and (for iOS) Xcode on macOS. This project uses the official standalone Material UI package introduced with modern Flutter.
 
 ```sh
 cd mobile
 flutter create --platforms=android,ios --project-name dyrakdgram_mobile --org eu.dyrakarmy .
+rm -f test/widget_test.dart # generated Flutter example refers to MyApp
 flutter pub get
 flutter analyze
 flutter test --coverage

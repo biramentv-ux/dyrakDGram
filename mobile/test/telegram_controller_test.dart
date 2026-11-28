@@ -4,7 +4,7 @@ import 'dart:io';
 import 'package:dyrakdgram_mobile/main.dart';
 import 'package:dyrakdgram_mobile/td_transport.dart';
 import 'package:dyrakdgram_mobile/telegram_controller.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class FakeTdTransport implements TdTransport {

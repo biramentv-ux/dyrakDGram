@@ -74,7 +74,7 @@ class TelegramController extends ChangeNotifier {
       throw const FormatException('Невалиден Telegram API ID или API hash.');
     }
     final environment = testDc ? 'test' : 'production';
-    final keyName = 'tdlib-database-key-' + environment;
+    final keyName = 'tdlib-database-key-$environment';
     var dbKey = await _keyStore.read(keyName);
     if (dbKey == null) {
       final random = Random.secure();
@@ -83,9 +83,9 @@ class TelegramController extends ChangeNotifier {
     }
     final base = await _supportDirectory();
     final database = Directory(
-        base + Platform.pathSeparator + 'tdlib-' + environment);
+        '${base}${Platform.pathSeparator}tdlib-$environment');
     final downloads = Directory(
-        base + Platform.pathSeparator + 'files-' + environment);
+        '${base}${Platform.pathSeparator}files-$environment');
     await database.create(recursive: true);
     await downloads.create(recursive: true);
     send('setTdlibParameters', <String, dynamic>{
@@ -110,7 +110,7 @@ class TelegramController extends ChangeNotifier {
     transport.send(<String, dynamic>{
       '@type': method,
       ...args,
-      '@extra': 'mobile-' + (++_sequence).toString(),
+      '@extra': 'mobile-${++_sequence}',
     });
   }
 
@@ -165,7 +165,7 @@ class TelegramController extends ChangeNotifier {
       'offset': fromId == 0 ? 0 : 1,
       'limit': 40,
       'only_local': false,
-      '@extra': 'history:' + id,
+      '@extra': 'history:$id',
     });
   }
 

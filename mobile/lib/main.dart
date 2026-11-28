@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'td_transport.dart';
 import 'telegram_controller.dart';
@@ -177,7 +177,7 @@ class _MobileHomeState extends State<MobileHome> {
           child: Text(
             state == 'authorizationStateWaitPremiumPurchase'
                 ? 'Telegram изисква официален Premium абонамент за този вход.'
-                : 'Състояние на Telegram: ' + state,
+                : 'Състояние на Telegram: $state',
             textAlign: TextAlign.center,
           ),
         ),
@@ -292,7 +292,7 @@ class _MobileHomeState extends State<MobileHome> {
                     ? TelegramController.preview(Map<String, dynamic>.from(last))
                     : '';
                 return ListTile(
-                  key: ValueKey('chat-' + id),
+                  key: ValueKey('chat-$id'),
                   leading: const CircleAvatar(child: Icon(Icons.forum_outlined)),
                   title: Text(chat['title']?.toString() ?? id),
                   subtitle: Text(preview, maxLines: 1,
