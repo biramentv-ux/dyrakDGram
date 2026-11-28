@@ -4,7 +4,7 @@ The original 105-plugin catalogue is a **historical product proposal**, not code
 
 ## Currently supported executable surface
 
-**Only a restrictive JSON data-only message template manifest (schema v1)** is supported. The desktop app has an OS-owned import picker and an isolated, per-desktop-profile Rust validator/store. Mobile is being wired to the same schema, using the OS picker, app-private files isolated by production/test Telegram environment, with explicit insertion into the composer. Neither platform executes third-party JavaScript, Python, Rust plugins or network imports. The plugin has **no Telegram send capability**: the user must review and press Send.
+**Only a restrictive JSON data-only message template manifest (schema v1)** is supported. The desktop app has an OS-owned import picker and an isolated, per-desktop-profile Rust validator/store. Mobile now has the same schema in source, using the OS picker, app-private files isolated by production/test Telegram environment, with explicit insertion into the composer. Real-device verification remains outstanding. Neither platform executes third-party JavaScript, Python, Rust plugins or network imports. The plugin has **no Telegram send capability**: the user must review and press Send.
 
 ### Runtime trust boundaries
 
@@ -20,3 +20,7 @@ The original 105-plugin catalogue is a **historical product proposal**, not code
 ## 100% acceptance criteria
 
 Each catalogue entry requires a real implemented cross-platform capability, platform-specific unit/integration tests and evidence on physical devices for Android and iOS. For incompatible or unlawful semantics, replace the idea with a **lawful alternative** and document explicit scope, not a fake success. The catalogue defaults to `not_integrated`, and the safe template subset only changes to implemented when CI and device tests prove it. A successful source build is not 100% feature parity.
+
+## Schema conformance suite
+
+The same JSON fixture vectors in `shared/plugins/test_vectors.json` are parsed by Rust and Dart tests. Both runtimes must accept the valid manifests and reject the invalid ones. Execute `cargo test -p dyrak-dgram`, `node --test web/app/app.test.mjs`, `cd mobile && flutter test`. These are source/logic checks, **not** device security certification.

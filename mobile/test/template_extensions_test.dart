@@ -73,6 +73,21 @@ void main() {
     expect(() => TemplateExtensions.parse(dupe), throwsFormatException);
   });
 
+  test('shared desktop/mobile manifest vectors remain compatible', () {
+    final raw = File('../shared/plugins/test_vectors.json').readAsStringSync();
+    final fixtures = jsonDecode(raw) as Map<String, dynamic>;
+    for (final vector in fixtures['valid'] as List) {
+      final source = Uint8List.fromList(utf8.encode(vector['raw'] as String));
+      expect(() => TemplateExtensions.parse(source), returnsNormally,
+          reason: vector['id'] as String);
+    }
+    for (final vector in fixtures['invalid'] as List) {
+      final source = Uint8List.fromList(utf8.encode(vector['raw'] as String));
+      expect(() => TemplateExtensions.parse(source), throwsFormatException,
+          reason: vector['id'] as String);
+    }
+  });
+
   test('does not load symlinked plugin manifests', () async {
     await extensions.importBytes(payload('first-plugin'));
     final dir = Directory(root.path + Platform.pathSeparator +

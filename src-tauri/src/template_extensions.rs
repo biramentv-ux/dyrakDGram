@@ -322,6 +322,20 @@ mod tests {
     }
 
     #[test]
+    fn shared_cross_platform_manifest_vectors_agree() {
+        let fixtures: Value = serde_json::from_str(
+            include_str!("../../shared/plugins/test_vectors.json")).unwrap();
+        for entry in fixtures["valid"].as_array().unwrap() {
+            let raw = entry["raw"].as_str().unwrap();
+            assert!(parse_manifest(raw.as_bytes()).is_ok(), "valid vector: {entry:?}");
+        }
+        for entry in fixtures["invalid"].as_array().unwrap() {
+            let raw = entry["raw"].as_str().unwrap();
+            assert!(parse_manifest(raw.as_bytes()).is_err(), "invalid vector: {entry:?}");
+        }
+    }
+
+    #[test]
     fn overly_large_or_non_json_extensions_are_rejected() {
         assert!(parse_manifest(&vec![b'x'; 40_000]).is_err());
         assert!(parse_manifest(b"this-is-not-json").is_err());
