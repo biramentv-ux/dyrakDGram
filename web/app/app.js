@@ -5,6 +5,7 @@ const listen = window.__TAURI__?.event?.listen;
 const chats = new Map();
 const messages = new Map();
 const history = new Map();
+const drafts = new Map();
 const files = new Map();
 let activeChat = null;
 let searchTerm = "";
@@ -47,7 +48,7 @@ const formStates = {
 function authorization(state) {
   if (currentState === "authorizationStateReady" && state !== "authorizationStateReady") {
     // Never display conversations from a previous logged-out account.
-    chats.clear(); messages.clear(); history.clear(); files.clear();
+    chats.clear(); messages.clear(); history.clear(); files.clear(); drafts.clear();
     activeChat = null;
     $("chats").replaceChildren(); $("messages").replaceChildren();
     $("message").disabled = $("send").disabled = true;
@@ -155,7 +156,7 @@ function loadHistory(chatId, older = false) {
 }
 
 function markRead(chatId) {
-  if (chatId !== activeChat) return;
+  if (chatId !== activeChat || $("disable-read-receipts").checked) return;
   const chatMessages = [...(messages.get(chatId)?.values() || [])];
   const ids = chatMessages.filter((msg) => !msg.is_outgoing).sort((a,b) => b.date-a.date).slice(0, 100).map((msg) => msg.id);
   if (ids.length) request("viewMessages", {
@@ -199,7 +200,9 @@ function renderChats() {
     }
     btn.append(titleLine, preview);
     btn.addEventListener("click", () => {
+      if (activeChat !== null) drafts.set(activeChat, $("message").value);
       activeChat = chat.id;
+      $("message").value = drafts.get(chat.id) || "";
       $("chat-title").textContent = chat.title || "Разговор";
       $("message").disabled = $("send").disabled = false;
       if (!messages.has(chat.id)) messages.set(chat.id, new Map());
@@ -387,6 +390,7 @@ async function compose(event) {
   const text = $("message").value.trim();
   if (!text) return;
   $("message").value = "";
+  drafts.delete(activeChat);
   try {
     await request("sendMessage", {
       chat_id: activeChat,
@@ -395,7 +399,11 @@ async function compose(event) {
         text: { "@type": "formattedText", text, entities: [] }
       }
     }, "sent");
-  } catch (error) { $("message").value = text; toast(error); }
+  } catch (error) {
+    $("message").value = text;
+    drafts.set(activeChat, text);
+    toast(error);
+  }
 }
 
 async function boot() {
@@ -404,6 +412,7 @@ async function boot() {
   $("compose").addEventListener("submit", compose);
   $("refresh").addEventListener("click", refresh);
   $("register").addEventListener("submit", register);
+  $("message").addEventListener("input", () => { if (activeChat !== null) drafts.set(activeChat, $("message").value); });
   $("older").addEventListener("click", () => loadHistory(activeChat, true));
   $("chat-search").addEventListener("input", () => {
     searchTerm = $("chat-search").value.toLocaleLowerCase("bg-BG").trim();
