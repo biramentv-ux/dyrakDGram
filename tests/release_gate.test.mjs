@@ -1,9 +1,10 @@
+import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {generateKeyPairSync, sign, createHash} from 'node:crypto';
 import {canonical} from '../scripts/plugin_security.mjs';
 import {verifyCiRuns,verifyDeviceReceipts,verifyFeatureCoverage,
-  DEVICE_TESTS} from '../scripts/release_gate.mjs';
+  DEVICE_TESTS,verifyScopedInventory} from '../scripts/release_gate.mjs';
 const sha='a'.repeat(40);
 function runs() {return {workflow_runs:[
   ...['Telegram Desktop checks','iOS and Android mobile source checks','CodeQL Advanced']
@@ -69,4 +70,14 @@ test('independent QA signature and immutable evidence hashes are mandatory',()=>
   receipts.attestations[0]=signReceipt('ios');
   trust.revoked_keys.push('reviewer-one');
   assert.throws(()=>verifyDeviceReceipts(receipts,trust,sha,{hashFile}),/revoked/);
+});
+
+test('105 labels must be accounted for without claiming 105 distinct units',()=>{
+  const catalog=JSON.parse(readFileSync(new URL('../shared/plugins/legacy_catalog.json',import.meta.url)));
+  const scope=JSON.parse(readFileSync(new URL('../shared/plugins/release_scope.json',import.meta.url)));
+  assert.deepEqual(verifyScopedInventory(scope,catalog),
+    {catalog_claims:105,unique_delivery_units:102});
+  assert.throws(()=>verifyScopedInventory(scope,catalog,{release:true}),/approval/);
+  scope.entries[71].canonical_delivery_id='legacy-999';
+  assert.throws(()=>verifyScopedInventory(scope,catalog),/Ambiguous/);
 });
