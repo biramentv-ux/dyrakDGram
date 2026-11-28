@@ -117,6 +117,11 @@ class _MobileHomeState extends State<MobileHome> {
               actions: [
                 if (state == 'authorizationStateReady')
                   IconButton(
+                    tooltip: 'Запазени съобщения',
+                    icon: const Icon(Icons.bookmark_outline),
+                    onPressed: widget.controller.openSavedMessages,
+                  ),
+                  IconButton(
                     tooltip: 'Изход от Telegram',
                     icon: const Icon(Icons.logout),
                     onPressed: widget.controller.logOut,
@@ -136,6 +141,9 @@ class _MobileHomeState extends State<MobileHome> {
                         )
                       ],
                     ),
+                  if (state == 'authorizationStateReady')
+                    Text(widget.controller.connectionState,
+                        style: const TextStyle(fontSize: 11)),
                   Expanded(child: _contentForState(state)),
                 ],
               ),
@@ -340,12 +348,98 @@ class _ChatScreenState extends State<ChatScreen> {
 
   void _send() {
     try {
-      widget.controller.sendText(_composer.text);
+      widget.controller.sendText(_composer.text,
+          replyToMessageId: widget.controller.pendingReplyMessageId);
+      widget.controller.clearReply();
       _composer.clear();
     } catch (err) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(err.toString())),
       );
+    }
+  }
+
+  Future<void> _messageActions(Map<String, dynamic> message) async {
+    final id = message['id']?.toString();
+    if (id == null) return;
+    final action = await showModalBottomSheet<String>(
+      context: context,
+      builder: (context) => SafeArea(
+        child: Wrap(children: [
+          ListTile(
+            title: const Text('Отговори'),
+            onTap: () => Navigator.pop(context, 'reply'),
+          ),
+          ListTile(
+            title: const Text('👍 Реакция'),
+            onTap: () => Navigator.pop(context, 'react'),
+          ),
+          ListTile(
+            title: const Text('Препрати'),
+            onTap: () => Navigator.pop(context, 'forward'),
+          ),
+          if (message['is_outgoing'] == true)
+            ListTile(
+              title: const Text('Редактирай'),
+              onTap: () => Navigator.pop(context, 'edit'),
+            ),
+          ListTile(
+            title: const Text('Изтрий'),
+            onTap: () => Navigator.pop(context, 'delete'),
+          ),
+        ]),
+      ),
+    );
+    if (!mounted) return;
+    try {
+      switch (action) {
+        case 'reply':
+          widget.controller.reply(id);
+        case 'react':
+          widget.controller.addReaction(id, '👍');
+        case 'delete':
+          widget.controller.deleteMessage(id);
+        case 'edit':
+          _composer.text = TelegramController.preview(message);
+          final edited = await showDialog<bool>(
+            context: context,
+            builder: (dialog) => AlertDialog(
+              title: const Text('Редакция'),
+              content: TextField(controller: _composer),
+              actions: [
+                TextButton(onPressed: () => Navigator.pop(dialog, false),
+                    child: const Text('Отказ')),
+                TextButton(onPressed: () => Navigator.pop(dialog, true),
+                    child: const Text('Запази')),
+              ],
+            ),
+          );
+          if (edited == true) {
+            widget.controller.editText(id, _composer.text);
+            _composer.clear();
+          }
+        case 'forward':
+          final target = await showDialog<String>(
+            context: context,
+            builder: (dialog) => SimpleDialog(
+              title: const Text('Препрати към'),
+              children: [
+                for (final chat in widget.controller.orderedChats)
+                  SimpleDialogOption(
+                    onPressed: () => Navigator.pop(dialog, chat['id'].toString()),
+                    child: Text(chat['title']?.toString() ?? 'Разговор'),
+                  ),
+              ],
+            ),
+          );
+          if (target != null) widget.controller.forwardMessage(id, target);
+      }
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(error.toString())),
+        );
+      }
     }
   }
 
@@ -360,6 +454,8 @@ class _ChatScreenState extends State<ChatScreen> {
             body: SafeArea(
               child: Column(
                 children: [
+                  if (widget.controller.typing[widget.chatId] == true)
+                    const Text('Пише…'),
                   TextButton(
                     onPressed: widget.controller.loadOlder,
                     child: const Text('Зареди по-стари съобщения'),
@@ -370,7 +466,9 @@ class _ChatScreenState extends State<ChatScreen> {
                       itemCount: items.length,
                       itemBuilder: (context, index) {
                         final message = items[items.length - index - 1];
-                        return Align(
+                        return GestureDetector(
+                          onLongPress: () => _messageActions(message),
+                          child: Align(
                           alignment: message['is_outgoing'] == true
                               ? Alignment.centerRight
                               : Alignment.centerLeft,
@@ -382,10 +480,19 @@ class _ChatScreenState extends State<ChatScreen> {
                               child: Text(TelegramController.preview(message)),
                             ),
                           ),
+                          ),
                         );
                       },
                     ),
                   ),
+                  if (widget.controller.pendingReplyMessageId != null)
+                    ListTile(
+                      title: const Text('Отговор на съобщение'),
+                      trailing: IconButton(
+                        icon: const Icon(Icons.close),
+                        onPressed: widget.controller.clearReply,
+                      ),
+                    ),
                   Padding(
                     padding: const EdgeInsets.all(12),
                     child: Row(

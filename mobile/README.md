@@ -8,7 +8,9 @@ This folder contains a shared Flutter client with the official TDLib JSON C API 
 
 - Telegram API ID/hash entry, separate production/test DC data directories and random per-environment database keys in iOS Keychain / Android encrypted storage.
 - Official TDLib phone, login code, 2FA password, email code and new-account flow.
-- Chat listing, local chat-title search, unread badge, history/older-page loading, live incoming text updates and outgoing text send.
+- Chat listing, local chat-title search, unread badge, history/older-page loading, connection status, live incoming text updates and outgoing text send.
+- Typed 64-bit numeric IDs and TDLib action requests for reply, edit, delete, forward to a loaded chat, reactions, typing, in-chat search, Saved Messages lookup and file download. These are code paths; Telegram-server behavior remains unverified.
+- iOS device-only Keychain accessibility, encrypted Android preferences and a strict native dependency provenance checker.
 - Isolation of TDLib blocking receive from the Flutter UI with a worker isolate.
 - Mocked unit tests for authorization, message handling, database key separation and error handling.
 
@@ -46,3 +48,5 @@ Then archive/sign with an Apple Developer identity and complete TestFlight/App S
 The app reads the Telegram API ID and hash from the user on each initialization and does not save them in app preferences. It generates a 32-byte local database key once per environment and stores it via `flutter_secure_storage`. Storage persistence must be tested on real iOS and Android hardware. Uninstall/Keychain restore behavior varies by platform. Never commit API credentials, database keys, session files or test phone codes.
 
 New mobile CI checks only compile/analyze/test source with mocked TDLib. A passing CI check proves neither the presence of official native TDLib libraries nor real message delivery. See `docs/MOBILE_RELEASE.md`.
+
+For exact pinned upstream commit, SHA-256 binary audit and provisional SBOM generation, see [Native provenance](../docs/MOBILE_NATIVE_PROVENANCE.md).
