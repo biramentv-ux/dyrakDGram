@@ -200,6 +200,10 @@ fn allowed_request(method: &str) -> bool {
             | "getChat"
             | "getChatHistory"
             | "sendMessage"
+            | "editMessageText"
+            | "deleteMessages"
+            | "searchChatMessages"
+            | "getMessageProperties"
             | "viewMessages"
             | "downloadFile"
             | "getMe"
@@ -245,6 +249,45 @@ pub fn telegram_send(state: State<'_, TelegramBridge>, request: Value) -> Result
             }
             if request.pointer("/input_message_content/@type").and_then(Value::as_str) != Some("inputMessageText") {
                 return Err("Only text messages are enabled in this release".into());
+            }
+        }
+        "editMessageText" => {
+            let text = request.pointer("/input_message_content/text/text")
+                .and_then(Value::as_str).unwrap_or("");
+            let type_name = request.pointer("/input_message_content/@type")
+                .and_then(Value::as_str).unwrap_or("");
+            if type_name != "inputMessageText" || text.trim().is_empty() || text.chars().count() > 4096 {
+                return Err("Message edits must contain 1 to 4096 text characters".into());
+            }
+            if request.get("chat_id").and_then(Value::as_i64).unwrap_or(0) == 0
+                || request.get("message_id").and_then(Value::as_i64).unwrap_or(0) == 0 {
+                return Err("Missing chat or message identifier".into());
+            }
+        }
+        "deleteMessages" => {
+            let ids = request.get("message_ids").and_then(Value::as_array)
+                .ok_or("Message identifiers are required")?;
+            if ids.is_empty() || ids.len() > 100 || ids.iter().any(|id| id.as_i64().unwrap_or(0) == 0) {
+                return Err("Delete request must have 1 to 100 message IDs".into());
+            }
+            if request.get("chat_id").and_then(Value::as_i64).unwrap_or(0) == 0
+                || request.get("revoke").and_then(Value::as_bool).is_none() {
+                return Err("Delete request requires chat ID and revoke flag".into());
+            }
+        }
+        "searchChatMessages" => {
+            let query = request.get("query").and_then(Value::as_str).unwrap_or("");
+            let limit = request.get("limit").and_then(Value::as_i64).unwrap_or(0);
+            if request.get("chat_id").and_then(Value::as_i64).unwrap_or(0) == 0
+                || query.trim().is_empty() || query.chars().count() > 200
+                || !(1..=100).contains(&limit) {
+                return Err("Search requires chat ID, 1-200 character query and limit 1-100".into());
+            }
+        }
+        "getMessageProperties" => {
+            if request.get("chat_id").and_then(Value::as_i64).unwrap_or(0) == 0
+                || request.get("message_id").and_then(Value::as_i64).unwrap_or(0) == 0 {
+                return Err("Missing chat or message identifier".into());
             }
         }
         "viewMessages" => {
@@ -382,6 +425,10 @@ mod tests {
         assert!(allowed_request("getChatHistory"));
         assert!(allowed_request("sendMessage"));
         assert!(allowed_request("viewMessages"));
+        assert!(allowed_request("editMessageText"));
+        assert!(allowed_request("deleteMessages"));
+        assert!(allowed_request("searchChatMessages"));
+        assert!(allowed_request("getMessageProperties"));
         assert!(allowed_request("downloadFile"));
         assert!(!allowed_request("setTdlibParameters"));
         assert!(!allowed_request("deleteAccount"));
