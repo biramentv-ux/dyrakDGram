@@ -32,3 +32,7 @@ Plugin package signature preflight lives at `scripts/plugin_security.mjs`. It ch
 ## Gating the same exact merge commit in CI
 
 The desktop and mobile workflows run on pushes to `main`. When both have completed, trigger **Actions → Release evidence gate → Run workflow** using `main`. The script resolves HEAD and requests GitHub Actions for that same full commit SHA. It rejects PR-only success, stale commits, missing CI workflows, cancelled runs and any non-green CodeQL run. The `release=false` input checks CI identity only, not physical proof. The `release=true` input is expected to reject this repository until device receipts, 105/105 acceptance and signed distributables are independently recorded. No build is automatically declared installable by this gate.
+
+## Mandatory source-level mobile policy check
+
+After generation, before compilation: `python3 scripts/mobile_platform_audit.py --platform android` or `--platform ios`. It validates Android backup/data-transfer exclusions, dangerous permission denylist, cleartext traffic controls, iOS ATS/file sharing, restrictive entitlements and the installed native backup-exclusion channel. Security audit notes and limitations are in [PLUGIN_PLATFORM_SECURITY_AUDIT.md](PLUGIN_PLATFORM_SECURITY_AUDIT.md). Only final merged manifests, signed artifacts and device behavior can validate the actual release.

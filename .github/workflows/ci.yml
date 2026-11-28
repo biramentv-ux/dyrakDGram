@@ -37,6 +37,8 @@ jobs:
         run: node --check web/app/app.js
       - name: Exercise authentication and messaging UI with mock TDLib events
         run: node --test web/app/app.test.mjs
+      - name: Test native entitlement and privacy manifest policy
+        run: python -m unittest discover -s tests -p "test_mobile_platform_audit.py"
       - name: Validate truthful 105-plugin inventory
         run: python -m unittest discover -s tests -p "test_plugin_catalog.py"
       - name: Validate native TDLib smoke-test parser (no Telegram account)
