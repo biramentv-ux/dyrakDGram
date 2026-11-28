@@ -27,6 +27,8 @@ jobs:
           sudo apt-get install -y libwebkit2gtk-4.0-dev libayatana-appindicator3-dev librsvg2-dev patchelf
       - name: Check frontend syntax
         run: node --check web/app/app.js
+      - name: Exercise authentication and messaging UI with mock TDLib events
+        run: node --test web/app/app.test.mjs
       - name: Check Rust code
         run: cargo check --workspace
       - name: Run Rust tests
