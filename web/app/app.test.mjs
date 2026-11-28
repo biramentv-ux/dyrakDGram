@@ -415,3 +415,22 @@ test("logout clears forwarding selection and does not retain old account message
   assert.equal(app.get("messages").children.length,0);
   assert.equal(app.get("chats").children.length,0);
 });
+
+test("forwardMessages response does not corrupt active history pagination", async () => {
+  const app = client();
+  await new Promise((resolve) => setImmediate(resolve));
+  app.emit({"@type":"chat",id:51,title:"Основен",positions:[{order:2,list:{"@type":"chatListMain"}}]});
+  app.emit({"@type":"chat",id:52,title:"Цел",positions:[{order:1,list:{"@type":"chatListMain"}}]});
+  app.get("chats").children[0].click();
+  app.emit({"@type":"messages","@extra":"history:51:0",messages:[{
+    id:20,chat_id:51,date:100,content:{"@type":"messageText",text:{text:"История"}}
+  }]});
+  app.emit({"@type":"messages","@extra":"forward:51:20",messages:[{
+    id:500,chat_id:52,date:100,content:{"@type":"messageText",text:{text:"Препратено"}}
+  }]});
+  app.get("older").click();
+  const page = app.sends("getChatHistory").at(-1);
+  assert.equal(page.chat_id,51);
+  assert.equal(page.from_message_id,20);
+  assert.equal(app.get("messages").children[0].children[0].textContent,"История");
+});
