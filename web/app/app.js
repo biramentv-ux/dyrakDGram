@@ -92,7 +92,8 @@ async function configure(event) {
     await invoke("telegram_configure", {
       apiId: Number($("api-id").value),
       apiHash: $("api-hash").value.trim(),
-      databasePassphrase: $("database-passphrase").value
+      databasePassphrase: $("database-passphrase").value,
+      useTestDc: $("test-dc").checked === true
     });
     $("api-hash").value = "";
     $("database-passphrase").value = "";

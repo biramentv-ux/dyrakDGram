@@ -23,3 +23,14 @@ Before trying login, run python scripts/tdlib_native_smoke.py --library ABSOLUTE
 - A real native TDLib smoke test, documented by date and environment.
 - Platform-specific signed builds, known-source libraries, license compliance and security review.
 - No claimed 105 plugins, premium unlock, downloader or encryption feature without implementation-specific evidence.
+
+
+## Telegram test data centers (development only)
+
+For integration testing, select the **Telegram test network** in the API configuration form. It maps directly to TDLib's official use_test_dc=true option, which uses Telegram's separated test environment. Production login remains the default option.
+
+- Test data is stored separately under app data/telegram-test-dc/, including its own database encryption salt, TDLib SQLite files and downloads. Existing production app-data/tdlib and app-data/database.salt are not moved or reused.
+- Use your own Telegram api_id/api_hash and follow Telegram's official test-account instructions: https://core.telegram.org/api/auth#test-accounts .
+- Never send sensitive personal information to test accounts. Telegram warns that test-server content can be periodically wiped and test phone codes are intentionally predictable.
+- First run scripts/tdlib_native_smoke.py with an independently trusted official TDLib binary. Then perform a controlled test-server login and send messages only between test accounts.
+- Finally, validate separately against production Telegram servers after the test DC suite passes. Neither native-smoke nor mocked UI tests establish E2E correctness.

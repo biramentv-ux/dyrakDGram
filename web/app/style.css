@@ -13,3 +13,6 @@
 .bubble .actions button{font-size:11px;padding:5px 9px;margin:0;background:#294963}
 .reply-preview{padding:8px 16px;background:#214460;border-left:4px solid #289ce9;display:flex;justify-content:space-between;align-items:center;font-size:13px}
 .reply-preview button{margin:0;padding:6px 10px;background:#375a76}
+
+.test-dc-choice{display:flex;align-items:center;gap:9px;padding:8px 0;font-size:13px;color:#c7dbeb}
+.test-dc-choice input{width:auto;margin:0}
