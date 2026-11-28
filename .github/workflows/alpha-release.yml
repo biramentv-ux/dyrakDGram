@@ -22,7 +22,11 @@ jobs:
     outputs:
       publish: ${{ steps.gate.outputs.publish }}
     steps:
-      - name: Verify validated SHA equals latest main and release is new
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
+      - name: Verify validated release version and main ancestry
         id: gate
         shell: bash
         env:
@@ -30,9 +34,16 @@ jobs:
           VALIDATED_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
           set -euo pipefail
-          current=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')
-          if [ "$current" != "$VALIDATED_SHA" ]; then
-            echo "Stale main commit: skipping"
+          expected_version="${RELEASE_TAG#v}"
+          actual_version=$(sed -n 's/^version = "\\(.*\\)"/\\1/p' src-tauri/Cargo.toml | head -1)
+          if [ "$actual_version" != "$expected_version" ]; then
+            echo "Validated commit is version $actual_version, not $expected_version; skip"
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          ancestry=$(gh api "repos/$GITHUB_REPOSITORY/compare/$VALIDATED_SHA...main" --jq '.status')
+          if [ "$ancestry" != "ahead" ] && [ "$ancestry" != "identical" ]; then
+            echo "::warning::Validated SHA is no longer in main history; skip"
             echo "publish=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
@@ -138,9 +149,18 @@ jobs:
           VALIDATED_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
           set -euo pipefail
-          current=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')
-          if [ "$current" != "$VALIDATED_SHA" ]; then
-            echo "::error::Main moved during preview compilation. Refusing to publish stale binaries."
+          actual_version=$(sed -n 's/^version = "\\(.*\\)"/\\1/p' src-tauri/Cargo.toml | head -1)
+          if [ "$actual_version" != "${RELEASE_TAG#v}" ]; then
+            echo "::error::Release source version does not match tag."
+            exit 1
+          fi
+          ancestry=$(gh api "repos/$GITHUB_REPOSITORY/compare/$VALIDATED_SHA...main" --jq '.status')
+          if [ "$ancestry" != "ahead" ] && [ "$ancestry" != "identical" ]; then
+            echo "::error::Validated release commit is no longer an ancestor of main."
+            exit 1
+          fi
+          if gh release view "$RELEASE_TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "::error::This release tag is already published. Refusing to overwrite it."
             exit 1
           fi
           gh release create "$RELEASE_TAG" release-files/* \
