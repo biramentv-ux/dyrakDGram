@@ -90,11 +90,11 @@ void main() {
 
   test('does not load symlinked plugin manifests', () async {
     await extensions.importBytes(payload('first-plugin'));
-    final dir = Directory(root.path + Platform.pathSeparator +
-        'extensions' + Platform.pathSeparator + 'templates' +
-        Platform.pathSeparator + 'production');
-    final target = File(dir.path + Platform.pathSeparator + 'first-plugin.json');
-    final link = Link(dir.path + Platform.pathSeparator + 'another-plugin.json');
+    final dir = Directory(
+        '${root.path}${Platform.pathSeparator}extensions'
+        '${Platform.pathSeparator}templates${Platform.pathSeparator}production');
+    final target = File('${dir.path}${Platform.pathSeparator}first-plugin.json');
+    final link = Link('${dir.path}${Platform.pathSeparator}another-plugin.json');
     await link.create(target.path);
     await expectLater(extensions.load(root.path, 'production'),
         throwsA(isA<FileSystemException>()));
