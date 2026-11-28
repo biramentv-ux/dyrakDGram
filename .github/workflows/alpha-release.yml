@@ -35,7 +35,7 @@ jobs:
         run: |
           set -euo pipefail
           expected_version="${RELEASE_TAG#v}"
-          actual_version=$(sed -n 's/^version = "\\(.*\\)"/\\1/p' src-tauri/Cargo.toml | head -1)
+          actual_version=$(awk -F '"' '/^version = "/ { print $2; exit }' src-tauri/Cargo.toml)
           if [ "$actual_version" != "$expected_version" ]; then
             echo "Validated commit is version $actual_version, not $expected_version; skip"
             echo "publish=false" >> "$GITHUB_OUTPUT"
@@ -149,7 +149,7 @@ jobs:
           VALIDATED_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
           set -euo pipefail
-          actual_version=$(sed -n 's/^version = "\\(.*\\)"/\\1/p' src-tauri/Cargo.toml | head -1)
+          actual_version=$(awk -F '"' '/^version = "/ { print $2; exit }' src-tauri/Cargo.toml)
           if [ "$actual_version" != "${RELEASE_TAG#v}" ]; then
             echo "::error::Release source version does not match tag."
             exit 1
