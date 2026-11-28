@@ -42,3 +42,12 @@ For integration testing, select the **Telegram test network** in the API configu
 - Document/photo/video/audio/GIF uploads are prepared from an **OS-owned native picker** rather than an untrusted JS-supplied file path. File-type extensions are screened by kind; TDLib still validates actual media content.
 - React/forward/file actions can fail at the Telegram server when permissions, file formats or chat settings disallow them. UI surfaces TDLib errors; automated mocked tests cannot prove real delivery.
 - For real E2E, test forwarding between separate accounts, restrictions on forwarding from protected chats, allowed/unavailable emojis, downloads after restart, oversized images, unread counters and media send results.
+
+## Known-chat search server integration
+
+- The user explicitly presses a button before a query is sent to Telegram; ordinary typing remains a local filter.
+- The official TDLib searchChatsOnServer method searches chat titles/usernames of already known chats. It is **not** public global directory search.
+- Results are correlated to the active search sequence using TDLib @extra; stale responses are ignored on every subsequent keystroke.
+- Chats returned without a main-list position can be displayed and opened in the same messaging UI.
+- Rust accepts only a 2-200 character query and 1-100 result limit. The UI requests 50.
+- JS tests cover a server-only result and stale-response isolation; no live Telegram account test is claimed.
