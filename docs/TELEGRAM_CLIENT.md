@@ -1,8 +1,8 @@
-# dyrakDGram: Telegram integration status (v0.3.0-alpha.1)
+# dyrakDGram: Telegram integration status (v0.3.0-alpha.2)
 
 ## Implemented in code
 - Rust/Tauri 1 desktop application and dynamically loaded native TDLib JSON C API with a dedicated worker thread.
-- Bulgarian UI for configuring Telegram API credentials and local Argon2-derived database key, phone/code/2FA/email authentication and registration.
+- Bulgarian UI for configuring Telegram API credentials and local Argon2-derived database key, phone/code/2FA/email authentication and registration. Separate Test DC profile with independently isolated local SQLite data and salt.
 - Chat list, messages, history paging, local chat-title filter, per-chat Telegram search, replies, edit and delete.
 - Message send success/failure updates, draft state, read acknowledgements and controls, file download and native document picker.
 - Windows, macOS and Linux mocked UI + Rust automated CI tests.
