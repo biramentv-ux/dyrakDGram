@@ -260,6 +260,49 @@ pub fn telegram_send(state: State<'_, TelegramBridge>, request: Value) -> Result
     state.send(request)
 }
 
+
+/// Files can be sent only after selection in an OS-owned file dialog. The
+/// renderer never supplies an arbitrary local path to Telegram.
+#[tauri::command]
+pub fn telegram_pick_document(app: AppHandle, chat_id: i64) -> Result<(), String> {
+    if chat_id == 0 {
+        return Err("Select a Telegram conversation first".into());
+    }
+    let handle = app.clone();
+    tauri::api::dialog::FileDialogBuilder::new()
+        .set_title("Избери файл за изпращане в Telegram")
+        .pick_file(move |selected_path| {
+            if let Some(path) = selected_path {
+                if !path.is_file() {
+                    let _ = handle.emit_all("telegram:file-error", "Selected file is unavailable");
+                    return;
+                }
+                let request = json!({
+                    "@type": "sendMessage",
+                    "@extra": "send-document",
+                    "chat_id": chat_id,
+                    "input_message_content": {
+                        "@type": "inputMessageDocument",
+                        "document": {
+                            "@type": "inputFileLocal",
+                            "path": path.to_string_lossy()
+                        },
+                        "disable_content_type_detection": true,
+                        "caption": {
+                            "@type": "formattedText",
+                            "text": "",
+                            "entities": []
+                        }
+                    }
+                });
+                if let Err(error) = handle.state::<TelegramBridge>().send(request) {
+                    let _ = handle.emit_all("telegram:file-error", error);
+                }
+            }
+        });
+    Ok(())
+}
+
 /// Create a per-installation random salt and derive a 256-bit database key.
 /// The password itself and derived key are never written to disk by this app.
 /// Without the original password the TDLib database cannot be recovered.
