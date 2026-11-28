@@ -35,7 +35,7 @@
 - [ ] Privacy audit, crash reports with privacy controls, automated E2E and soak tests.
 
 ## Gate 4: Verified extension platform
-- [ ] Signed and sandboxed plugin API, permission prompts, plugin lifecycle, compatibility checks and developer documentation.
+- [ ] Signed and sandboxed plugin API, permission prompts, plugin lifecycle, compatibility checks and developer documentation. **Partly built:** strict data-only local message-template JSON importer with no third-party code execution and manual-only message send; not equivalent to a general extension SDK.
 - [ ] Working utility, automation, media and integration plugins implemented and tested one by one.
 - [ ] Spotify access only via permitted official interfaces and legal media downloads. Do not claim direct MP3 server downloads where not supported.
 - [ ] Any Premium / Stars feature reflects the actual Telegram account and official entitlement checks; never fake purchase success.
