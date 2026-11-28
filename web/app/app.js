@@ -9,6 +9,8 @@ const drafts = new Map();
 const files = new Map();
 let activeChat = null;
 let searchTerm = "";
+const serverChatIds = new Set();
+let serverChatSequence = 0;
 let replyTo = null;
 let forwardSelection = null;
 let searchSequence = 0;
@@ -52,6 +54,9 @@ function authorization(state) {
   if (currentState === "authorizationStateReady" && state !== "authorizationStateReady") {
     // Never display conversations from a previous logged-out account.
     chats.clear(); messages.clear(); history.clear(); files.clear(); drafts.clear();
+    serverChatIds.clear();
+    serverChatSequence += 1;
+    $("known-chat-hint").textContent = "";
     activeChat = null;
     replyTo = null;
     closeForward();
@@ -137,6 +142,25 @@ function refresh() {
     .catch(toast);
 }
 
+async function searchKnownChatsOnServer() {
+  const query = $("chat-search").value.trim();
+  if (query.length < 2 || [...query].length > 200) {
+    toast("Въведи поне 2 и най-много 200 символа за търсене в Telegram.");
+    return;
+  }
+  searchTerm = query.toLocaleLowerCase("bg-BG");
+  const seq = ++serverChatSequence;
+  serverChatIds.clear();
+  renderChats();
+  $("known-chat-hint").textContent = "Търсене в известните на Telegram разговори…";
+  try {
+    await request("searchChatsOnServer", { query, limit: 50 }, "known-chat-search:" + seq);
+  } catch (error) {
+    if (seq === serverChatSequence) $("known-chat-hint").textContent = "Търсенето не успя.";
+    toast(error);
+  }
+}
+
 function showOlder() {
   const state = history.get(activeChat);
   const button = $("older");
@@ -192,7 +216,7 @@ function renderChats() {
     const value = (chat.positions || []).find((p) => p.list?.["@type"] === "chatListMain")?.order || 0;
     try { return BigInt(value); } catch { return 0n; }
   };
-  const ordered = [...chats.values()].filter((chat) => order(chat) > 0n)
+  const ordered = [...chats.values()].filter((chat) => order(chat) > 0n || serverChatIds.has(chat.id))
     .sort((a, b) => order(a) === order(b) ? a.id - b.id : order(a) > order(b) ? -1 : 1);
   for (const chat of ordered) {
     if (!String(chat.title || "").toLocaleLowerCase("bg-BG").includes(searchTerm)) continue;
@@ -507,7 +531,22 @@ function eventReceived(event) {
     };
     $("connection").textContent = statuses[event.state?.["@type"]] || "";
   } else if (type === "chats") {
-    for (const id of event.chat_ids || []) request("getChat", { chat_id: id }, "chat:" + id).catch(toast);
+    if (extra.startsWith("known-chat-search:")) {
+      const seq = Number(extra.slice("known-chat-search:".length));
+      if (seq !== serverChatSequence) return;
+      serverChatIds.clear();
+      for (const id of event.chat_ids || []) {
+        if (!Number.isSafeInteger(id)) continue;
+        serverChatIds.add(id);
+        request("getChat", { chat_id: id }, "known-chat:" + seq + ":" + id).catch(toast);
+      }
+      $("known-chat-hint").textContent = serverChatIds.size
+        ? "Намерени разговори: " + serverChatIds.size
+        : "Няма намерени разговори.";
+      renderChats();
+    } else {
+      for (const id of event.chat_ids || []) request("getChat", { chat_id: id }, "chat:" + id).catch(toast);
+    }
   } else if (type === "chat" || type === "updateNewChat") {
     const chat = type === "chat" ? event : event.chat;
     if (chat) { chats.set(chat.id, chat); renderChats(); }
@@ -666,8 +705,12 @@ async function boot() {
     }
     catch (error) { toast("Файл: " + error); }
   });
+  $("chat-search-server").addEventListener("click", searchKnownChatsOnServer);
   $("chat-search").addEventListener("input", () => {
     searchTerm = $("chat-search").value.toLocaleLowerCase("bg-BG").trim();
+    serverChatSequence += 1;
+    serverChatIds.clear();
+    $("known-chat-hint").textContent = "";
     renderChats();
   });
   $("logout").addEventListener("click", () => {
