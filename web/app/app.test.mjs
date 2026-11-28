@@ -207,3 +207,29 @@ test("downloads a real TDLib file and displays its local location", async () => 
   app.emit({ "@type": "updateFile", file: { id: 733, local: { is_downloading_completed: true, path: "/safe/test/document.pdf" } } });
   assert.match(app.get("messages").children[0].children[2].textContent, /document.pdf/);
 });
+
+
+test("read acknowledgement opt-out and isolated in-memory drafts", async () => {
+  const app = client();
+  await new Promise((resolve) => setImmediate(resolve));
+  app.get("disable-read-receipts").checked = true;
+  app.emit({ "@type": "chat", id: 10, title: "Алфа", positions: [{order: 10,list:{"@type":"chatListMain"}}] });
+  app.emit({ "@type": "chat", id: 20, title: "Бета", positions: [{order: 9,list:{"@type":"chatListMain"}}] });
+  app.get("chats").children[0].click();
+  app.emit({ "@type": "messages", "@extra": "history:10:0",
+    messages: [{ id: 100, chat_id: 10, date: 100, is_outgoing: false,
+      content: {"@type":"messageText",text:{text:"непрочетено"}} }] });
+  assert.equal(app.sends("viewMessages").length, 0);
+  app.get("message").value = "чернова в алфа";
+  app.get("message").listeners.get("input")();
+  app.get("chats").children[1].click();
+  assert.equal(app.get("message").value, "");
+  app.get("message").value = "чернова в бета";
+  app.get("message").listeners.get("input")();
+  app.get("chats").children[0].click();
+  assert.equal(app.get("message").value, "чернова в алфа");
+  app.get("disable-read-receipts").checked = false;
+  app.emit({ "@type": "updateNewMessage", message: { id: 101, chat_id: 10, date: 101,
+    is_outgoing: false, content: {"@type":"messageText",text:{text:"ново"}} } });
+  assert.equal(app.sends("viewMessages").length > 0, true);
+});
