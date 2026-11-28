@@ -33,6 +33,9 @@ if ($SigningCertificateThumbprint -and $SigningCertificateThumbprint -notmatch '
 if ($RequireSigned -and -not $SigningCertificateThumbprint) {
     throw "A signed installer was required, but no signing certificate thumbprint was provided."
 }
+if ($RequireSigned -and -not $ExpectedTdjsonSha256) {
+    throw "A signed installer requires a pinned, independently verified TDLib SHA256 digest."
+}
 
 $dlls = @(Get-ChildItem -LiteralPath $source -Filter "*.dll" -File)
 if ($dlls.Count -eq 0) { throw "No native TDLib libraries found." }
