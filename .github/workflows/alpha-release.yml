@@ -1,7 +1,7 @@
 name: Alpha Developer Preview
 on:
   workflow_run:
-    workflows: ["Telegram Desktop checks"]
+    workflows: ["Telegram Desktop checks", "iOS and Android mobile source checks", "CodeQL Advanced"]
     types: [completed]
 
 permissions:
@@ -26,6 +26,9 @@ jobs:
         with:
           ref: ${{ github.event.workflow_run.head_sha }}
           persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
       - name: Verify validated release version and main ancestry
         id: gate
         shell: bash
@@ -44,6 +47,14 @@ jobs:
           ancestry=$(gh api "repos/$GITHUB_REPOSITORY/compare/$VALIDATED_SHA...main" --jq '.status')
           if [ "$ancestry" != "ahead" ] && [ "$ancestry" != "identical" ]; then
             echo "::warning::Validated SHA is no longer in main history; skip"
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # Never publish even a developer preview based only on desktop green.
+          # Exact-SHA checks are required for desktop, mobile and CodeQL.
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$VALIDATED_SHA&per_page=100" > "$RUNNER_TEMP/ci-runs.json"
+          if ! node scripts/release_gate.mjs --ci-snapshot "$RUNNER_TEMP/ci-runs.json" --commit "$VALIDATED_SHA"; then
+            echo "Other workflow checks for this exact SHA are incomplete; skip preview."
             echo "publish=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
@@ -142,6 +153,18 @@ jobs:
           test "$(find release-files -maxdepth 1 -name '*.tar.gz' | wc -l)" -eq 2
           (cd release-files && sha256sum *.zip *.tar.gz > SHA256SUMS)
           cat release-files/SHA256SUMS
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Re-verify exact-merge desktop/mobile/CodeQL state before publishing
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VALIDATED_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$VALIDATED_SHA&per_page=100" > "$RUNNER_TEMP/ci-runs.json"
+          node scripts/release_gate.mjs --ci-snapshot "$RUNNER_TEMP/ci-runs.json" --commit "$VALIDATED_SHA"
       - name: Create GitHub prerelease only after success
         shell: bash
         env:
