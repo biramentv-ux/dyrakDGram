@@ -21,7 +21,7 @@
       "x86_64"
     ],
     "soname": "libtdjson.so",
-    "min_api": 23
+    "min_api": 24
   },
   "ios": {
     "required_target": "arm64",

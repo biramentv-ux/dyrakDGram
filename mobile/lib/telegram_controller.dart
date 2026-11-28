@@ -23,7 +23,7 @@ class DeviceKeyStore implements DatabaseKeyStore {
       accessibility: KeychainAccessibility.first_unlock_this_device,
       synchronizable: false,
     ),
-    aOptions: AndroidOptions(encryptedSharedPreferences: true),
+    aOptions: AndroidOptions(),
   );
 
   @override
