@@ -2,14 +2,14 @@
 
 **Telegram Desktop client built with Rust, Tauri v1 and the official TDLib API.**
 
-> **Development / Alpha 0.3.0-alpha.1.** This branch is not a completed Telegram Desktop replacement. It builds in CI but has not yet passed a native TDLib end-to-end login test or a security review. Please use a dedicated test account until the production release gates are met.
+> **Development / Alpha 0.3.0-alpha.2.** This branch is not a completed Telegram Desktop replacement. It builds in CI but has not yet passed a native TDLib end-to-end login test or a security review. Please use a dedicated test account until the production release gates are met.
 
 [Alpha releases](https://github.com/biramentv-ux/dyrakDGram/releases) · [Release instructions](docs/RELEASE_ALPHA.md) · [Technical guide](docs/TELEGRAM_CLIENT.md) · [Native TDLib installation](docs/NATIVE_TDLIB.md) · [Delivery roadmap](docs/ROADMAP.md) · [Test plan](docs/TEST_PLAN.md)
 
 ## Implemented
 
 - Real desktop app entry point with Tauri window, Rust service and TDLib C-JSON bridge.
-- Bulgarian-language sign-in workflow for API credentials, phone, confirmation code, two-factor password, email verification and new user registration.
+- Bulgarian-language sign-in workflow for API credentials, phone, confirmation code, two-factor password, email verification and new user registration. Official Telegram test DC selection uses isolated native database and encryption salt.
 - Chat list, local title filtering, unread counters and TDLib updates.
 - Text chat history with earlier-page loading, chat search, replies, editing and deletion, TDLib message send and delivery/failure updates (not yet native E2E validated).
 - File download requests for documents, photos, video and audio; completed download paths are displayed. Document sending uses an OS-owned file picker but is not native TDLib E2E validated; media playback is not implemented.
@@ -53,4 +53,4 @@ MIT for the repository's own code. Redistributed native libraries retain their o
 
 ## Developer preview release
 
-GitHub Actions publishes v0.3.0-alpha.1 only after green CI for the current main SHA and successful preview compiles and tests on Windows, Linux and macOS. These downloadable executables **require a trusted native TDLib library supplied by the tester** and are not signed installers. Read [the exact limitations and installation instructions](docs/RELEASE_ALPHA.md). Do not advertise as production-ready.
+GitHub Actions publishes v0.3.0-alpha.2 only after green CI for the current main SHA and successful preview compiles and tests on Windows, Linux and macOS. These downloadable executables **require a trusted native TDLib library supplied by the tester** and are not signed installers. Read [the exact limitations and installation instructions](docs/RELEASE_ALPHA.md). Do not advertise as production-ready.

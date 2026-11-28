@@ -9,11 +9,11 @@ permissions:
   actions: read
 
 concurrency:
-  group: dyrakdgram-v0.3.0-alpha.1-publish
+  group: dyrakdgram-v0.3.0-alpha.2-publish
   cancel-in-progress: false
 
 env:
-  RELEASE_TAG: v0.3.0-alpha.1
+  RELEASE_TAG: v0.3.0-alpha.2
 
 jobs:
   verify:
@@ -91,7 +91,7 @@ jobs:
           New-Item -ItemType Directory -Force -Path preview | Out-Null
           Copy-Item target/release/dyrak-dgram.exe preview/dyrak-dgram.exe
           Copy-Item docs/RELEASE_ALPHA.md preview/README.md
-          Compress-Archive -Path preview/* -DestinationPath "dyrakDGram-v0.3.0-alpha.1-windows-${{ runner.arch }}-requires-TDLib.zip" -Force
+          Compress-Archive -Path preview/* -DestinationPath "dyrakDGram-v0.3.0-alpha.2-windows-${{ runner.arch }}-requires-TDLib.zip" -Force
       - name: Archive macOS or Linux preview (not a DMG or DEB)
         if: runner.os != 'Windows'
         shell: bash
@@ -101,11 +101,11 @@ jobs:
           cp target/release/dyrak-dgram preview/
           cp docs/RELEASE_ALPHA.md preview/README.md
           chmod +x preview/dyrak-dgram
-          tar -czf "dyrakDGram-v0.3.0-alpha.1-${{ matrix.platform }}-${{ runner.arch }}-requires-TDLib.tar.gz" -C preview .
+          tar -czf "dyrakDGram-v0.3.0-alpha.2-${{ matrix.platform }}-${{ runner.arch }}-requires-TDLib.tar.gz" -C preview .
       - uses: actions/upload-artifact@v4
         with:
           name: preview-${{ matrix.platform }}-${{ runner.arch }}
-          path: dyrakDGram-v0.3.0-alpha.1-*
+          path: dyrakDGram-v0.3.0-alpha.2-*
           if-no-files-found: error
           retention-days: 30
 
@@ -138,10 +138,15 @@ jobs:
           VALIDATED_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
           set -euo pipefail
+          current=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')
+          if [ "$current" != "$VALIDATED_SHA" ]; then
+            echo "::error::Main moved during preview compilation. Refusing to publish stale binaries."
+            exit 1
+          fi
           gh release create "$RELEASE_TAG" release-files/* \
             --repo "$GITHUB_REPOSITORY" \
             --target "$VALIDATED_SHA" \
-            --title "dyrakDGram v0.3.0 Alpha 1 - TDLib developer preview" \
+            --title "dyrakDGram v0.3.0 Alpha 2 - TDLib developer preview" \
             --notes-file docs/RELEASE_ALPHA.md \
             --prerelease
           gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json url --jq '.url'
