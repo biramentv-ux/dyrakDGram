@@ -8,12 +8,14 @@ import sys
 def line_coverage(path: pathlib.Path) -> tuple[int, int]:
     total = 0
     hit = 0
-    in_source = False
+    in_source = False\n    seen_sources: set[str] = set()
     for line in path.read_text(encoding="utf-8").splitlines():
         if line.startswith("SF:"):
             # Count production code only, never generated or test files.
             filename = line[3:].replace("\\", "/")
             in_source = "/lib/" in filename or filename.startswith("lib/")
+            if in_source:
+                seen_sources.add(filename.split("lib/")[-1])
         elif line.startswith("DA:") and in_source:
             try:
                 _, count, *rest = line[3:].split(",")
@@ -22,6 +24,11 @@ def line_coverage(path: pathlib.Path) -> tuple[int, int]:
                 hit += int(count) > 0
             except (ValueError, IndexError) as exc:
                 raise ValueError(f"Invalid LCOV line: {line}") from exc
+    expected = {p.name for p in pathlib.Path("mobile/lib").glob("*.dart")}
+    missing = expected - seen_sources
+    if missing:
+        raise ValueError("LCOV does not include all mobile production files: " +
+                         ", ".join(sorted(missing)))
     return hit, total
 
 

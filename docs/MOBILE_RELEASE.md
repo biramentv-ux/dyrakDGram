@@ -49,3 +49,5 @@ The final command intentionally fails if measured production line coverage is le
 ## Platform integration documentation
 
 See [mobile/README.md](../mobile/README.md), [official TDLib](https://github.com/tdlib/td), and [Flutter native interoperability](https://docs.flutter.dev/interop/bind-native-code). Neither API keys nor app signing certificates should be checked into GitHub.
+
+Coverage integrity: the LCOV reporter checks that all `mobile/lib/*.dart` files are included. A report which omits an untested production file is rejected rather than reporting an artificially inflated percentage.

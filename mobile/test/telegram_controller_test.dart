@@ -1,8 +1,10 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:dyrakdgram_mobile/main.dart';
 import 'package:dyrakdgram_mobile/td_transport.dart';
 import 'package:dyrakdgram_mobile/telegram_controller.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class FakeTdTransport implements TdTransport {
@@ -139,6 +141,23 @@ void main() {
     expect(app.chats, isEmpty);
     expect(app.messages, isEmpty);
     expect(app.activeChatId, isNull);
+  });
+
+  testWidgets('mobile UI shows real chat and opens message screen',
+      (tester) async {
+    fake.emit({'@type': 'updateAuthorizationState',
+      'authorization_state': {'@type': 'authorizationStateReady'}});
+    fake.emit({'@type': 'updateNewChat', 'chat': chat('22')});
+    await tester.pumpWidget(MaterialApp(home: MobileHome(controller: app)));
+    await tester.pump();
+    expect(find.text('Тестов разговор'), findsOneWidget);
+    await tester.tap(find.text('Тестов разговор'));
+    await tester.pumpAndSettle();
+    expect(find.text('Зареди по-стари съобщения'), findsOneWidget);
+    fake.emit({'@type': 'updateNewMessage',
+      'message': message('23', '22', 'Получено съобщение')});
+    await tester.pump();
+    expect(find.text('Получено съобщение'), findsOneWidget);
   });
 
   test('TDLib errors and updates do not fabricate success', () {
