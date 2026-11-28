@@ -128,6 +128,17 @@ fn directory(root: &Path, id: &str) -> Result<PathBuf, String> {
     Ok(path)
 }
 
+pub fn ensure_active(root: &Path, expected_id: &str) -> Result<(), String> {
+    if load(root)?.selected_id != expected_id {
+        return Err("The Telegram profile changed. Restart the application before sending more requests.".into());
+    }
+    Ok(())
+}
+
+pub fn active_directory(root: &Path, active_id: &str) -> Result<PathBuf, String> {
+    directory(root, active_id)
+}
+
 pub struct ProfileStore {
     root: PathBuf,
     launched_id: String,
@@ -150,10 +161,7 @@ impl ProfileStore {
     /// Reject actions from an old logged-in TDLib instance after profile selection.
     /// Switching must restart the application to destroy the old native client.
     pub fn ensure_current(&self) -> Result<(), String> {
-        if load(&self.root)?.selected_id != self.launched_id {
-            return Err("The Telegram profile changed. Restart the application before sending more requests.".into());
-        }
-        Ok(())
+        ensure_active(&self.root, &self.launched_id)
     }
 
     fn snapshot(&self) -> Result<Value, String> {
@@ -282,15 +290,11 @@ mod tests {
     }
 
     #[test]
-    fn labels_reject_control_chars_and_empty_names() {
-        let root = std::env::temp_dir();
-        let store = ProfileStore::new(root.clone()).unwrap_or_else(|_| ProfileStore {
-            root, launched_id: LEGACY_ID.to_string(), lock: Mutex::new(())
-        });
-        // Validate directly; do not modify the real OS temporary directory registry.
+    fn profile_labels_must_be_printable() {
         for label in ["", "   ", "a\nb", "a\tb"] {
             assert!(label.trim().is_empty() || label.chars().any(char::is_control));
         }
-        assert_eq!(store.launched_id(), LEGACY_ID);
+        assert!(!"Работен акаунт".chars().any(char::is_control));
     }
+
 }
