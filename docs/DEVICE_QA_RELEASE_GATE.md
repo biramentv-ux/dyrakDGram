@@ -1,0 +1,30 @@
+# Physical device QA receipts and exact-commit release gate
+
+**Status: NO PHYSICAL DEVICE RECEIPTS PRESENT. RELEASE BLOCKED.** Mock TDLib tests are not physical QA.
+
+The verifier `scripts/release_gate.mjs` supports two different gates:
+1. `--ci-snapshot /path/to/github-workflow-runs.json --commit 40hex` checks **desktop + Android/iOS mobile + CodeQL** runs that have `event=push`, `head_branch=main`, and **exactly the same merge SHA** with `completed/success`. A green earlier PR SHA does not satisfy this.
+2. Add `--release` to require **105/105 verified legacy plugins** on desktop, Android and iOS, complete mobile parity, cryptographically signed independent Android+iPhone QA reports and five signed installable platform artifacts with hashes. This intentionally fails for now.
+
+Use GitHub Actions `Release evidence gate` workflow_dispatch on `main` to run against the current head SHA; use the `release` input for full criteria. No release tag is emitted by this verification workflow.
+
+## Real-device test IDs (each required on Android + iPhone)
+
+| Test ID | Expected independent proof |
+|---|---|
+| `import` | OS file picker, valid JSON schema import, UI visibility, correct per-account directory |
+| `persistence` | Restart app and confirm active/disabled plugin state survives only in the same account |
+| `wrong_schema` | Unknown executable fields, wrong manifest schema, oversize and path traversal are refused |
+| `symlink_storage` | Symlink/non-regular storage and backup/restore mutation cannot access private data |
+| `profile_switch` | Different Telegram accounts must not see each other's installed templates |
+| `no_auto_send` | After choosing a template, verify **no TDLib sendMessage** until user presses Send |
+| `telegram_login` | Real native TDLib starts, authenticates with a dedicated Telegram test DC account |
+| `two_account_e2e` | Sender send succeeded AND independent recipient update on a second controlled account |
+
+The repository's `qa/evidence/device_receipts.json` and `qa/evidence/trusted_reviewers.json` are intentionally **empty**. An authorized QA lead creates an **Ed25519** keypair outside GitHub and submits a reviewed public SPKI DER (base64) trust key, not a private key. Each reviewer signs the canonical sorted-key JSON receipt without `signature_ed25519`. The receipt binds the full 40-byte Git SHA, physical device model/OS, SHA-256 pseudonymous device identifier, pinned native TDLib SHA256, built app SHA256, test DC flag, timestamp and eight passed tests with hashed evidence artifacts under `qa/evidence/`. CI verifies all file hashes, signature, and signer revocations.
+
+Do not include phone numbers, 2FA secrets, recovery codes, API hashes, Telegram private messages, device serial numbers or Apple/Google signing keys in these files. Recording evidence must redact or use dedicated disposable test DC accounts only.
+
+**Security limitations:** a reviewer-signed receipt proves who attested to a test and that its evidence files are unchanged; it does NOT independently verify that a device is physical, that a tester did not fabricate evidence, or that Apple/Google code signatures are valid. CI's release-archive `signature_verified` flag is an audited input, not a replacement for `apksigner verify`, `codesign --verify`, notarization, or independent device-lab review.
+
+Plugin package signature preflight lives at `scripts/plugin_security.mjs`. It checks Ed25519, exact package hash, revocation, minimum compatible version, version downgrade prevention and **explicit per-version/per-platform user opt-in**. `execution_permitted: false` is hard-coded. It does not sandbox or load executable plugins. Unreviewed historical Python/Spotify/Premium payment scripts remain untrusted and disabled.
