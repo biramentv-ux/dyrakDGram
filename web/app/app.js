@@ -541,9 +541,19 @@ function eventReceived(event) {
   } else if (type === "foundChatMessages") {
     renderSearchResults(event, extra);
   } else if (type === "messages") {
+    // TDLib forwardMessages also returns a "messages" object. Never treat
+    // its result as a history page and corrupt the pagination cursor.
+    if (extra.startsWith("forward:")) {
+      for (const message of event.messages || []) addMessage(message);
+      if ((event.messages || []).some((message) => message?.chat_id === activeChat)) {
+        renderMessages();
+      }
+      return;
+    }
     const match = /^history:(-?\d+):(\d+)$/.exec(extra);
-    const chatId = match ? Number(match[1]) : activeChat;
-    const page = (event.messages || []).filter((msg) => msg?.id != null);
+    if (!match) return;
+    const chatId = Number(match[1]);
+    const page = (event.messages || []).filter((msg) => msg?.id != null && msg.chat_id === chatId);
     for (const msg of page) addMessage(msg);
     if (chatId != null) {
       const state = history.get(chatId) || { loading: false, exhausted: false, cursor: 0 };
