@@ -58,6 +58,8 @@ async function refreshProfiles() {
   if (state?.restart_required) {
     // This process is still bound to the previous TDLib session.
     profileSwitchPending = true;
+    renderTemplates([]);
+    $("template-import").disabled = true;
     authorization("authorizationStateWaitTdlibParameters");
     $("setup").hidden = true;
     $("login").hidden = true;
@@ -74,6 +76,8 @@ async function activateProfile(profileId) {
   }
   // The native session remains the previous account until process restart.
   profileSwitchPending = true;
+  renderTemplates([]);
+  $("template-import").disabled = true;
   authorization("authorizationStateWaitTdlibParameters");
   $("setup").hidden = true;
   $("login").hidden = true;
@@ -126,11 +130,13 @@ function renderTemplates(entries) {
 }
 
 async function refreshTemplates() {
+  if (profileSwitchPending) return;
   const response = await invoke("telegram_template_extensions");
-  renderTemplates(response?.templates || []);
+  if (!profileSwitchPending) renderTemplates(response?.templates || []);
 }
 
 function insertTemplate() {
+  if (profileSwitchPending) return;
   if (activeChat === null) {
     toast("Избери разговор, преди да използваш шаблон.");
     return;
@@ -804,6 +810,7 @@ async function compose(event) {
 async function boot() {
   $("template-insert").addEventListener("click", insertTemplate);
   $("template-import").addEventListener("click", async () => {
+    if (profileSwitchPending) return;
     try { await invoke("telegram_import_template_extension"); }
     catch (error) { toast("Импорт на шаблон: " + String(error)); }
   });
@@ -851,6 +858,7 @@ async function boot() {
   await listen("telegram:event", (event) => eventReceived(event.payload));
   await listen("telegram:file-error", (event) => toast("Файл: " + String(event.payload)));
   await listen("telegram:template-extension", (event) => {
+    if (profileSwitchPending) return;
     if (event.payload?.ok) {
       toast("Импортирани локални шаблони.");
       refreshTemplates().catch((error) => toast("Шаблони: " + String(error)));

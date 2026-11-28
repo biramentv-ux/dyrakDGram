@@ -1,4 +1,4 @@
-# dyrakDGram: Telegram integration status (v0.4.0-alpha.1)
+# dyrakDGram: Telegram integration status (v0.4.0-alpha.2)
 
 ## Implemented in code
 - Rust/Tauri 1 desktop application and dynamically loaded native TDLib JSON C API with a dedicated worker thread.
@@ -7,6 +7,8 @@
 - Message send success/failure updates, draft state, read acknowledgements and controls, file download and native document picker.
 - Up to 16 local Telegram profiles with separated TDLib databases and salts; restarting the Tauri process is required to switch. Only one TDLib account is active at once.
 - Interactive native TDLib two-account send/receive test probe for trusted official binaries; never stores authorization secrets in logs. Real accounts have not yet been tested.
+- Data-only validated JSON message templates with explicit user import/insert, no third-party plugin code execution, no automatic sending.
+- Windows signing procedure with trusted TDLib hash and optional real publisher certificate; no signed artifact created without certificate.
 - Windows, macOS and Linux mocked UI + Rust/Python automated CI tests.
 - Source and **developer-preview only** release workflow, gated by CI and verified current main SHA.
 

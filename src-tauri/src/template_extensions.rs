@@ -10,7 +10,8 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 #[cfg(unix)]
 use std::os::unix::fs::OpenOptionsExt;
-use tauri::{AppHandle, Manager};
+use tauri::{AppHandle, Manager, State};
+use crate::profiles::{self, ProfileStore};
 
 const MAX_MANIFEST_BYTES: usize = 32 * 1024;
 const MAX_MANIFESTS: usize = 32;
@@ -73,11 +74,6 @@ fn parse_manifest(raw: &[u8]) -> Result<TemplateManifest, String> {
 }
 
 fn extension_dir(app_data: &Path) -> PathBuf { app_data.join("extensions").join("templates") }
-
-fn app_data_dir(app: &AppHandle) -> Result<PathBuf, String> {
-    app.path_resolver().app_data_dir()
-        .ok_or_else(|| "Could not determine private application data directory".into())
-}
 
 fn manifest_dir(app_data: &Path) -> Result<PathBuf, String> {
     let directory = extension_dir(app_data);
@@ -160,20 +156,26 @@ fn import_manifest(app_data: &Path, selected_file: &Path) -> Result<String, Stri
 }
 
 #[tauri::command]
-pub fn telegram_template_extensions(app: AppHandle) -> Result<Value, String> {
-    list_templates(&app_data_dir(&app)?)
+pub fn telegram_template_extensions(state: State<'_, ProfileStore>) -> Result<Value, String> {
+    state.ensure_current()?;
+    list_templates(&state.active_directory()?)
 }
 
 #[tauri::command]
-pub fn telegram_import_template_extension(app: AppHandle) -> Result<(), String> {
-    let root = app_data_dir(&app)?;
+pub fn telegram_import_template_extension(app: AppHandle, state: State<'_, ProfileStore>) -> Result<(), String> {
+    state.ensure_current()?;
+    let root = state.active_directory()?;
+    let launched_id = state.launched_id().to_owned();
+    let app_data = app.path_resolver().app_data_dir()
+        .ok_or("Could not determine private application data directory")?;
     let handle = app.clone();
     tauri::api::dialog::FileDialogBuilder::new()
         .set_title("Избери JSON шаблони за съобщения")
         .add_filter("JSON шаблони", &["json"])
         .pick_file(move |file| {
             if let Some(path) = file {
-                let result = import_manifest(&root, &path);
+                let result = profiles::ensure_active(&app_data, &launched_id)
+                    .and_then(|_| import_manifest(&root, &path));
                 let event = match result {
                     Ok(id) => json!({ "ok": true, "plugin_id": id }),
                     Err(error) => json!({ "ok": false, "error": error })
@@ -221,6 +223,16 @@ mod tests {
         let raw = r#"{"schema_version":1,"id":"data-only","name":"X","version":"1","templates":[{"id":"template-one","label":"Button","text":"<img onerror=alert(1)>"}]}"#;
         assert!(parse_manifest(raw.as_bytes()).is_ok());
         // The renderer inserts only a text string into the composer, never HTML.
+    }
+
+    #[test]
+    fn templates_are_isolated_across_telegram_profiles() {
+        let parent = std::env::temp_dir().join("dyrakdgram-template-path-isolation");
+        let account_a = parent.join("accounts").join("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa");
+        let account_b = parent.join("accounts").join("bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb");
+        assert_ne!(extension_dir(&account_a), extension_dir(&account_b));
+        assert!(extension_dir(&account_a).starts_with(&account_a));
+        assert!(extension_dir(&account_b).starts_with(&account_b));
     }
 
     #[test]

@@ -506,9 +506,13 @@ test("stale server-side chat search replies cannot affect a newer query", async 
 
 
 test("separate Telegram profile creation keeps old account chat state out of the switched UI", async () => {
-  const app = client();
+  const app = client(null, [{
+    plugin_id:"old-account-templates",plugin_name:"Стар профил",template_id:"private-draft",
+    label:"Чернова",text:"Лични данни от предишен акаунт"
+  }]);
   await new Promise((resolve) => setImmediate(resolve));
   assert.equal(app.get("profile-picker").value, "primary");
+  assert.equal(app.get("template-choice").children.length, 1);
   app.emit({"@type":"updateAuthorizationState",
     authorization_state:{"@type":"authorizationStateReady"}});
   app.emit({"@type":"chat",id:77,title:"Old Account",
@@ -527,6 +531,13 @@ test("separate Telegram profile creation keeps old account chat state out of the
   assert.equal(app.relaunchCount(),1);
   assert.equal(app.get("messages").children.length,0);
   assert.equal(app.get("chats").children.length,0);
+  assert.equal(app.get("template-choice").children.length,0,"profile switch must clear all private template text");
+  assert.equal(app.get("template-import").disabled,true);
+  const templateReads = app.calls.filter(c=>c.method==="telegram_template_extensions").length;
+  app.handlers.get("telegram:template-extension")({payload:{ok:true,plugin_id:"old-account-templates"}});
+  await new Promise((resolve)=>setImmediate(resolve));
+  assert.equal(app.calls.filter(c=>c.method==="telegram_template_extensions").length,templateReads,
+    "stale file-picker completion must not refresh data of the previous profile");
   app.emit({"@type":"updateNewMessage",message:{
     chat_id:77,id:88,date:200,
     content:{"@type":"messageText",text:{text:"Old session response"}}

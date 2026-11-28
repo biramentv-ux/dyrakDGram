@@ -24,6 +24,7 @@ The script runs the Rust tests, builds the NSIS installer, invokes Windows SDK s
 ## Security and release gates
 
 - Never mark any artifact as signed merely because the signing command was requested; signtool and Authenticode verification must both succeed for every installer.
+- In strict `-RequireSigned` mode the trusted TDLib SHA256 digest is mandatory; the pipeline fails closed without it.
 - If the signing certificate is unavailable or unusable, -RequireSigned terminates with an error. Without -RequireSigned, output is labeled **UNSIGNED developer installer**.
 - TDLib dependency DLLs must be verified and reviewed independently. The script prints a hash for each native DLL but verifying only tdjson.dll does not authenticate its entire dependency tree.
 - Signing proves possession of a certificate, not software correctness. Native TDLib login/send/receive integration testing, malware scanning, WebView2 validation, clean-machine install/upgrade/uninstall checks and independent security audit remain mandatory.
