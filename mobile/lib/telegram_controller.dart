@@ -9,6 +9,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:path_provider/path_provider.dart';
 
 import 'td_transport.dart';
+import 'template_extensions.dart';
 
 abstract class DatabaseKeyStore {
   Future<String?> read(String key);
@@ -43,6 +44,7 @@ class TelegramController extends ChangeNotifier {
         _supportDirectory = supportDirectory ?? _defaultSupportDirectory;
 
   final TdTransport transport;
+  final TemplateExtensions templateExtensions = TemplateExtensions();
   final DatabaseKeyStore _keyStore;
   final Future<String> Function() _supportDirectory;
   StreamSubscription<TdObject>? _subscription;
@@ -130,6 +132,8 @@ class TelegramController extends ChangeNotifier {
         '$base${Platform.pathSeparator}files-$environment');
     await database.create(recursive: true);
     await downloads.create(recursive: true);
+    await templateExtensions.load(base, environment);
+    notifyListeners();
     if (Platform.isIOS) {
       // Refuse initialization if TDLib data could be included in iCloud backup.
       const security = MethodChannel('dyrakdgram/security');
@@ -381,6 +385,20 @@ class TelegramController extends ChangeNotifier {
     });
   }
 
+  Future<String?> importTemplateExtension() async {
+    if (authorizationState != 'authorizationStateReady') {
+      throw StateError('Telegram is not authorized');
+    }
+    final id = await templateExtensions.importFromPicker();
+    notifyListeners();
+    return id;
+  }
+
+  Future<void> setTemplateEnabled(String id, bool enabled) async {
+    await templateExtensions.setEnabled(id, enabled);
+    notifyListeners();
+  }
+
   void clearError() {
     error = null;
     notifyListeners();
@@ -451,6 +469,7 @@ class TelegramController extends ChangeNotifier {
           typing.clear();
           searchResults.clear();
           completedFiles.clear();
+          templateExtensions.clear();
           activeChatId = null;
           pendingReplyMessageId = null;
         }

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'td_transport.dart';
 import 'telegram_controller.dart';
+import 'template_extensions.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -108,6 +109,57 @@ class _MobileHomeState extends State<MobileHome> {
     }
   }
 
+  Future<void> _showPlugins() async {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (context, refresh) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: ListView(
+              shrinkWrap: true,
+              children: [
+                const ListTile(
+                  title: Text('Плъгини: безопасни JSON шаблони'),
+                  subtitle: Text('Няма изпълнение на код или автоматично изпращане. '
+                      'Останалите исторически плъгини не са интегрирани.'),
+                ),
+                for (final plugin in widget.controller.templateExtensions.plugins)
+                  SwitchListTile(
+                    title: Text(plugin.name),
+                    subtitle: Text(plugin.id),
+                    value: widget.controller.templateExtensions.enabled(plugin.id),
+                    onChanged: (enabled) async {
+                      try {
+                        await widget.controller.setTemplateEnabled(plugin.id, enabled);
+                        refresh(() {});
+                      } catch (error) {
+                        _showError(error);
+                      }
+                    },
+                  ),
+                ListTile(
+                  leading: const Icon(Icons.add),
+                  title: const Text('Импортирай JSON шаблони'),
+                  subtitle: const Text('Системен избор на файл, до 32 KiB'),
+                  onTap: () async {
+                    try {
+                      await widget.controller.importTemplateExtension();
+                      if (sheetContext.mounted) refresh(() {});
+                    } catch (error) {
+                      _showError(error);
+                    }
+                  },
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
         animation: widget.controller,
@@ -117,6 +169,12 @@ class _MobileHomeState extends State<MobileHome> {
             appBar: AppBar(
               title: const Text('✦ dyrakDGram'),
               actions: [
+                if (state == 'authorizationStateReady')
+                  IconButton(
+                    tooltip: 'Плъгини',
+                    icon: const Icon(Icons.extension_outlined),
+                    onPressed: _showPlugins,
+                  ),
                 if (state == 'authorizationStateReady')
                   IconButton(
                     tooltip: 'Запазени съобщения',
@@ -383,6 +441,35 @@ class _ChatScreenState extends State<ChatScreen> {
     }
   }
 
+  Future<void> _insertTemplate() async {
+    final templates = widget.controller.templateExtensions.enabledTemplates;
+    if (templates.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Няма активни JSON шаблони.')),
+      );
+      return;
+    }
+    final entry = await showModalBottomSheet<TemplateEntry>(
+      context: context,
+      builder: (dialog) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            for (final item in templates)
+              ListTile(
+                title: Text(item.label),
+                subtitle: Text(item.pluginName),
+                onTap: () => Navigator.pop(dialog, item),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (!mounted || entry == null) return;
+    // Plain text in composer only: explicitly press Send to deliver.
+    _composer.text = entry.text;
+  }
+
   Future<void> _messageActions(Map<String, dynamic> message) async {
     final id = message['id']?.toString();
     if (id == null) return;
@@ -552,6 +639,11 @@ class _ChatScreenState extends State<ChatScreen> {
                             ),
                             onSubmitted: (_) => _send(),
                           ),
+                        ),
+                        IconButton(
+                          tooltip: 'Вмъкни шаблон',
+                          icon: const Icon(Icons.text_snippet_outlined),
+                          onPressed: _insertTemplate,
                         ),
                         IconButton(
                           tooltip: 'Изпрати',
