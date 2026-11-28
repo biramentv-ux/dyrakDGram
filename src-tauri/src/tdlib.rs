@@ -75,14 +75,25 @@ fn open_library(app: &AppHandle) -> Result<Library, String> {
 
     // First look in the application's native resources, so a signed installer
     // can bundle TDLib without requiring a machine-wide installation.
-    if let Some(resource_dir) = app.path_resolver().resource_dir() {
-        for name in names {
-            let candidate = resource_dir.join("tdlib").join(name);
+    for name in names {
+        // This path matches the relative path registered in tauri.conf.json.
+        // It resolves to the correct resources directory after packaging.
+        let relative = PathBuf::from("resources").join("tdlib").join(name);
+        let candidate = app.path_resolver().resolve_resource(&relative);
+        if let Some(candidate) = candidate {
             if candidate.is_file() {
                 // SAFETY: native library lifetime is bounded by the worker.
                 if let Ok(lib) = unsafe { Library::new(&candidate) } {
                     return Ok(lib);
                 }
+            }
+        }
+        // Cargo debug runs are not necessarily using bundled resource paths.
+        let dev_path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(&relative);
+        if dev_path.is_file() {
+            // SAFETY: native library lifetime is bounded by the worker.
+            if let Ok(lib) = unsafe { Library::new(&dev_path) } {
+                return Ok(lib);
             }
         }
     }
