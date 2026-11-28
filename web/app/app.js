@@ -51,7 +51,7 @@ function authorization(state) {
     chats.clear(); messages.clear(); history.clear(); files.clear(); drafts.clear();
     activeChat = null;
     $("chats").replaceChildren(); $("messages").replaceChildren();
-    $("message").disabled = $("send").disabled = true;
+    $("message").disabled = $("send").disabled = $("attach").disabled = true;
     $("chat-title").textContent = "Избери разговор";
   }
   currentState = state;
@@ -204,7 +204,7 @@ function renderChats() {
       activeChat = chat.id;
       $("message").value = drafts.get(chat.id) || "";
       $("chat-title").textContent = chat.title || "Разговор";
-      $("message").disabled = $("send").disabled = false;
+      $("message").disabled = $("send").disabled = $("attach").disabled = false;
       if (!messages.has(chat.id)) messages.set(chat.id, new Map());
       renderMessages();
       if (!history.has(chat.id)) loadHistory(chat.id);
@@ -414,6 +414,11 @@ async function boot() {
   $("register").addEventListener("submit", register);
   $("message").addEventListener("input", () => { if (activeChat !== null) drafts.set(activeChat, $("message").value); });
   $("older").addEventListener("click", () => loadHistory(activeChat, true));
+  $("attach").addEventListener("click", async () => {
+    if (activeChat === null) return;
+    try { await invoke("telegram_pick_document", { chatId: activeChat }); }
+    catch (error) { toast("Файл: " + error); }
+  });
   $("chat-search").addEventListener("input", () => {
     searchTerm = $("chat-search").value.toLocaleLowerCase("bg-BG").trim();
     renderChats();
@@ -426,6 +431,7 @@ async function boot() {
     return;
   }
   await listen("telegram:event", (event) => eventReceived(event.payload));
+  await listen("telegram:file-error", (event) => toast("Файл: " + String(event.payload)));
   await listen("telegram:status", (event) => {
     runtimeStatus(String(event.payload));
     if (event.payload === "ready") request("getAuthorizationState").catch(toast);
