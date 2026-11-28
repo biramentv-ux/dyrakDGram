@@ -61,3 +61,7 @@ and Android before it is marked `device_verified`. The regular CI prints actual
 verified counts but does not pretend mocked TDLib tests or source-only code
 paths establish real mobile parity. This gate intentionally fails for current
 engineering previews.
+
+## Release readiness verification (strict SHA)
+
+After the desktop and mobile workflows complete on the same `main` commit, run the `Release evidence gate` GitHub Actions workflow. It checks **desktop + mobile + CodeQL** run conclusions against the *exact 40-character merge SHA*; PR checks alone are not enough. Use the `release` option to additionally enforce signed physical Android/iPhone test receipts, all 105 plugin scope records, complete feature parity and signed package hashes. Current evidence stores are intentionally empty. See [device QA contract](DEVICE_QA_RELEASE_GATE.md).
