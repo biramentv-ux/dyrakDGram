@@ -121,8 +121,8 @@ fn list_templates(app_data: &Path) -> Result<Value, String> {
         }
         for template in manifest.templates {
             output.push(json!({
-                "plugin_id": manifest.id,
-                "plugin_name": manifest.name,
+                "plugin_id": manifest.id.clone(),
+                "plugin_name": manifest.name.clone(),
                 "template_id": template.id,
                 "label": template.label,
                 "text": template.text,
@@ -189,7 +189,7 @@ mod tests {
     use super::*;
 
     fn sample() -> Vec<u8> {
-        br#"{"schema_version":1,"id":"starter-templates","name":"Стартови шаблони","version":"1.0.0","templates":[{"id":"hello","label":"Поздрав","text":"Здравей!\nКак си?"}]}"#.to_vec()
+        r#"{"schema_version":1,"id":"starter-templates","name":"Стартови шаблони","version":"1.0.0","templates":[{"id":"hello","label":"Поздрав","text":"Здравей!\nКак си?"}]}"#.as_bytes().to_vec()
     }
 
     #[test]
