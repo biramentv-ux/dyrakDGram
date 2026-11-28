@@ -37,7 +37,7 @@ Real-account login and message exchange in a controlled TDLib environment; signe
 
 Run: cargo check --workspace, cargo test --workspace, node --check web/app/app.js, and node --test web/app/app.test.mjs.
 
-The PR CI runs these checks on Windows, Linux and macOS. Native TDLib is **not bundled in these CI checks**.
+The PR CI also runs Python unit tests for a native TDLib smoke-test parser. The script scripts/tdlib_native_smoke.py can be executed separately with a trusted official native TDLib library to verify loading and getAuthorizationState without account credentials. The PR CI runs these checks on Windows, Linux and macOS. Native TDLib is **not bundled in these CI checks**.
 
 ### Windows package
 
