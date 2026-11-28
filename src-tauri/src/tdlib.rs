@@ -235,8 +235,23 @@ mod tests {
     }
 
     #[test]
-    fn credentials_are_not_baked_into_the_source() {
-        // No application API ID or hash is stored in this crate.
-        assert!(std::env::var("CARGO_PKG_VERSION").is_ok());
+    fn tdlib_login_request_is_explicitly_whitelisted() {
+        for method in [
+            "getAuthorizationState",
+            "setAuthenticationPhoneNumber",
+            "checkAuthenticationCode",
+            "checkAuthenticationPassword",
+            "checkAuthenticationEmailCode",
+            "logOut",
+        ] {
+            assert!(allowed_request(method), "missing authorization method: {method}");
+        }
+    }
+
+    #[test]
+    fn unsafe_tdlib_methods_are_never_exposed_through_ipc() {
+        for method in ["deleteAccount", "setTdlibParameters", "readFile", "setLogVerbosityLevel"] {
+            assert!(!allowed_request(method), "unexpectedly exposed: {method}");
+        }
     }
 }
