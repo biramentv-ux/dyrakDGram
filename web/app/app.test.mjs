@@ -233,3 +233,15 @@ test("read acknowledgement opt-out and isolated in-memory drafts", async () => {
     is_outgoing: false, content: {"@type":"messageText",text:{text:"ново"}} } });
   assert.equal(app.sends("viewMessages").length > 0, true);
 });
+
+
+test('attachment picker uses the selected chat identifier', async () => {
+  const app = client();
+  await new Promise((resolve) => setImmediate(resolve));
+  app.emit({ '@type':'chat', id:7, title:'Documents', positions:[{order:10,list:{'@type':'chatListMain'}}] });
+  app.get('chats').children[0].click();
+  await app.get('attach').click();
+  const invoked = app.calls.find((call) => call.method === 'telegram_pick_document');
+  assert.equal(invoked.args.chatId, 7);
+  assert.equal(Object.prototype.hasOwnProperty.call(invoked.args,'path'), false);
+});
