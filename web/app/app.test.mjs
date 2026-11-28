@@ -128,7 +128,7 @@ test("TDLib login and chat messages are forwarded via real native IPC", async ()
 
   const scriptPayload = "<img src=x onerror=alert(1)>";
   app.emit({
-    "@type": "messages",
+    "@type": "messages", "@extra": "history:321:0",
     messages: [{ id: 1, chat_id: 321, date: 100, is_outgoing: false, content: {
       "@type": "messageText", text: { text: scriptPayload }
     } }]
