@@ -83,9 +83,9 @@ class TelegramController extends ChangeNotifier {
     }
     final base = await _supportDirectory();
     final database = Directory(
-        '${base}${Platform.pathSeparator}tdlib-$environment');
+        '$base${Platform.pathSeparator}tdlib-$environment');
     final downloads = Directory(
-        '${base}${Platform.pathSeparator}files-$environment');
+        '$base${Platform.pathSeparator}files-$environment');
     await database.create(recursive: true);
     await downloads.create(recursive: true);
     send('setTdlibParameters', <String, dynamic>{
