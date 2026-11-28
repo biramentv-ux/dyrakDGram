@@ -59,6 +59,7 @@ async function refreshProfiles() {
     // This process is still bound to the previous TDLib session.
     profileSwitchPending = true;
     renderTemplates([]);
+    renderPluginManager([]);
     $("template-import").disabled = true;
     authorization("authorizationStateWaitTdlibParameters");
     $("setup").hidden = true;
@@ -77,6 +78,7 @@ async function activateProfile(profileId) {
   // The native session remains the previous account until process restart.
   profileSwitchPending = true;
   renderTemplates([]);
+  renderPluginManager([]);
   $("template-import").disabled = true;
   authorization("authorizationStateWaitTdlibParameters");
   $("setup").hidden = true;
@@ -112,6 +114,49 @@ async function createProfile() {
 
 
 let templateExtensions = [];
+const pluginRegistry = new Map();
+
+function renderPluginManager(entries) {
+  pluginRegistry.clear();
+  const choice = $("plugin-manager-choice");
+  choice.replaceChildren();
+  for (const plugin of Array.isArray(entries) ? entries : []) {
+    if (!plugin?.id || !plugin?.name) continue;
+    const info = { id: String(plugin.id), name: String(plugin.name), enabled: plugin.enabled === true };
+    pluginRegistry.set(info.id, info);
+    const option = document.createElement("option");
+    option.value = info.id;
+    option.textContent = (info.enabled ? "✓ " : "⏸ ") + info.name;
+    choice.append(option);
+  }
+  choice.disabled = pluginRegistry.size === 0 || profileSwitchPending;
+  if (pluginRegistry.size) choice.value = pluginRegistry.keys().next().value;
+  updatePluginToggle();
+}
+
+function updatePluginToggle() {
+  const info = pluginRegistry.get($("plugin-manager-choice").value);
+  $("plugin-toggle").disabled = !info || profileSwitchPending;
+  $("plugin-toggle").textContent = info?.enabled ? "Изключи плъгина" : "Включи плъгина";
+}
+
+async function togglePlugin() {
+  if (profileSwitchPending) return;
+  const plugin = pluginRegistry.get($("plugin-manager-choice").value);
+  if (!plugin) return;
+  $("plugin-toggle").disabled = true;
+  try {
+    await invoke("telegram_set_template_extension_enabled", {
+      pluginId: plugin.id,
+      enabled: !plugin.enabled
+    });
+    await refreshTemplates();
+  } catch (error) {
+    toast("Плъгин: " + String(error));
+    updatePluginToggle();
+  }
+}
+
 
 function renderTemplates(entries) {
   templateExtensions = Array.isArray(entries) ? entries : [];
@@ -132,7 +177,10 @@ function renderTemplates(entries) {
 async function refreshTemplates() {
   if (profileSwitchPending) return;
   const response = await invoke("telegram_template_extensions");
-  if (!profileSwitchPending) renderTemplates(response?.templates || []);
+  if (!profileSwitchPending) {
+    renderTemplates(response?.templates || []);
+    renderPluginManager(response?.plugins || []);
+  }
 }
 
 function insertTemplate() {
@@ -809,6 +857,8 @@ async function compose(event) {
 
 async function boot() {
   $("template-insert").addEventListener("click", insertTemplate);
+  $("plugin-toggle").addEventListener("click", togglePlugin);
+  $("plugin-manager-choice").addEventListener("change", updatePluginToggle);
   $("template-import").addEventListener("click", async () => {
     if (profileSwitchPending) return;
     try { await invoke("telegram_import_template_extension"); }

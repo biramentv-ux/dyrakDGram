@@ -40,6 +40,7 @@ fn identifier(value: &str) -> bool {
         && value.bytes().all(|x| x.is_ascii_lowercase() || x.is_ascii_digit() || x == b'-')
         && !value.starts_with('-')
         && !value.ends_with('-')
+        && !value.as_bytes().windows(2).any(|pair| pair == b"--")
 }
 
 fn short_printable(value: &str, limit: usize) -> bool {
@@ -85,10 +86,49 @@ fn manifest_dir(app_data: &Path) -> Result<PathBuf, String> {
     Ok(directory)
 }
 
+fn disabled_marker(directory: &Path, id: &str) -> Result<bool, String> {
+    if !identifier(id) {
+        return Err("Invalid extension identifier".into());
+    }
+    let marker = directory.join(format!(".{id}.disabled"));
+    match fs::symlink_metadata(&marker) {
+        Ok(meta) if meta.file_type().is_file() => Ok(true),
+        Ok(_) => Err("Extension state must be a regular file".into()),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(false),
+        Err(error) => Err(format!("Cannot read extension state: {error}")),
+    }
+}
+
+fn set_enabled(app_data: &Path, id: &str, enabled: bool) -> Result<(), String> {
+    if !identifier(id) {
+        return Err("Invalid extension identifier".into());
+    }
+    let directory = manifest_dir(app_data)?;
+    let path = directory.join(format!("{id}.json"));
+    let file_type = fs::symlink_metadata(&path)
+        .map_err(|_| "Unknown extension".to_owned())?.file_type();
+    if !file_type.is_file() {
+        return Err("Extension manifest is not a regular file".into());
+    }
+    let marker = directory.join(format!(".{id}.disabled"));
+    let currently_disabled = disabled_marker(&directory, id)?;
+    if enabled && currently_disabled {
+        fs::remove_file(&marker).map_err(|error| format!("Cannot enable extension: {error}"))?;
+    } else if !enabled && !currently_disabled {
+        let mut options = OpenOptions::new();
+        options.write(true).create_new(true);
+        #[cfg(unix)]
+        options.mode(0o600);
+        options.open(&marker).map_err(|error| format!("Cannot disable extension: {error}"))?
+            .sync_all().map_err(|error| format!("Cannot save extension state: {error}"))?;
+    }
+    Ok(())
+}
+
 fn list_templates(app_data: &Path) -> Result<Value, String> {
     let directory = manifest_dir(app_data)?;
     if !directory.exists() {
-        return Ok(json!({"templates": []}));
+        return Ok(json!({"templates": [], "plugins": []}));
     }
     let mut entries = Vec::new();
     for entry in fs::read_dir(&directory).map_err(|e| format!("Cannot list extensions: {e}"))? {
@@ -104,6 +144,7 @@ fn list_templates(app_data: &Path) -> Result<Value, String> {
     }
     entries.sort();
     let mut output = Vec::new();
+    let mut plugins = Vec::new();
     let mut plugin_ids = HashSet::new();
     for path in entries {
         let size = fs::metadata(&path).map_err(|e| e.to_string())?.len();
@@ -115,6 +156,13 @@ fn list_templates(app_data: &Path) -> Result<Value, String> {
         if !plugin_ids.insert(manifest.id.clone()) {
             return Err("Duplicate template extension ID".into());
         }
+        let enabled = !disabled_marker(&directory, &manifest.id)?;
+        plugins.push(json!({
+            "id": manifest.id.clone(),
+            "name": manifest.name.clone(),
+            "enabled": enabled,
+        }));
+        if !enabled { continue; }
         for template in manifest.templates {
             output.push(json!({
                 "plugin_id": manifest.id.clone(),
@@ -125,7 +173,7 @@ fn list_templates(app_data: &Path) -> Result<Value, String> {
             }));
         }
     }
-    Ok(json!({"templates": output}))
+    Ok(json!({"templates": output, "plugins": plugins}))
 }
 
 fn import_manifest(app_data: &Path, selected_file: &Path) -> Result<String, String> {
@@ -159,6 +207,18 @@ fn import_manifest(app_data: &Path, selected_file: &Path) -> Result<String, Stri
 pub fn telegram_template_extensions(state: State<'_, ProfileStore>) -> Result<Value, String> {
     state.ensure_current()?;
     list_templates(&state.active_directory()?)
+}
+
+#[tauri::command]
+pub fn telegram_set_template_extension_enabled(
+    state: State<'_, ProfileStore>,
+    plugin_id: String,
+    enabled: bool,
+) -> Result<Value, String> {
+    state.ensure_current()?;
+    let directory = state.active_directory()?;
+    set_enabled(&directory, &plugin_id, enabled)?;
+    list_templates(&directory)
 }
 
 #[tauri::command]
@@ -233,6 +293,32 @@ mod tests {
         assert_ne!(extension_dir(&account_a), extension_dir(&account_b));
         assert!(extension_dir(&account_a).starts_with(&account_a));
         assert!(extension_dir(&account_b).starts_with(&account_b));
+    }
+
+    #[test]
+    fn enabled_state_is_scoped_to_profile_and_respects_symlink_defence() {
+        let salt = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos();
+        let root = std::env::temp_dir().join(format!("dyrak-plugin-test-{}-{salt}",
+            std::process::id()));
+        let profile_a = root.join("a");
+        let profile_b = root.join("b");
+        for profile in [&profile_a, &profile_b] {
+            let directory = manifest_dir(profile).unwrap();
+            fs::create_dir_all(&directory).unwrap();
+            fs::write(directory.join("starter-templates.json"), sample()).unwrap();
+        }
+        assert_eq!(list_templates(&profile_a).unwrap()["plugins"][0]["enabled"], true);
+        set_enabled(&profile_a, "starter-templates", false).unwrap();
+        let hidden = list_templates(&profile_a).unwrap();
+        assert_eq!(hidden["templates"].as_array().unwrap().len(), 0);
+        assert_eq!(hidden["plugins"][0]["enabled"], false);
+        assert_eq!(list_templates(&profile_b).unwrap()["plugins"][0]["enabled"], true);
+        set_enabled(&profile_a, "starter-templates", true).unwrap();
+        assert_eq!(list_templates(&profile_a).unwrap()["templates"].as_array().unwrap().len(), 1);
+        assert!(set_enabled(&profile_a, "../evil", false).is_err());
+        assert!(set_enabled(&profile_a, "unknown", false).is_err());
+        let _ = fs::remove_dir_all(root);
     }
 
     #[test]

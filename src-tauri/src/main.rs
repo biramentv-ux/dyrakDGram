@@ -36,6 +36,7 @@ fn main() {
             profiles::telegram_profile_select,
             template_extensions::telegram_template_extensions,
             template_extensions::telegram_import_template_extension,
+            template_extensions::telegram_set_template_extension_enabled,
         ])
         .run(tauri::generate_context!())
         .expect("Unable to start dyrakDGram desktop window");
