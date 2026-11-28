@@ -146,7 +146,7 @@ jobs:
           gh release create "$RELEASE_TAG" release-files/* \
             --repo "$GITHUB_REPOSITORY" \
             --target "$VALIDATED_SHA" \
-            --title "dyrakDGram v0.3.0 Alpha 1 - TDLib developer preview" \
+            --title "dyrakDGram v0.3.0 Alpha 2 - TDLib developer preview" \
             --notes-file docs/RELEASE_ALPHA.md \
             --prerelease
           gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json url --jq '.url'
