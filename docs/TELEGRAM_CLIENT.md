@@ -1,4 +1,4 @@
-# dyrakDGram: Telegram integration status (v0.3.0-alpha.2)
+# dyrakDGram: Telegram integration status (v0.3.0-alpha.3)
 
 ## Implemented in code
 - Rust/Tauri 1 desktop application and dynamically loaded native TDLib JSON C API with a dedicated worker thread.
