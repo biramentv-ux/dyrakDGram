@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import 'td_transport.dart';
@@ -339,9 +341,30 @@ class ChatScreen extends StatefulWidget {
 
 class _ChatScreenState extends State<ChatScreen> {
   final _composer = TextEditingController();
+  Timer? _typingStop;
+  bool _typingStarted = false;
+
+  void _typingChanged(String text) {
+    if (text.isNotEmpty && !_typingStarted) {
+      widget.controller.setTyping(true);
+      _typingStarted = true;
+    }
+    _typingStop?.cancel();
+    _typingStop = Timer(const Duration(seconds: 4), () {
+      if (_typingStarted) widget.controller.setTyping(false);
+      _typingStarted = false;
+    });
+    if (text.isEmpty && _typingStarted) {
+      widget.controller.setTyping(false);
+      _typingStop?.cancel();
+      _typingStarted = false;
+    }
+  }
 
   @override
   void dispose() {
+    _typingStop?.cancel();
+    if (_typingStarted) widget.controller.setTyping(false);
     _composer.dispose();
     super.dispose();
   }
@@ -352,6 +375,7 @@ class _ChatScreenState extends State<ChatScreen> {
           replyToMessageId: widget.controller.pendingReplyMessageId);
       widget.controller.clearReply();
       _composer.clear();
+      _typingChanged('');
     } catch (err) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(err.toString())),
@@ -383,6 +407,11 @@ class _ChatScreenState extends State<ChatScreen> {
               title: const Text('Редактирай'),
               onTap: () => Navigator.pop(context, 'edit'),
             ),
+          if (TelegramController.fileIdForMessage(message) != null)
+            ListTile(
+              title: const Text('Изтегли файла'),
+              onTap: () => Navigator.pop(context, 'download'),
+            ),
           ListTile(
             title: const Text('Изтрий'),
             onTap: () => Navigator.pop(context, 'delete'),
@@ -393,6 +422,9 @@ class _ChatScreenState extends State<ChatScreen> {
     if (!mounted) return;
     try {
       switch (action) {
+        case 'download':
+          final fileId = TelegramController.fileIdForMessage(message);
+          if (fileId != null) widget.controller.downloadFile(fileId);
         case 'reply':
           widget.controller.reply(id);
         case 'react':
@@ -477,7 +509,17 @@ class _ChatScreenState extends State<ChatScreen> {
                                 horizontal: 12, vertical: 3),
                             child: Padding(
                               padding: const EdgeInsets.all(12),
-                              child: Text(TelegramController.preview(message)),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(TelegramController.preview(message)),
+                                  if (TelegramController.fileIdForMessage(message)
+                                      case final int fileId)
+                                    if (widget.controller.completedFiles
+                                        .containsKey(fileId))
+                                      const Text('✓ Файлът е изтеглен'),
+                                ],
+                              ),
                             ),
                           ),
                           ),
@@ -500,6 +542,7 @@ class _ChatScreenState extends State<ChatScreen> {
                         Expanded(
                           child: TextField(
                             controller: _composer,
+                            onChanged: _typingChanged,
                             maxLength: 4096,
                             maxLines: 3,
                             minLines: 1,

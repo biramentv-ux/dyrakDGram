@@ -56,6 +56,7 @@ class TelegramController extends ChangeNotifier {
   String connectionState = 'connectionStateWaitingForNetwork';
   final Map<String, bool> typing = <String, bool>{};
   final Map<String, TdObject> searchResults = <String, TdObject>{};
+  final Map<int, String> completedFiles = <int, String>{};
   String? pendingReplyMessageId;
 
   static int numericId(String id) {
@@ -327,7 +328,10 @@ class TelegramController extends ChangeNotifier {
     });
   }
 
-  void openSavedMessages() => send('getMe');
+  void openSavedMessages() => transport.send({
+        '@type': 'getMe',
+        '@extra': 'dyrak-saved-me',
+      });
 
   void searchChat(String query) {
     final chat = activeChatId;
@@ -341,6 +345,32 @@ class TelegramController extends ChangeNotifier {
       'offset': 0,
       'limit': 50,
     });
+  }
+
+  static int? fileIdForMessage(TdObject message) {
+    final content = message['content'];
+    if (content is! Map) return null;
+    final kind = content['@type'];
+    dynamic file;
+    if (kind == 'messagePhoto' && content['photo'] is Map) {
+      final sizes = (content['photo'] as Map)['sizes'];
+      if (sizes is List && sizes.isNotEmpty) {
+        final size = sizes.last;
+        if (size is Map) file = size['photo'];
+      }
+    } else {
+      const kinds = <String, String>{
+        'messageDocument': 'document',
+        'messageVideo': 'video',
+        'messageAudio': 'audio',
+        'messageVoiceNote': 'voice',
+        'messageAnimation': 'animation',
+      };
+      if (kinds.containsKey(kind)) file = content[kinds[kind]];
+    }
+    if (file is! Map) return null;
+    final id = file['id'];
+    return id is int && id > 0 ? id : int.tryParse(id?.toString() ?? '');
   }
 
   void downloadFile(int fileId) {
@@ -420,6 +450,7 @@ class TelegramController extends ChangeNotifier {
           messages.clear();
           typing.clear();
           searchResults.clear();
+          completedFiles.clear();
           activeChatId = null;
           pendingReplyMessageId = null;
         }
@@ -430,10 +461,12 @@ class TelegramController extends ChangeNotifier {
         final state = event['state'];
         if (state is Map) connectionState = state['@type']?.toString() ?? '';
       case 'user':
-        if (event['id'] != null) {
-          send('createPrivateChat', {
+        if (event['@extra'] == 'dyrak-saved-me' && event['id'] != null) {
+          transport.send({
+            '@type': 'createPrivateChat',
             'user_id': numericId(event['id'].toString()),
             'force': true,
+            '@extra': 'dyrak-saved-chat',
           });
         }
       case 'chats':
@@ -443,8 +476,9 @@ class TelegramController extends ChangeNotifier {
       case 'chat':
         if (event['id'] != null) {
           chats[event['id'].toString()] = Map<String, dynamic>.from(event);
-          if (event['@extra'] != null) {
+          if (event['@extra'] == 'dyrak-saved-chat') {
             activeChatId = event['id'].toString();
+            _requestHistory(activeChatId!, 0);
           }
         }
       case 'updateUserChatAction':
@@ -457,6 +491,15 @@ class TelegramController extends ChangeNotifier {
         for (final msg in (event['messages'] as List? ?? [])) {
           if (msg is Map && msg['id'] != null) {
             searchResults[msg['id'].toString()] = Map<String, dynamic>.from(msg);
+          }
+        }
+      case 'updateFile':
+        final file = event['file'];
+        if (file is Map && file['id'] is int && file['local'] is Map) {
+          final local = file['local'] as Map;
+          if (local['is_downloading_completed'] == true &&
+              local['path'] is String && (local['path'] as String).isNotEmpty) {
+            completedFiles[file['id'] as int] = local['path'] as String;
           }
         }
       case 'updateNewChat':

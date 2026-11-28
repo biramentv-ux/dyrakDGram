@@ -190,12 +190,39 @@ void main() {
     expect(app.markAsRead, false);
     app.openSavedMessages();
     expect(fake.sent.last['@type'], 'getMe');
+    fake.emit({'@type': 'user', '@extra': 'mobile-1', 'id': 900});
+    expect(fake.sent.last['@type'], 'getMe');
+    fake.emit({'@type': 'user', '@extra': 'dyrak-saved-me', 'id': 900});
+    expect(fake.sent.last['@type'], 'createPrivateChat');
+    expect(fake.sent.last['user_id'], 900);
+    fake.emit({'@type': 'chat', '@extra': 'mobile-333',
+      'id': 43, 'title': 'Other'});
+    expect(app.activeChatId, '42');
+    fake.emit({'@type': 'chat', '@extra': 'dyrak-saved-chat',
+      'id': 43, 'title': 'Saved'});
+    expect(app.activeChatId, '43');
     app.searchChat('query');
     expect(fake.sent.last['@type'], 'searchChatMessages');
     app.downloadFile(3);
     expect(fake.sent.last['@type'], 'downloadFile');
     expect(() => app.forwardMessage('102', 'not-loaded'), throwsArgumentError);
     expect(() => app.addReaction('102', '💎'), throwsArgumentError);
+  });
+
+  test('media download is triggered only for official TDLib file ids', () {
+    final photo = <String, dynamic>{
+      'content': {'@type': 'messagePhoto', 'photo': {
+        'sizes': [{'photo': {'id': 88}}]
+      }}
+    };
+    expect(TelegramController.fileIdForMessage(photo), 88);
+    fake.emit({'@type': 'updateFile',
+      'file': {'id': 88, 'local': {
+        'is_downloading_completed': true,
+        'path': '/sandbox/file.jpg',
+      }}});
+    expect(app.completedFiles[88], '/sandbox/file.jpg');
+    expect(TelegramController.fileIdForMessage({'content': {}}), isNull);
   });
 
   test('TDLib errors and updates do not fabricate success', () {
