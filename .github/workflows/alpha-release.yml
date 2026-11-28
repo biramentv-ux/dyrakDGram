@@ -31,7 +31,7 @@ jobs:
         run: |
           set -euo pipefail
           current=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')
-          if ${{ "$current" != "$VALIDATED_SHA" }}; then
+          if [ "$current" != "$VALIDATED_SHA" ]; then
             echo "Stale main commit: skipping"
             echo "publish=false" >> "$GITHUB_OUTPUT"
             exit 0
