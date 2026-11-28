@@ -1,4 +1,4 @@
-# dyrakDGram v0.3.0 Alpha 1
+# dyrakDGram v0.3.0 Alpha 2
 
 **ЕКСПЕРИМЕНТАЛЕН DEVELOPER PREVIEW. НЕ Е ПРОДУКЦИОНЕН ИНСТАЛАТОР.**
 
