@@ -18,6 +18,7 @@ const HISTORY_SIZE = 40;
 let loginMethod = null;
 let currentState = "";
 let toastTimer = null;
+let profileSwitchPending = false;
 
 function toast(value) {
   $("notice").textContent = String(value);
@@ -27,6 +28,7 @@ function toast(value) {
 }
 
 async function request(method, args = {}, extra = "") {
+  if (profileSwitchPending) throw new Error("Изчакай рестартиране след смяна на Telegram профила.");
   const payload = { "@type": method, ...args };
   if (extra) payload["@extra"] = extra;
   await invoke("telegram_send", { request: payload });
@@ -54,8 +56,11 @@ async function refreshProfiles() {
   const state = await invoke("telegram_profile_list");
   renderProfiles(state);
   if (state?.restart_required) {
-    // Selected profile differs from the TDLib instance running in this process.
-    // Don't allow further interactions with its messages.
+    // This process is still bound to the previous TDLib session.
+    profileSwitchPending = true;
+    authorization("authorizationStateWaitTdlibParameters");
+    $("setup").hidden = true;
+    $("login").hidden = true;
     $("status").textContent = "Смени профила чрез рестартиране";
   }
 }
@@ -67,7 +72,8 @@ async function activateProfile(profileId) {
     await refreshProfiles();
     return;
   }
-  // Clear prior-account messages and drafts before restarting.
+  // The native session remains the previous account until process restart.
+  profileSwitchPending = true;
   authorization("authorizationStateWaitTdlibParameters");
   $("setup").hidden = true;
   $("login").hidden = true;
@@ -583,6 +589,7 @@ function renderMessages() {
 }
 
 function eventReceived(event) {
+  if (profileSwitchPending) return;
   const type = event?.["@type"];
   const extra = String(event?.["@extra"] || "");
   if (type === "updateAuthorizationState") {
