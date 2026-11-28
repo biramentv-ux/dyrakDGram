@@ -28,7 +28,7 @@
 - [ ] Language packs (BG/EN/RU), accessibility, keyboard navigation and screen reader testing.
 
 ## Gate 3: Security and multi-account
-- [ ] Separate encrypted TDLib profiles, secure credentials and profile switcher.
+- [ ] Separate encrypted TDLib profiles, secure credentials and profile switcher. **Implemented in code:** 16-entry local profile index with separately salted TDLib roots, safe restart-based switching, and stale session guard. **Still required:** actual multi-account smoke tests, simultaneous workers/notifications, OS keyring integration and independent security audit.
 - [ ] OS keychain integration and zeroization review.
 - [ ] Secret Chats only through officially supported Telegram encryption, with independent verification.
 - [ ] Signed, reproducible installers, native binary SBOM and update verification.

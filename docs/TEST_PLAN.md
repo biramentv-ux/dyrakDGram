@@ -51,3 +51,9 @@ For integration testing, select the **Telegram test network** in the API configu
 - Chats returned without a main-list position can be displayed and opened in the same messaging UI.
 - Rust accepts only a 2-200 character query and 1-100 result limit. The UI requests 50.
 - JS tests cover a server-only result and stale-response isolation; no live Telegram account test is claimed.
+
+## Controlled native Telegram two-account delivery test (manual, not run in GitHub)
+
+The interactive probe at scripts/tdlib_e2e.py can exercise the official TDLib JSON C API against Telegram test data centers with two controlled accounts, one sender and one receiver. See docs/CONTROLLED_E2E.md. It requires a trusted native library, separate local test account sessions, API credentials entered on the user's own computer and the recipient's numeric Telegram user ID.
+
+CI only runs isolated Python unit tests for test-DC separation, salted local encryption keys, auth-state parsing and strict incoming-message matching. There are **no** API credentials in the repo, GitHub Secrets or CI logs. A passing sender probe proves a TDLib send confirmation only; proof of actual delivery requires a matching receiver-side update for the same marker in a different account. Even a passing probe would not by itself prove the Tauri GUI can log in and exchange messages.

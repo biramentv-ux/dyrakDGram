@@ -15,12 +15,13 @@
 - Text chat history with earlier-page loading, chat search, replies, editing and deletion, TDLib message send and delivery/failure updates (not yet native E2E validated).
 - File download requests for documents, photos, video and audio; completed download paths are displayed. Document, photo, video, audio and GIF sending use an OS-owned file picker; native TDLib E2E delivery is not yet validated. Media playback and rich previews are not implemented.
 - Local TDLib database key derived from a user-provided passphrase using Argon2 and a per-installation random salt. The passphrase is never saved by this application.
+- Explicitly selectable local Telegram **profiles** (maximum 16), using independent TDLib databases and per-profile salts. Switching requires a full process relaunch; only one account is active at a time. The existing primary profile retains its data directory. Neither account passwords nor API hashes are saved to the profile index.
 - Automated Rust and frontend behavior tests on Linux, Windows and macOS. These checks mock network events and **do not prove Telegram network connectivity**.
 - Script to stage **trusted official** TDLib binaries and produce a Windows NSIS installer. Native binaries are not distributed in this repository.
 
 ## Not yet implemented or validated
 
-Real-account login and message exchange in a controlled TDLib environment; signed/reproducible installers with verified dependencies; rigorous security review and session storage hardening; multi-account; secret chats; global message search (local chat-title filtering and in-chat TDLib search are implemented, but not E2E validated); voice/video calls; full media experience (sending added, receiving playback/preview missing); notifications; localization; plugin SDK; 105 finished plugins; auto updates; safe Spotify integration.
+Real-account login and message exchange in a controlled TDLib environment; signed/reproducible installers with verified dependencies; rigorous security review and session storage hardening; **simultaneous multi-account connections, per-account background notifications**; secret chats; global message search (local chat-title filtering and in-chat TDLib search are implemented, but not E2E validated); voice/video calls; full media experience (sending added, receiving playback/preview missing); notifications; localization; plugin SDK; 105 finished plugins; auto updates; safe Spotify integration.
 
 **Original README claims that Telegram Premium or Telegram Stars can be unlocked locally and payment checks bypassed are not supported.** Those old illustrative sources are disabled and do not change server-side Telegram subscriptions or purchases. Similarly, end-to-end encryption is *not* provided for every Telegram chat; only officially supported Telegram Secret Chats can offer that property.
 
@@ -38,7 +39,7 @@ Real-account login and message exchange in a controlled TDLib environment; signe
 
 Run: cargo check --workspace, cargo test --workspace, node --check web/app/app.js, and node --test web/app/app.test.mjs.
 
-The PR CI also runs Python unit tests for a native TDLib smoke-test parser. The script scripts/tdlib_native_smoke.py can be executed separately with a trusted official native TDLib library to verify loading and getAuthorizationState without account credentials. The PR CI runs these checks on Windows, Linux and macOS. Native TDLib is **not bundled in these CI checks**.
+The PR CI also runs Python unit tests for a native TDLib smoke-test parser. The script scripts/tdlib_native_smoke.py can be executed separately with a trusted official native TDLib library to verify loading and getAuthorizationState without account credentials. The PR CI runs these checks on Windows, Linux and macOS. Native TDLib is **not bundled in these CI checks**. An independent interactive native TDLib delivery probe is available at `scripts/tdlib_e2e.py`, with separate test accounts and no credentials in logs. See [controlled E2E instructions](docs/CONTROLLED_E2E.md). Its existence does **not** mean that real accounts have passed.
 
 ### Windows package
 
