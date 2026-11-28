@@ -51,3 +51,13 @@ The final command intentionally fails if measured production line coverage is le
 See [mobile/README.md](../mobile/README.md), [official TDLib](https://github.com/tdlib/td), and [Flutter native interoperability](https://docs.flutter.dev/interop/bind-native-code). Neither API keys nor app signing certificates should be checked into GitHub.
 
 Coverage integrity: the LCOV reporter checks that all `mobile/lib/*.dart` files are included. A report which omits an untested production file is rejected rather than reporting an artificially inflated percentage.
+
+## Machine-readable 100% feature parity gate
+
+The current inventory is tracked in [mobile/FEATURE_MATRIX.json](../mobile/FEATURE_MATRIX.json).
+Its full release gate is `python3 scripts/mobile_feature_gate.py --release`.
+Every feature requires independent, platform-specific run evidence for both iOS
+and Android before it is marked `device_verified`. The regular CI prints actual
+verified counts but does not pretend mocked TDLib tests or source-only code
+paths establish real mobile parity. This gate intentionally fails for current
+engineering previews.

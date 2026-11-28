@@ -8,6 +8,9 @@ on:
       - "scripts/mobile_coverage.py"
       - "scripts/mobile_tdlib_audit.py"
       - "scripts/mobile_platform_config.py"
+      - "scripts/mobile_feature_gate.py"
+      - "mobile/FEATURE_MATRIX.json"
+      - "tests/test_mobile_feature_gate.py"
       - "tests/test_mobile_platform_config.py"
       - "tests/test_mobile_tdlib_audit.py"
       - ".github/workflows/mobile.yml"
@@ -46,6 +49,8 @@ jobs:
           python3 -m unittest discover -s tests -p "test_mobile_coverage.py"
           python3 -m unittest discover -s tests -p "test_mobile_tdlib_audit.py"
           python3 -m unittest discover -s tests -p "test_mobile_platform_config.py"
+          python3 -m unittest discover -s tests -p "test_mobile_feature_gate.py"
+          python3 scripts/mobile_feature_gate.py
           python3 scripts/mobile_tdlib_audit.py --check-lock
       - uses: subosito/flutter-action@v2
         with:
