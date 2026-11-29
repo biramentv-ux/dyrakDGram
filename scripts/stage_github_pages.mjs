@@ -79,8 +79,9 @@ export function stageGithubPages({source=join(REPOSITORY,"web/browser-dist"),
     '<meta name="referrer" content="no-referrer">',
     '<meta name="robots" content="noindex,nofollow">',
   ].join("\n");
+  // Meta CSP must be parsed BEFORE any executable script tags.
   writeFileSync(join(output,"index.html"),
-    sourceHTML.replace("</head>",additions+"\n</head>"),"utf8");
+    sourceHTML.replace(/<head(?:\s[^>]*)?>/i,match=>match+"\n"+additions),"utf8");
   writeFileSync(join(output,".nojekyll"),"");
   if(existsSync(join(output,"CNAME")))throw Error("Unexpected custom domain in GitHub Pages output");
   const critical=paths.filter(path=>[
