@@ -1,0 +1,80 @@
+name: Dependency vulnerabilities and license change screening (not independent audit)
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dependency-diff:
+    name: Reject newly introduced vulnerable or unlicensed dependencies
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/dependency-review-action@v5
+        with:
+          fail-on-severity: high
+
+  rustsec:
+    name: RustSec audit of real Cargo.lock
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.99.1'
+      - name: Install pinned RustSec cargo-audit
+        run: cargo install cargo-audit --version 0.23.0 --locked
+      - name: Detect known Rust advisories (never suppress exit status)
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s Cargo.lock
+          mkdir -p dependency-scan-reports
+          cargo audit --json > dependency-scan-reports/rustsec-cargo-audit.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rustsec-report-${{ github.sha }}
+          path: dependency-scan-reports/
+          if-no-files-found: warn
+          retention-days: 14
+
+  npm:
+    name: Check browser TDWeb/npm dependency vulnerabilities
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Reject missing browser dependency lock
+        run: test -s web/browser/package-lock.json
+      - name: Fail on known high/critical production npm vulnerabilities
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dependency-scan-reports
+          npm audit --prefix web/browser --omit=dev --audit-level=high --json \
+            > dependency-scan-reports/browser-npm-audit.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: browser-npm-audit-${{ github.sha }}
+          path: dependency-scan-reports/
+          if-no-files-found: warn
+          retention-days: 14
