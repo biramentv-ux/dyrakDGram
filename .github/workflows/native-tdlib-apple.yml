@@ -20,20 +20,6 @@ on:
       - ".github/workflows/six-client-candidate.yml"
   push:
     branches: [main]
-    paths:
-      - "mobile/native/tdlib.lock.json"
-      - "mobile/lib/td_transport.dart"
-      - "mobile/integration_test/apple_native_tdlib_test.dart"
-      - "mobile/pubspec.yaml"
-      - "apple/tdlib_flutter_plugin/**"
-      - "scripts/build_official_tdlib_apple.sh"
-      - "scripts/verify_apple_tdlib.py"
-      - "scripts/stage_apple_tdlib_flutter.py"
-      - "tests/test_apple_native_tdlib.py"
-      - ".github/workflows/native-tdlib-apple.yml"
-      - "scripts/six_client_candidate.py"
-      - "tests/test_six_client_candidate.py"
-      - ".github/workflows/six-client-candidate.yml"
 
 permissions:
   contents: read
