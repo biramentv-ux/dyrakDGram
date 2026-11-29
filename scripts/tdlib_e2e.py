@@ -14,6 +14,7 @@ import ctypes
 from datetime import datetime, timezone
 import getpass
 import hashlib
+import hmac
 import json
 import os
 from pathlib import Path
@@ -76,8 +77,9 @@ def database_key(root: Path, password: str) -> str:
 
 class NativeTDLib:
     def __init__(self, path: Path):
-        if not path.is_absolute() or not path.is_file():
-            raise ValueError("--library must be an existing absolute file path")
+        if (not path.is_absolute() or not path.is_file()
+                or path != path.resolve(strict=True)):
+            raise ValueError("--library must be a canonical absolute non-symlink file path")
         lib = ctypes.CDLL(str(path))
         self.create = lib.td_json_client_create
         self.create.argtypes = []
@@ -229,9 +231,22 @@ def private_chat_matches(event: dict, chat_id: int, peer_user_id: int) -> bool:
 
 
 def run(args) -> dict:
-    root = safe_state_root(Path(args.data_dir), args.production)
     library = Path(args.library)
-    lib_digest = hashlib.sha256(library.read_bytes()).hexdigest()
+    if (not library.is_absolute() or not library.is_file()
+            or library != library.resolve(strict=True)):
+        raise ValueError("Official TDLib path must be an absolute canonical regular file")
+    expected_hash = args.library_sha256
+    if (not isinstance(expected_hash, str) or len(expected_hash) != 64
+            or any(ch not in "0123456789abcdefABCDEF" for ch in expected_hash)):
+        raise ValueError("A pinned verified official TDLib --library-sha256 is required")
+    digest = hashlib.sha256()
+    with library.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    lib_digest = digest.hexdigest()
+    if not hmac.compare_digest(lib_digest, expected_hash.lower()):
+        raise ValueError("Native TDLib SHA-256 mismatches trusted pinned digest")
+    root = safe_state_root(Path(args.data_dir), args.production)
     passphrase = getpass.getpass("Local TEST database passphrase (not stored): ")
     key = database_key(root, passphrase)
     del passphrase
@@ -381,6 +396,7 @@ def run(args) -> dict:
 def main() -> int:
     parser = argparse.ArgumentParser(description="Human-controlled official TDLib test-server identity and send/receive probe")
     parser.add_argument("--library", required=True, help="Absolute path to verified official native TDLib")
+    parser.add_argument("--library-sha256", required=True, help="Trusted, independently verified official TDLib SHA-256")
     parser.add_argument("--data-dir", required=True, help="Absolute *unique* state root for this test account")
     parser.add_argument("--api-id", type=int, default=0, help="Public API ID; API hash is always prompted")
     parser.add_argument("--mode", choices=["identify", "send", "receive"], required=True)
