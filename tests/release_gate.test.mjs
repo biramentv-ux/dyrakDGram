@@ -3,7 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {generateKeyPairSync, sign, createHash} from 'node:crypto';
 import {canonical} from '../scripts/plugin_security.mjs';
-import {verifyCiRuns,verifyDeviceReceipts,verifyFeatureCoverage,
+import {verifyCiRuns,verifyProductionCiRuns,PRODUCTION_CI_REQUIRED,
+  verifyDeviceReceipts,verifyFeatureCoverage,
   verifyReleaseEvidence,DEVICE_TESTS,verifyScopedInventory,verifyCommunityScope} from '../scripts/release_gate.mjs';
 const sha='a'.repeat(40);
 function runs() {return {workflow_runs:[
@@ -11,6 +12,38 @@ function runs() {return {workflow_runs:[
     .map((name,i)=>({name,head_sha:sha,head_branch:'main',
       event:'push',status:'completed',conclusion:'success',id:100+i})),
 ]};}
+test('production release requires ALL official native and security checks on exact main SHA',()=>{
+  const all=runs();
+  PRODUCTION_CI_REQUIRED.forEach((name,i)=>all.workflow_runs.push({
+    name,head_sha:sha,head_branch:'main',event:'push',
+    status:'completed',conclusion:'success',id:200+i
+  }));
+  assert.equal(Object.keys(verifyProductionCiRuns(all,sha)).length,
+    4+PRODUCTION_CI_REQUIRED.length);
+  assert.throws(()=>verifyProductionCiRuns(runs(),sha),/Production native\/security CI missing/);
+  for(const name of PRODUCTION_CI_REQUIRED){
+    for(const mutation of [
+      {head_sha:'b'.repeat(40)},
+      {head_branch:'some-pr'},
+      {event:'pull_request'}
+    ]){
+      const changed=structuredClone(all);
+      Object.assign(changed.workflow_runs.find(x=>x.name===name),mutation);
+      assert.throws(()=>verifyProductionCiRuns(changed,sha),/Production native\/security CI missing/);
+    }
+    for(const status of [{status:'queued',conclusion:null},
+                         {status:'completed',conclusion:'failure'},
+                         {status:'completed',conclusion:'cancelled'}]){
+      const changed=structuredClone(all);
+      changed.workflow_runs.push({
+        ...changed.workflow_runs.find(x=>x.name===name),
+        ...status,id:900
+      });
+      assert.throws(()=>verifyProductionCiRuns(changed,sha),
+        /Production native\/security CI not green/);
+    }
+  }
+});
 test('strict production gate refuses any missing independently signed dependency audit',()=>{
   const qaTrust={schema_version:1,revoked_keys:[],trusted_keys:{}};
   assert.throws(()=>verifyReleaseEvidence({
