@@ -6,6 +6,7 @@ import 'package:dyrakdgram_mobile/i18n_packs.dart';
 
 void main() {
   setUp(() => AppLanguage.current.value = 'bg');
+  tearDown(() => AppLanguage.current.value = 'bg');
 
   test('reviewed translations have exact BG/EN/RU coverage', () {
     expect(dyrakLanguagePacks.keys.toSet(), <String>{'bg', 'en', 'ru'});
