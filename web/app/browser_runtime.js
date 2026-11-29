@@ -10,7 +10,7 @@ const METHODS = new Set([
   "sendMessage", "editMessageText", "deleteMessages",
   "searchChatMessages", "searchChatsOnServer", "getMessageProperties",
   "addMessageReaction", "removeMessageReaction", "forwardMessages",
-  "viewMessages", "getMe", "logOut",
+  "viewMessages", "getMe", "logOut", "setOption", "activateStoryStealthMode",
 ]);
 function numberId(value) {
   // Native frontend currently represents chat IDs as JS Numbers.
@@ -51,6 +51,17 @@ export function validateBrowserRequest(request, now=Math.floor(Date.now()/1000))
     if (!Number.isInteger(request.limit) || request.limit<1 || request.limit>100) {
       throw new Error("Размерът на страницата трябва да е 1–100.");
     }
+  }
+  if (method === "setOption" && (
+      request.name!=="online" || request.value?.["@type"]!=="optionValueBoolean" ||
+      typeof request.value.value!=="boolean" ||
+      Object.keys(request.value).sort().join()!=="@type,value" ||
+      Object.keys(request).some(key=>!["@type","@extra","name","value"].includes(key)))) {
+    throw new Error("Only online presence boolean is supported");
+  }
+  if (method === "activateStoryStealthMode" &&
+      Object.keys(request).some(key=>key!=="@type"&&key!=="@extra")) {
+    throw new Error("Story stealth takes no parameters");
   }
   if (method === "logOut" && Object.keys(request).some(key=>key!=="@type"&&key!=="@extra")) {
     throw new Error("Невалидна заявка за изход.");
