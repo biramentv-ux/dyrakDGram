@@ -19,6 +19,7 @@ on:
       - "scripts/stage_android_tdlib.py"
       - "scripts/build_official_tdlib_linux.sh"
       - "tests/test_stage_android_tdlib.py"
+      - "tests/test_signed_native_mobile.py"
       - "scripts/mobile_platform_config.py"
       - "scripts/mobile_platform_audit.py"
       - "tests/test_mobile_platform_audit.py"
@@ -71,6 +72,7 @@ jobs:
         run: node --test tests/plugin_security.test.mjs tests/release_gate.test.mjs
       - name: Check native Android TDLib staging and provenance denylist
         run: |
+          python3 -m unittest discover -s tests -p "test_signed_native_mobile.py"
           python3 -m unittest discover -s tests -p "test_stage_android_tdlib.py"
           python3 scripts/mobile_tdlib_audit.py --check-lock
       - name: Validate mobile LCOV coverage tool before Flutter setup
