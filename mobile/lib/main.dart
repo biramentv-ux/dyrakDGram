@@ -13,6 +13,7 @@ import 'message_schedule.dart';
 import 'sensitive_text_guard.dart';
 import 'community_features.dart';
 import 'signed_wasm_ui.dart';
+import 'spotify_links.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -753,6 +754,52 @@ class _ChatScreenState extends State<ChatScreen> {
   Timer? _typingStop;
   bool _typingStarted = false;
 
+  Future<void> _insertSpotifyLink() async {
+    if(widget.controller.streamerMask || 
+       widget.controller.activeChatId!=widget.chatId)return;
+    final field=TextEditingController();
+    String? submitted;
+    try{
+      submitted=await showDialog<String>(
+        context:context,
+        builder:(dialog)=>AlertDialog(
+          title:const I18nText('🎵 Spotify линк'),
+          content:TextField(
+            controller:field,
+            maxLength:1024,
+            decoration:InputDecoration(
+              labelText:AppLanguage.t('Постави официален Spotify линк'),
+            ),
+          ),
+          actions:[
+            TextButton(onPressed:()=>Navigator.pop(dialog),
+              child:const I18nText('Отказ')),
+            TextButton(onPressed:()=>Navigator.pop(dialog,field.text),
+              child:const I18nText('Вмъкни')),
+          ],
+        ),
+      );
+      if(submitted==null||!mounted)return;
+      final safe=SpotifyLinks.normalize(submitted);
+      final existing=_composer.text.trimRight();
+      final draft=existing.isEmpty ? safe : '$existing\n$safe';
+      if(draft.runes.length>4096)throw const FormatException('Draft too long');
+      _composer.text=draft;
+      _composer.selection=TextSelection.collapsed(offset:_composer.text.length);
+      setState((){});
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content:Text(AppLanguage.t('Spotify линкът е добавен само в черновата. Изпращането е ръчно.')),
+      ));
+    }catch(_){
+      if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content:Text(AppLanguage.t('Невалиден официален Spotify линк.')),
+      ));
+    }finally{
+      // Dispose only after the route closes and its TextField is unmounted.
+      field.dispose();
+    }
+  }
+
   void _typingChanged(String text) {
     if (text.isNotEmpty && !_typingStarted) {
       widget.controller.setTyping(true);
@@ -1206,6 +1253,13 @@ class _ChatScreenState extends State<ChatScreen> {
                             ),
                             onSubmitted: (_) => _send(),
                           ),
+                        ),
+                        IconButton(
+                          key: const Key('spotify-share-mobile'),
+                          tooltip: AppLanguage.t('Постави официален Spotify линк'),
+                          icon: const Icon(Icons.music_note_outlined),
+                          onPressed: widget.controller.streamerMask
+                              ? null : _insertSpotifyLink,
                         ),
                         IconButton(
                           key: const Key('run-native-signed-wasm'),
