@@ -84,3 +84,12 @@ body:has(.browser-notice) main{height:calc(100dvh - 140px)}
  body:has(.browser-notice) #messenger .conversation{min-height:55dvh}
  body:has(.browser-notice) #messages{min-height:30dvh}
 }
+
+.foreign-manager{margin:5px 10px;padding:10px 12px;border:1px solid #405b7c;
+  border-radius:12px;background:#192b42;font-size:12px}
+.foreign-manager summary{cursor:pointer;font-weight:700;color:#e0edff}
+.foreign-manager p{line-height:1.5;color:#ccddee;overflow-wrap:anywhere}
+.foreign-manager label{display:block;margin:8px 0;color:#b7cde7}
+.foreign-manager select{display:block;max-width:100%;width:100%;background:#15253d;
+ color:#f0f6fe;padding:8px;border:1px solid #49698e;border-radius:8px}
+.foreign-manager button{padding:8px;margin:8px 0}

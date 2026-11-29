@@ -55,6 +55,15 @@
 <label class="privacy-toggle"><input id="confirm-send" type="checkbox"> Потвърждение преди изпращане</label>
 </div>
 <label class="privacy-toggle"><input id="disable-read-receipts" type="checkbox"> Не маркирай съобщенията като прочетени <small>Само спира заявките за прочитане от този клиент. Не скрива онлайн статуса.</small></label>
+<details class="foreign-manager" id="foreign-plugin-manager">
+<summary>📦 exDesktop пакети (.plugin / .elyx / .eaf)</summary>
+<p><strong>Само проверка и карантина.</strong> Python код и Telegram hook-ове не се стартират.</p>
+<button id="foreign-plugin-import" type="button">Импортирай пакет за проверка</button>
+<label for="foreign-plugin-choice">Карантинни пакети</label>
+<select id="foreign-plugin-choice" aria-label="Импортирани exDesktop пакети" disabled></select>
+<p id="foreign-plugin-details" role="status">Няма заредени пакети.</p>
+<button id="foreign-plugin-remove" type="button" disabled>Изтрий пакета</button>
+</details>
 <div id="chats"></div><button class="logout" id="logout">Изход</button>
 </aside>
 <div class="conversation">

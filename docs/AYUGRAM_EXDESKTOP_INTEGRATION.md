@@ -51,3 +51,7 @@ A feature is not production-ready until its native platform behavior is reviewed
 ### Opt-in local credential warning
 
 Desktop and mobile now include user-opted-in warnings for common secret patterns in outgoing drafts, with an additional confirmation before send. Desktop also warns before pasting flagged clipboard text. No secret values are logged, stored, or transmitted to a detection service. Unknown secret formats may be missed, and ordinary text may produce false positives. All device approval states remain unverified.
+
+## exDesktop package inspection increment
+
+The native desktop and Flutter source now recognize actual exDesktop Python `.plugin` and Elyx/EAF ZIP structures, and can import them **only into disabled, account-scoped quarantine**. This accounts for `plugin_formats: partial_source`, not executable format compatibility. Refer to [quarantine security contract](EXDESKTOP_FORMAT_QUARANTINE.md). No runtime, hooks, or real-device approvals exist.

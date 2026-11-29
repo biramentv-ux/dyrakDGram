@@ -109,6 +109,8 @@ async function refreshProfiles() {
     profileSwitchPending = true;
     renderTemplates([]);
     renderPluginManager([]);
+    renderForeignPlugins([]);
+    $("foreign-plugin-import").disabled=true;
     $("template-import").disabled = true;
     authorization("authorizationStateWaitTdlibParameters");
     $("setup").hidden = true;
@@ -164,6 +166,50 @@ async function createProfile() {
 
 let templateExtensions = [];
 const pluginRegistry = new Map();
+
+
+/* A genuine .plugin/.elyx/.eaf inspector, NOT a Python executor.
+ * Quarantined bytes are never exposed to Telegram/TDLib or loaded as code. */
+const foreignRegistry=new Map();
+function renderForeignPlugins(entries){
+  foreignRegistry.clear();
+  const selector=$("foreign-plugin-choice");
+  selector.replaceChildren();
+  for(const item of Array.isArray(entries)?entries:[]){
+    if(!item?.sha256 || item.execution_permitted!==false ||
+       item.status!=="quarantined") continue;
+    foreignRegistry.set(String(item.sha256),item);
+    const option=document.createElement("option");
+    option.value=String(item.sha256);
+    option.textContent=String(item.name||item.id)+" (."+String(item.format||"unknown")+")";
+    selector.append(option);
+  }
+  selector.disabled=foreignRegistry.size===0||profileSwitchPending;
+  if(foreignRegistry.size) selector.value=foreignRegistry.keys().next().value;
+  updateForeignSelected();
+}
+function updateForeignSelected(){
+  const entry=foreignRegistry.get($("foreign-plugin-choice").value);
+  $("foreign-plugin-remove").disabled=!entry||profileSwitchPending;
+  $("foreign-plugin-details").textContent=entry
+    ? String(entry.id)+" · v"+String(entry.version)+" · SHA256: "+String(entry.sha256)+
+      " · КАРАНТИНА, изпълнение: ЗАБРАНЕНО"
+    : "Няма импортирани изпълними пакети.";
+}
+async function refreshForeignPlugins(){
+  if(profileSwitchPending||!window.__TAURI__?.tauri?.invoke) return;
+  const entries=await invoke("telegram_foreign_plugin_list");
+  renderForeignPlugins(entries);
+}
+async function removeForeignPlugin(){
+  if(profileSwitchPending) return;
+  const target=foreignRegistry.get($("foreign-plugin-choice").value);
+  if(!target || !confirm("Да изтрия този карантинен пакет без изпълнение?")) return;
+  try{
+    await invoke("telegram_foreign_plugin_remove",{sha256:target.sha256});
+    await refreshForeignPlugins();
+  }catch(err){toast("Карантина: "+String(err));}
+}
 
 function renderPluginManager(entries) {
   pluginRegistry.clear();
@@ -1035,6 +1081,13 @@ async function boot() {
   });
   $("template-insert").addEventListener("click", insertTemplate);
   $("plugin-toggle").addEventListener("click", togglePlugin);
+  $("foreign-plugin-choice").addEventListener("change",updateForeignSelected);
+  $("foreign-plugin-remove").addEventListener("click",removeForeignPlugin);
+  $("foreign-plugin-import").addEventListener("click",async()=>{
+    if(profileSwitchPending)return;
+    try{await invoke("telegram_foreign_plugin_import");}
+    catch(err){toast("Карантина: "+String(err));}
+  });
   $("plugin-manager-choice").addEventListener("change", updatePluginToggle);
   $("template-import").addEventListener("click", async () => {
     if (profileSwitchPending) return;
@@ -1085,6 +1138,15 @@ async function boot() {
   }
   await listen("telegram:event", (event) => eventReceived(event.payload));
   await listen("telegram:file-error", (event) => toast("Файл: " + String(event.payload)));
+  await listen("telegram:foreign-plugin",(event)=>{
+    if(profileSwitchPending)return;
+    if(event.payload?.ok){
+      toast("Пакетът е поставен в карантина. Кодът НЕ се изпълнява.");
+      refreshForeignPlugins().catch(error=>toast("Карантина: "+error));
+    }else{
+      toast("Отказан чужд плъгин: "+String(event.payload?.error||"Невалиден пакет"));
+    }
+  });
   await listen("telegram:template-extension", (event) => {
     if (profileSwitchPending) return;
     if (event.payload?.ok) {
@@ -1102,6 +1164,8 @@ async function boot() {
     await refreshProfiles();
     try { await refreshTemplates(); }
     catch (error) { toast("Шаблони: " + String(error)); }
+    try { await refreshForeignPlugins(); }
+    catch (error) { toast("Карантина: "+String(error)); }
     const status = await invoke("telegram_status");
     runtimeStatus(status);
     if (status === "ready") await request("getAuthorizationState");

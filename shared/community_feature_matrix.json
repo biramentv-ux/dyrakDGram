@@ -11,8 +11,8 @@
   "coverage_measure": "source_implemented is NOT physical-device verified; partial_source is NOT feature parity",
   "count": 64,
   "status_totals": {
-    "partial_source": 4,
-    "not_implemented": 51,
+    "partial_source": 5,
+    "not_implemented": 50,
     "source_implemented": 7,
     "blocked_claim": 2
   },
@@ -5075,9 +5075,9 @@
       "id": "plugin_formats",
       "label": "exteraGram .plugin/.elyx/.eaf compatibility",
       "origin": "exDesktop",
-      "status": "not_implemented",
+      "status": "partial_source",
       "risk": "code_execution",
-      "notes": "Do not execute unsigned Python/Java/Android compatibility code.",
+      "notes": "Real .plugin Python metadata and .elyx/.eaf ZIP refmap/metainfo inspection on desktop and mobile, with account-scoped inert SHA256 quarantine/import/delete. NO Python runtime, hooks, Java/Android bridge, capabilities, or executable sandbox. Unverified on physical devices.",
       "platforms": {
         "windows": "unverified",
         "macos": "unverified",
@@ -5090,10 +5090,10 @@
       "physical_device_evidence": [],
       "acceptance": {
         "functional": [
-          "Reject foreign executable packages until a reviewed format parser and isolated runtime exist; never auto-execute .plugin/.elyx/.eaf."
+          "Import a genuine .plugin/.elyx/.eaf package through OS picker; list its identity and SHA256 in the appropriate authorized account's quarantine; remove it without executing code. Test archive traversal/symlinks, quota and duplicate guards on native source."
         ],
         "negative": [
-          "Fail closed on invalid input, expired session, profile switch and missing permission; never create synthetic Telegram acknowledgements."
+          "No foreign code may be evaluated, interpreted, imported as executable plugin or permitted to issue TDLib requests. Packages cannot become enabled; unsigned/untrusted packages are quarantined only. Zero ambient filesystem/network capabilities."
         ],
         "evidence_required": [
           "automated_regression",

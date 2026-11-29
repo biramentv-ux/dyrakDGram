@@ -157,6 +157,52 @@ class _MobileHomeState extends State<MobileHome> {
                       }
                     },
                   ),
+                const ListTile(
+                  title: Text('📦 exDesktop: .plugin / .elyx / .eaf'),
+                  subtitle: Text('Безопасна инспекция и карантина. '
+                      'Изпълнение на Python код и Telegram hook-ове е забранено.'),
+                ),
+                for(final entry in widget.controller.foreignQuarantine.reports)
+                  ListTile(
+                    title: Text('${entry.name} (.${entry.format})'),
+                    subtitle: Text('${entry.id} · SHA256 ${entry.sha256.substring(0,12)}… '
+                        '· КАРАНТИНА (не се изпълнява)'),
+                    trailing: IconButton(
+                      icon: const Icon(Icons.delete_outline),
+                      tooltip: 'Премахни пакета от карантината',
+                      onPressed: () async {
+                        final accepted=await showDialog<bool>(
+                          context: context,
+                          builder: (dialog) => AlertDialog(
+                            title: const Text('Премахване на карантинен пакет'),
+                            content: Text('Да изтрия ${entry.name}? Нищо не е изпълнявано.'),
+                            actions: [
+                              TextButton(onPressed:()=>Navigator.pop(dialog,false),
+                                child:const Text('Отказ')),
+                              TextButton(onPressed:()=>Navigator.pop(dialog,true),
+                                child:const Text('Изтрий')),
+                            ],
+                          ),
+                        );
+                        if(accepted!=true||!sheetContext.mounted)return;
+                        try {
+                          await widget.controller.removeForeignPlugin(entry.sha256);
+                          if(sheetContext.mounted)refresh((){});
+                        }catch(error){_showError(error);}
+                      },
+                    ),
+                  ),
+                ListTile(
+                  leading: const Icon(Icons.inventory_2_outlined),
+                  title: const Text('Провери .plugin / .elyx / .eaf'),
+                  subtitle: const Text('Импорт до 8 MiB, без изпълнение на код'),
+                  onTap: () async {
+                    try {
+                      await widget.controller.importForeignPlugin();
+                      if(sheetContext.mounted)refresh((){});
+                    }catch(error){_showError(error);}
+                  },
+                ),
                 ListTile(
                   leading: const Icon(Icons.add),
                   title: const Text('Импортирай JSON шаблони'),
