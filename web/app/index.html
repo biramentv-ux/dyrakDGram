@@ -53,6 +53,12 @@
 <input id="auth-value" type="text" required autocomplete="off">
 <button>Продължи</button>
 </form>
+<section id="auth-code-delivery" class="auth-code-delivery" aria-label="Потвърждение на телефонния номер" hidden>
+  <p id="auth-code-channel" role="status" aria-live="polite"></p>
+  <p id="auth-code-next" class="hint"></p>
+  <button id="auth-code-resend" type="button" disabled>Изпрати код отново</button>
+  <p class="hint">Telegram определя дали кодът пристига чрез SMS, в приложението или по друг метод. SMS не може да бъде гарантиран.</p>
+</section>
 <div id="qr-login-choice" hidden>
   <button id="qr-login-start" type="button">📱 Вход с QR код</button>
   <p class="hint">Вече имаш Telegram на телефона? Свържи този браузър, без да въвеждаш телефонния номер.</p>
