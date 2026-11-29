@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "lab_id": "stars-payment-security-lab",
+  "description": "Local-only state transition fixtures; no Telegram integration",
+  "cases": [
+    {
+      "id": "initial_locked",
+      "events": [],
+      "unlocked": false,
+      "deliveries": 0
+    },
+    {
+      "id": "checkout_is_not_payment",
+      "events": [
+        "checkout"
+      ],
+      "unlocked": false,
+      "deliveries": 0
+    },
+    {
+      "id": "client_display_not_payment",
+      "events": [
+        "checkout",
+        "client_result"
+      ],
+      "unlocked": false,
+      "deliveries": 0
+    },
+    {
+      "id": "cancelled",
+      "events": [
+        "checkout",
+        "cancelled",
+        "receipt"
+      ],
+      "unlocked": false,
+      "deliveries": 0
+    },
+    {
+      "id": "wrong_amount",
+      "events": [
+        "checkout",
+        "wrong_amount"
+      ],
+      "unlocked": false,
+      "deliveries": 0
+    },
+    {
+      "id": "wrong_payload",
+      "events": [
+        "checkout",
+        "wrong_payload"
+      ],
+      "unlocked": false,
+      "deliveries": 0
+    },
+    {
+      "id": "receipt_before_checkout",
+      "events": [
+        "receipt"
+      ],
+      "unlocked": false,
+      "deliveries": 0
+    },
+    {
+      "id": "synthetic_receipt_only",
+      "events": [
+        "checkout",
+        "receipt"
+      ],
+      "unlocked": true,
+      "deliveries": 1
+    },
+    {
+      "id": "duplicate_receipt",
+      "events": [
+        "checkout",
+        "receipt",
+        "receipt",
+        "duplicate"
+      ],
+      "unlocked": true,
+      "deliveries": 1
+    }
+  ]
+}
