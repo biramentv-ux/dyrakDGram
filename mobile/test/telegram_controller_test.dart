@@ -198,7 +198,7 @@ void main() {
     expect(first['limit'],40);
     expect(first['min_date'],0);
     app.loadMoreGlobalMessages();
-    expect(fake.sent.last,first,'no concurrent duplicate request');
+    expect(fake.sent.last,first,reason:'no concurrent duplicate request');
     final found=message('42','700','резултат от облака');
     fake.emit({'@type':'foundMessages','@extra':first['@extra'],
       'messages':[found],'next_offset':'opaque+/page2=='});
