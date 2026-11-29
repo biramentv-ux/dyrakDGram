@@ -70,7 +70,7 @@ export function stageGithubPages({source=join(REPOSITORY,"web/browser-dist"),
   }
   rmSync(output,{recursive:true,force:true});
   mkdirSync(output,{recursive:true});
-  cpSync(source,output,{recursive:true,force:true,recursive:true});
+  cpSync(source,output,{recursive:true,force:true});
   // GitHub Pages has no configurable CSP response headers. Meta CSP enforces
   // script/worker/network restrictions, but cannot enforce frame-ancestors.
   const additions=[
