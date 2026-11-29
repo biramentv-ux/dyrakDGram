@@ -46,6 +46,10 @@ class GhostJournal {
 
   void clear() => _entries.clear();
 
+  void clearChat(String chatId) {
+    _entries.removeWhere((entry) => entry.chatId == chatId);
+  }
+
   void _prune() {
     final cutoff = _now().subtract(retention);
     _entries.removeWhere((entry) => !entry.savedAt.isAfter(cutoff));
