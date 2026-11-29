@@ -578,7 +578,30 @@ const formStates = {
   authorizationStateWaitEmailCode: [tr("Имейл код"), tr("Въведи кода от имейла."), tr("Код"), "text", "checkAuthenticationEmailCode"]
 };
 
-function authorization(state) {
+let qrRequestPending=false;
+function clearQrLogin() {
+  $("qr-login-panel").hidden=true;
+  $("qr-login-status").textContent="";
+  window.DyrakQrLogin?.clear($("qr-login-canvas"));
+}
+async function beginQrLogin() {
+  if (currentState!=="authorizationStateWaitPhoneNumber" ||
+      qrRequestPending || profileSwitchPending) return;
+  qrRequestPending=true;
+  $("qr-login-start").disabled=true;
+  try {
+    // TDLib generates the login token. Never generate our own token or
+    // expose the official tg://login URL to any service or untrusted plugin.
+    await request("requestQrCodeAuthentication",{other_user_ids:[]},"qr-login");
+  } catch (_error) {
+    // Error strings can originate from remote services; do not log tokens.
+    toast(tr("QR входът не може да започне. Опитай отново или влез с телефон."));
+  } finally {
+    qrRequestPending=false;
+    $("qr-login-start").disabled=currentState!=="authorizationStateWaitPhoneNumber";
+  }
+}
+function authorization(state, details=null) {
   if (currentState === "authorizationStateReady" && state !== "authorizationStateReady") {
     purgeGhostJournal();
     window.DyrakSignedPlugins?.reset();
@@ -598,6 +621,24 @@ function authorization(state) {
     $("chat-title").textContent = tr("Избери разговор");
   }
   currentState = state;
+  const showingQr=state==="authorizationStateWaitOtherDeviceConfirmation";
+  $("qr-login-choice").hidden=state!=="authorizationStateWaitPhoneNumber";
+  $("qr-login-start").disabled=qrRequestPending || state!=="authorizationStateWaitPhoneNumber";
+  if (showingQr) {
+    $("qr-login-panel").hidden=false;
+    const link=details?.link;
+    try {
+      if (!window.DyrakQrLogin?.validLink(link))
+        throw new Error("Invalid QR login token");
+      window.DyrakQrLogin.render($("qr-login-canvas"),link);
+      $("qr-login-status").textContent=tr("Сканирай QR кода в Telegram и потвърди влизането на телефона.");
+    } catch (_error) {
+      window.DyrakQrLogin?.clear($("qr-login-canvas"));
+      $("qr-login-status").textContent=tr("QR кодът не е наличен. Опитай ново влизане.");
+    }
+  } else {
+    clearQrLogin();
+  }
   updateSecretChatAction();
   updatePythonSelected();
   $("global-search-query").disabled=state!=="authorizationStateReady";
@@ -1211,9 +1252,9 @@ function eventReceived(event) {
   const type = event?.["@type"];
   const extra = String(event?.["@extra"] || "");
   if (type === "updateAuthorizationState") {
-    authorization(event.authorization_state?.["@type"] || "");
+    authorization(event.authorization_state?.["@type"] || "",event.authorization_state);
   } else if (type?.startsWith("authorizationState")) {
-    authorization(type);
+    authorization(type,event);
   } else if (type === "updateConnectionState") {
     const statuses = {
       connectionStateWaitingForNetwork: tr("Чакане на интернет…"),
@@ -1600,6 +1641,7 @@ async function boot() {
   });
   $("setup").addEventListener("submit", configure);
   $("login").addEventListener("submit", login);
+  $("qr-login-start").addEventListener("click", beginQrLogin);
   $("compose").addEventListener("submit", compose);
   $("refresh").addEventListener("click", refresh);
   $("register").addEventListener("submit", register);
