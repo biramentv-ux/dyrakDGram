@@ -80,3 +80,7 @@ The settings include a local-only draft check for common API token and password 
 ## Inert third-party plugin quarantine
 
 After verified Telegram authorization, use **Плъгини → Провери .plugin / .elyx / .eaf** to inspect file structure, view account-scoped SHA-256 quarantine entries and remove them. Python and Elyx code is not executed, and no Telegram hooks are installed. See [format details](../docs/EXDESKTOP_FORMAT_QUARANTINE.md).
+
+## Native Android/iOS signed WASM text extensions
+
+The Flutter app now contains a signed, zero-import `wasm_pure` text transformation manager and runs admitted modules using the pinned pure-Dart WASD interpreter in a **killable Dart isolate**. Choose a signed `.json` manifest, matching `.wasm` and Ed25519 SPKI public key; verify the displayed key fingerprint independently, grant signer trust and `text.transform_local` in two distinct consent controls. Execution runs only on the current message draft and requires a second click to insert into the editor. Revocation/logout/chat switch terminate running isolates. No code is granted Telegram credentials or arbitrary OS imports. This is not a certified kernel sandbox. For test, ABI and release blockers see [signed mobile WASM](../docs/SIGNED_WASM_MOBILE.md). Native TDLib device QA is still outstanding.
