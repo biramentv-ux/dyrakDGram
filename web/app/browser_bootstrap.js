@@ -3,9 +3,10 @@
 import {createBrowserRuntime} from "./browser_runtime.js";
 
 const message=document.getElementById("browser-notice");
+const tr = (value, values) => window.DyrakI18n?.t(value, values) ?? value;
 const setInfo=(text)=>{if(message) message.textContent=text;};
 try {
-  if(!window.isSecureContext) throw new Error("Нужен е HTTPS или localhost.");
+  if(!window.isSecureContext) throw new Error(tr("Нужен е HTTPS или localhost."));
   const library=window.tdweb;
   const TdClient=library?.default||library?.TdClient||library;
   const runtime=createBrowserRuntime({TdClient});
@@ -26,7 +27,7 @@ try {
     "Без собствен backend и без запазена парола за базата. Ползвай личен браузър. "+
     "Съвместимостта и сигурността на TDWeb изискват допълнителни реални проверки.");
 } catch(error) {
-  const detail=String(error?.message||"TDWeb не е наличен.");
+  const detail=String(error?.message||tr("TDWeb не е наличен."));
   window.DyrakWebRuntime={
     tauri:{invoke:async command=>command==="telegram_status"?"error: "+detail:
        command==="telegram_profile_list"?{profiles:[],selected_id:"",restart_required:false}:
@@ -34,6 +35,6 @@ try {
        Promise.reject(new Error(detail))},
     event:{listen:async()=>()=>{}}
   };
-  setInfo("Уеб режимът не може да стартира: "+detail);
+  setInfo(tr("Уеб режимът не може да стартира: ")+detail);
 }
 await import("./app.js");
