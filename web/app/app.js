@@ -778,6 +778,23 @@ function renderChats() {
   }
 }
 
+function insertSpotifyShareLink(){
+  if (currentState!=="authorizationStateReady" || streamerMode ||
+      profileSwitchPending || activeChat===null) return;
+  const raw=prompt(tr("Постави официален Spotify линк (песен, албум, плейлист, изпълнител или подкаст):"),"");
+  if(raw==null)return;
+  try{
+    const canonical=window.DyrakSpotifyLinks.normalizeSpotifyLink(raw);
+    const prior=$("message").value.trimEnd();
+    const next=prior ? prior+"\n"+canonical : canonical;
+    if(Array.from(next).length>4096)throw Error("Draft too long");
+    $("message").value=next;
+    drafts.set(activeChat,next);
+    updateCharacterCounter();
+    toast(tr("Spotify линкът е добавен само в черновата. Изпращането е ръчно."));
+  }catch(_){toast(tr("Невалиден официален Spotify линк."));}
+}
+
 function updateSecretChatAction() {
   const chat=chats.get(activeChat);
   const button=$("new-secret-chat");
@@ -787,6 +804,8 @@ function updateSecretChatAction() {
     Number.isSafeInteger(chat.type.user_id) && chat.type.user_id>0;
   button.hidden=!canStart;
   button.disabled=!canStart;
+  $("spotify-share").disabled=activeChat===null ||
+    currentState!=="authorizationStateReady" || profileSwitchPending || streamerMode;
 }
 function openChat(chat) {
       if (activeChat !== null) drafts.set(activeChat, $("message").value);
@@ -1589,6 +1608,7 @@ async function boot() {
     if($("global-search-query").value.trim()!==globalSearchQuery)resetGlobalSearch();
   });
   $("new-secret-chat").addEventListener("click",createNativeSecretChat);
+  $("spotify-share").addEventListener("click",insertSpotifyShareLink);
   $("search-clear").addEventListener("click", clearMessageSearch);
   $("cancel-reply").addEventListener("click", () => { replyTo = null; showReply(); });
   $("forward-confirm").addEventListener("click", submitForward);
