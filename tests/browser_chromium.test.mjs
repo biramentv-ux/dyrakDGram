@@ -113,10 +113,10 @@ test("real Chromium loads self-hosted TDWeb worker and reaches Telegram login se
     document.getElementById("signed-plugin-insert").click();
   });
   assert.equal(await page.locator("#message").inputValue(),"Тест за подписан WASM");
-  assert.match(await page.locator("#signed-plugin-status").innerText(),/вмъкнат само в редактора/);
+  assert.match(await page.locator("#signed-plugin-status").textContent(),/вмъкнат само в редактора/);
   await page.evaluate(()=>document.getElementById("signed-plugin-revoke").click());
   assert.equal(await page.locator("#signed-plugin-run").isDisabled(),true);
-  assert.match(await page.locator("#signed-plugin-details").innerText(),/ОТНЕТО/);
+  assert.match(await page.locator("#signed-plugin-details").textContent(),/ОТНЕТО/);
   assert.equal(errors.length,0,"WASM UI introduced console errors: "+errors.join("; "));
   await page.setViewportSize({width:390,height:780});
   assert.equal(await page.locator("#browser-notice").isVisible(),true);
