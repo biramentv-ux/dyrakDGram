@@ -33,6 +33,15 @@ test("real Chromium loads self-hosted TDWeb worker and reaches Telegram login se
   assert.match(await page.title(),/dyrakDGram Web/);
   assert.equal(await page.locator("#browser-notice").isVisible(),true);
   assert.equal(await page.locator("#profile-create").isVisible(),false);
+  // Exercise actual DOM translations in Chromium before Telegram/WASM checks.
+  // Force BG for the legacy WASM safety assertions, regardless of runner locale.
+  assert.equal(await page.evaluate(()=>window.DyrakI18n.setLanguage("en")),true);
+  assert.equal(await page.locator("#send").textContent(),"Send");
+  assert.equal(await page.locator("#message").getAttribute("placeholder"),"Write a message…");
+  assert.equal(await page.evaluate(()=>window.DyrakI18n.setLanguage("ru")),true);
+  assert.equal(await page.locator("#send").textContent(),"Отправить");
+  assert.equal(await page.evaluate(()=>window.DyrakI18n.setLanguage("bg")),true);
+  assert.equal(await page.locator("#send").textContent(),"Изпрати");
   // The tdweb package must run its WASM worker and emit the real TDLib
   // authorization state, not merely render static login placeholders.
   try {
