@@ -23,6 +23,11 @@ on:
       - "tests/release_gate.test.mjs"
       - "scripts/six_client_candidate.py"
       - "tests/test_six_client_candidate.py"
+      - "scripts/sign_ios_ipa.sh"
+      - "scripts/sign_android_apk.sh"
+      - "scripts/sign_notarize_macos.sh"
+      - "scripts/sign_linux_archive.sh"
+      - "tests/test_owner_signing_scripts.py"
       - ".github/workflows/six-client-candidate.yml"
       - ".github/workflows/mobile.yml"
   workflow_dispatch:
@@ -59,6 +64,8 @@ jobs:
         run: node --test tests/native_dependency_review.test.mjs
       - name: Validate all six TDLib/TDWeb target runtimes and native source pins
         run: python3 -m unittest discover -s tests -p "test_multiplatform_native.py"
+      - name: Verify safe owner-only real mobile signing and desktop publisher scripts
+        run: python3 -m unittest discover -s tests -p "test_owner_signing_scripts.py"
       - name: Check native Android TDLib staging and provenance denylist
         run: |
           python3 -m unittest discover -s tests -p "test_signed_native_mobile.py"
