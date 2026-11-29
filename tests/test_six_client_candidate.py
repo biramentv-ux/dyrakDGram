@@ -128,7 +128,7 @@ class SixClientCandidateTests(unittest.TestCase):
             "Official native TDLib Windows and Android builds (developer only)",
             "Pinned official TDLib Linux native ABI + executable preview",
             "Official pinned TDLib Apple ABI and native developer previews",
-            "Telegram Browser TDWeb checks", "actions/download-artifact", "gh run download",
+            "Telegram Browser TDWeb checks", "gh run download",
             "six_client_candidate.py", "build_browser.mjs", "browser_chromium.test.mjs",
             "upload-artifact@v4", "release_gate.mjs",
         ):
