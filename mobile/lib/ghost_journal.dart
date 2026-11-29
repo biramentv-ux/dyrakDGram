@@ -36,6 +36,7 @@ class GhostJournal {
   final int maxEntries;
   final Duration retention;
   final List<GhostTextEntry> _entries = [];
+  void Function(GhostTextEntry)? onCapture;
   bool enabled = false;
 
   void setEnabled(bool value) {
@@ -90,10 +91,12 @@ class GhostJournal {
             entry.chatId == chatId && entry.messageId == messageId)) {
       return false;
     }
-    _entries.add(GhostTextEntry(
+    final entry = GhostTextEntry(
       chatId: chatId, messageId: messageId,
-      text: text, kind: kind, savedAt: _now()));
+      text: text, kind: kind, savedAt: _now());
+    _entries.add(entry);
     _prune();
+    onCapture?.call(entry);
     return true;
   }
 
