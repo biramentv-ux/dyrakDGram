@@ -966,6 +966,266 @@
       "bg": "Съобщението е твърде дълго.",
       "en": "Message is too long.",
       "ru": "Сообщение слишком длинное."
+    },
+    "Русский": {
+      "bg": "Русский",
+      "en": "Russian",
+      "ru": "Русский"
+    },
+    "Няма заредена официална TDLib библиотека. Виж mobile/README.md за свързване на Android/iOS.": {
+      "bg": "Няма заредена официална TDLib библиотека. Виж mobile/README.md за свързване на Android/iOS.",
+      "en": "Official TDLib library not installed. See mobile/README.md for Android/iOS setup.",
+      "ru": "Официальная библиотека TDLib не установлена. См. mobile/README.md для настройки Android/iOS."
+    },
+    "Въведи личните си API ID и API hash от my.telegram.org. Ключът за локалната база се пази в Android Keystore или iOS Keychain. Няма демонстрационни разговори.": {
+      "bg": "Въведи личните си API ID и API hash от my.telegram.org. Ключът за локалната база се пази в Android Keystore или iOS Keychain. Няма демонстрационни разговори.",
+      "en": "Enter your API ID and API hash from my.telegram.org. The database key is stored in Android Keystore or iOS Keychain. No demo conversations.",
+      "ru": "Введите свой API ID и API hash с my.telegram.org. Ключ базы хранится в Android Keystore или iOS Keychain. Демонстрационных чатов нет."
+    },
+    "Локална поверителност и филтри. Не представляват пълен Telegram Ghost Mode.": {
+      "bg": "Локална поверителност и филтри. Не представляват пълен Telegram Ghost Mode.",
+      "en": "Local privacy controls and filters. Not a full Telegram Ghost Mode.",
+      "ru": "Локальные настройки приватности и фильтры. Это не полноценный Ghost Mode Telegram."
+    },
+    "Само маскиране в приложението. Не блокира заснемането на екрана от ОС.": {
+      "bg": "Само маскиране в приложението. Не блокира заснемането на екрана от ОС.",
+      "en": "Masking inside the app only. Does not prevent OS screen capture.",
+      "ru": "Маскировка только внутри приложения. Не блокирует запись экрана средствами ОС."
+    },
+    "Изключва заявките sendChatAction от този клиент. Не скрива онлайн присъствие.": {
+      "bg": "Изключва заявките sendChatAction от този клиент. Не скрива онлайн присъствие.",
+      "en": "Disables this client's sendChatAction requests. Does not hide online presence.",
+      "ru": "Отключает sendChatAction в этом клиенте. Не скрывает нахождение в сети."
+    },
+    "Само локална проверка на черновата. Не гарантира откриване на всички тайни.": {
+      "bg": "Само локална проверка на черновата. Не гарантира откриване на всички тайни.",
+      "en": "Checks the draft locally only. Cannot detect every secret.",
+      "ru": "Проверяет черновик только локально. Не гарантирует обнаружения всех секретов."
+    },
+    "Съобщението може да съдържа парола или API ключ. Проверете получателя. Все пак да изпратите?": {
+      "bg": "Съобщението може да съдържа парола или API ключ. Проверете получателя. Все пак да изпратите?",
+      "en": "The message may contain a password or API key. Verify the recipient. Send anyway?",
+      "ru": "Сообщение может содержать пароль или ключ API. Проверьте получателя. Всё равно отправить?"
+    },
+    "Телефон с международен код": {
+      "bg": "Телефон с международен код",
+      "en": "Phone with country code",
+      "ru": "Телефон с международным кодом"
+    },
+    "Telegram код": {
+      "bg": "Telegram код",
+      "en": "Telegram code",
+      "ru": "Код Telegram"
+    },
+    "Парола за двустепенна защита": {
+      "bg": "Парола за двустепенна защита",
+      "en": "Two-step verification password",
+      "ru": "Пароль двухэтапной аутентификации"
+    },
+    "Имейл адрес": {
+      "bg": "Имейл адрес",
+      "en": "Email address",
+      "ru": "Адрес электронной почты"
+    },
+    "Код от имейл": {
+      "bg": "Код от имейл",
+      "en": "Email code",
+      "ru": "Код из письма"
+    },
+    "Собствено име": {
+      "bg": "Собствено име",
+      "en": "First name",
+      "ru": "Имя"
+    },
+    "Telegram изисква официален Premium абонамент за този вход.": {
+      "bg": "Telegram изисква официален Premium абонамент за този вход.",
+      "en": "Telegram requires an official Premium subscription for this sign-in.",
+      "ru": "Для этого входа Telegram требует официальную подписку Premium."
+    },
+    "САМО ЛОКАЛНА СИМУЛАЦИЯ. Не изпраща заявки към Telegram и не отключва чуждо съдържание.": {
+      "bg": "САМО ЛОКАЛНА СИМУЛАЦИЯ. Не изпраща заявки към Telegram и не отключва чуждо съдържание.",
+      "en": "LOCAL SIMULATION ONLY. Does not contact Telegram or unlock third-party content.",
+      "ru": "ТОЛЬКО ЛОКАЛЬНАЯ СИМУЛЯЦИЯ. Не обращается к Telegram и не открывает чужой контент."
+    },
+    "Тестова поръчка: lab-order-001, 30 фиктивни Stars (XTR)": {
+      "bg": "Тестова поръчка: lab-order-001, 30 фиктивни Stars (XTR)",
+      "en": "Test order: lab-order-001, 30 fictional Stars (XTR)",
+      "ru": "Тестовый заказ: lab-order-001, 30 условных Stars (XTR)"
+    },
+    "САМО ТЕСТ: фиктивното съдържание е отключено.": {
+      "bg": "САМО ТЕСТ: фиктивното съдържание е отключено.",
+      "en": "TEST ONLY: fictional content unlocked.",
+      "ru": "ТОЛЬКО ТЕСТ: условный контент открыт."
+    },
+    "САМО ТЕСТ: съдържанието остава заключено.": {
+      "bg": "САМО ТЕСТ: съдържанието остава заключено.",
+      "en": "TEST ONLY: content remains locked.",
+      "ru": "ТОЛЬКО ТЕСТ: контент остаётся закрытым."
+    },
+    "Тестови доставки: {count}": {
+      "bg": "Тестови доставки: {count}",
+      "en": "Test deliveries: {count}",
+      "ru": "Тестовых доставок: {count}"
+    },
+    "🧩 Подписани WASM плъгини": {
+      "bg": "🧩 Подписани WASM плъгини",
+      "en": "🧩 Signed WASM plugins",
+      "ru": "🧩 Подписанные плагины WASM"
+    },
+    "Android / iOS: pure Dart WASM интерпретатор в прекратим isolate. Само текст до 1024 UTF-8 байта, без WASI, файлове, мрежа и Telegram API. Това НЕ е отделен OS процес или сертифициран sandbox.": {
+      "bg": "Android / iOS: pure Dart WASM интерпретатор в прекратим isolate. Само текст до 1024 UTF-8 байта, без WASI, файлове, мрежа и Telegram API. Това НЕ е отделен OS процес или сертифициран sandbox.",
+      "en": "Android / iOS: pure-Dart WASM interpreter in a terminable isolate. Text only, up to 1024 UTF-8 bytes, without WASI, file, network or Telegram API access. NOT a separate OS process or certified sandbox.",
+      "ru": "Android / iOS: интерпретатор WASM на чистом Dart в останавливаемом isolate. Только текст до 1024 байт UTF-8, без WASI, файлов, сети и Telegram API. Это НЕ отдельный процесс ОС и НЕ сертифицированная песочница."
+    },
+    "1. Подписан JSON (.json)": {
+      "bg": "1. Подписан JSON (.json)",
+      "en": "1. Signed JSON (.json)",
+      "ru": "1. Подписанный JSON (.json)"
+    },
+    "2. WASM модул (.wasm)": {
+      "bg": "2. WASM модул (.wasm)",
+      "en": "2. WASM module (.wasm)",
+      "ru": "2. Модуль WASM (.wasm)"
+    },
+    "3. Ed25519 SPKI ключ (base64)": {
+      "bg": "3. Ed25519 SPKI ключ (base64)",
+      "en": "3. Ed25519 SPKI key (base64)",
+      "ru": "3. Ключ Ed25519 SPKI (base64)"
+    },
+    "Провери Ed25519 + SHA-256": {
+      "bg": "Провери Ed25519 + SHA-256",
+      "en": "Verify Ed25519 + SHA-256",
+      "ru": "Проверить Ed25519 + SHA-256"
+    },
+    "Доверявам се на този издател САМО за текущата сесия.": {
+      "bg": "Доверявам се на този издател САМО за текущата сесия.",
+      "en": "Trust this publisher for this session ONLY.",
+      "ru": "Доверять этому издателю ТОЛЬКО в текущей сессии."
+    },
+    "Разрешавам само text.transform_local за тази версия.": {
+      "bg": "Разрешавам само text.transform_local за тази версия.",
+      "en": "Grant text.transform_local for this version only.",
+      "ru": "Разрешить только text.transform_local для этой версии."
+    },
+    "Инсталирай с изрично съгласие": {
+      "bg": "Инсталирай с изрично съгласие",
+      "en": "Install with explicit consent",
+      "ru": "Установить с явного согласия"
+    },
+    "Изисква се потвърден Telegram акаунт.": {
+      "bg": "Изисква се потвърден Telegram акаунт.",
+      "en": "Verified Telegram account required.",
+      "ru": "Требуется подтверждённый аккаунт Telegram."
+    },
+    "🧩 WASM обработка на черновата": {
+      "bg": "🧩 WASM обработка на черновата",
+      "en": "🧩 WASM draft transformation",
+      "ru": "🧩 Обработка черновика через WASM"
+    },
+    "Подава се САМО текущият текст, не историята на чата. Резултатът не се изпраща автоматично.": {
+      "bg": "Подава се САМО текущият текст, не историята на чата. Резултатът не се изпраща автоматично.",
+      "en": "Only the current text is provided, not the chat history. Results are never auto-sent.",
+      "ru": "Передаётся ТОЛЬКО текущий текст, не история чата. Результат не отправляется автоматически."
+    },
+    "Няма разрешени плъгини": {
+      "bg": "Няма разрешени плъгини",
+      "en": "No permitted plugins",
+      "ru": "Нет разрешённых плагинов"
+    },
+    "▶ Изпълни": {
+      "bg": "▶ Изпълни",
+      "en": "▶ Run",
+      "ru": "▶ Запустить"
+    },
+    "ПРЕГЛЕД:": {
+      "bg": "ПРЕГЛЕД:",
+      "en": "PREVIEW:",
+      "ru": "ПРЕДПРОСМОТР:"
+    },
+    "Вмъкни в редактора (НЕ изпращай)": {
+      "bg": "Вмъкни в редактора (НЕ изпращай)",
+      "en": "Insert into editor (DO NOT send)",
+      "ru": "Вставить в редактор (НЕ отправлять)"
+    },
+    "КАРАНТИНА (не се изпълнява)": {
+      "bg": "КАРАНТИНА (не се изпълнява)",
+      "en": "QUARANTINED (not executed)",
+      "ru": "КАРАНТИН (не выполняется)"
+    },
+    "ПРЕГЛЕД": {
+      "bg": "ПРЕГЛЕД",
+      "en": "PREVIEW",
+      "ru": "ПРЕДПРОСМОТР"
+    },
+    "Невалиден Telegram API ID или API hash.": {
+      "bg": "Невалиден Telegram API ID или API hash.",
+      "en": "Invalid Telegram API ID or API hash.",
+      "ru": "Неверный Telegram API ID или API hash."
+    },
+    "Нативната TDLib библиотека липсва или не може да се зареди.": {
+      "bg": "Нативната TDLib библиотека липсва или не може да се зареди.",
+      "en": "Native TDLib library missing or unable to load.",
+      "ru": "Нативная библиотека TDLib отсутствует или не загружается."
+    },
+    "Търсене в Telegram…": {
+      "bg": "Търсене в Telegram…",
+      "en": "Searching Telegram…",
+      "ru": "Поиск в Telegram…"
+    },
+    "Няма резултати.": {
+      "bg": "Няма резултати.",
+      "en": "No results.",
+      "ru": "Нет результатов."
+    },
+    "Зареждане…": {
+      "bg": "Зареждане…",
+      "en": "Loading…",
+      "ru": "Загрузка…"
+    },
+    "Свързан": {
+      "bg": "Свързан",
+      "en": "Connected",
+      "ru": "Подключено"
+    },
+    "Чакане на интернет…": {
+      "bg": "Чакане на интернет…",
+      "en": "Waiting for internet…",
+      "ru": "Ожидание интернета…"
+    },
+    "Свързване към Telegram…": {
+      "bg": "Свързване към Telegram…",
+      "en": "Connecting to Telegram…",
+      "ru": "Подключение к Telegram…"
+    },
+    "Синхронизиране…": {
+      "bg": "Синхронизиране…",
+      "en": "Synchronizing…",
+      "ru": "Синхронизация…"
+    },
+    "Свързване чрез прокси…": {
+      "bg": "Свързване чрез прокси…",
+      "en": "Connecting through proxy…",
+      "ru": "Подключение через прокси…"
+    },
+    "Планирането не е изпълнено: {error}": {
+      "bg": "Планирането не е изпълнено: {error}",
+      "en": "Scheduling failed: {error}",
+      "ru": "Не удалось запланировать: {error}"
+    },
+    "Да блокирам {signer} до приключване на сесията?": {
+      "bg": "Да блокирам {signer} до приключване на сесията?",
+      "en": "Block {signer} until the session ends?",
+      "ru": "Заблокировать {signer} до конца сессии?"
+    },
+    "Да изтрия {name}? Нищо не е изпълнявано.": {
+      "bg": "Да изтрия {name}? Нищо не е изпълнявано.",
+      "en": "Delete {name}? Nothing has been executed.",
+      "ru": "Удалить {name}? Ничего не запускалось."
+    },
+    "Telegram ще изпрати това съобщение на {date} {time}. Да продължа?": {
+      "bg": "Telegram ще изпрати това съобщение на {date} {time}. Да продължа?",
+      "en": "Telegram will send this message on {date} at {time}. Continue?",
+      "ru": "Telegram отправит сообщение {date} в {time}. Продолжить?"
     }
   }
 }
