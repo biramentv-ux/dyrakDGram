@@ -3,7 +3,7 @@
 // Never proxy Telegram credentials, messages or session state to dyrakDGram.
 const METHODS = new Set([
   "getAuthorizationState", "setAuthenticationPhoneNumber",
-  "checkAuthenticationCode", "checkAuthenticationPassword",
+  "checkAuthenticationCode", "resendAuthenticationCode", "checkAuthenticationPassword",
   "setAuthenticationEmailAddress", "checkAuthenticationEmailCode",
   "registerUser", "requestQrCodeAuthentication",
   "getChats", "loadChats", "getChat", "getChatHistory",
@@ -21,6 +21,14 @@ export function validateBrowserRequest(request, now=Math.floor(Date.now()/1000))
       !METHODS.has(request["@type"])) throw new Error("Неподдържана TDLib операция.");
   if (JSON.stringify(request).length > 128*1024) throw new Error("Прекалено голяма заявка.");
   const method=request["@type"];
+  if (method==="resendAuthenticationCode") {
+    if (Object.keys(request).some(key=>!["@type","@extra","reason"].includes(key)) ||
+        (request.reason!==undefined && request.reason!==null) ||
+        (request["@extra"]!==undefined &&
+         (typeof request["@extra"]!=="string" || request["@extra"].length>64))) {
+      throw new Error("Invalid Telegram code resend request");
+    }
+  }
   if (method==="requestQrCodeAuthentication") {
     if (!Array.isArray(request.other_user_ids) ||
         request.other_user_ids.length!==0 ||
@@ -111,6 +119,7 @@ export function createBrowserRuntime({TdClient}) {
   if(typeof TdClient!=="function") throw new Error("TDWeb не е зареден.");
   const listeners=new Map(), lastEvent=new Map();
   let status="starting",authState=null;
+  let nextCodeType=null,codeResendAt=0,codeResendRequested=false;
   const emit=(name,payload)=>{
     lastEvent.set(name,payload);
     for(const listener of listeners.get(name)||[]) listener({payload});
@@ -121,7 +130,15 @@ export function createBrowserRuntime({TdClient}) {
     onUpdate(update) {
       if (!update || typeof update["@type"]!=="string") return;
       if(update["@type"]==="updateAuthorizationState") {
-        authState=update.authorization_state?.["@type"]||null;
+        const state=update.authorization_state;
+        authState=state?.["@type"]||null;
+        // Only server-provided next_type and timeout permit a resend.
+        nextCodeType=authState==="authorizationStateWaitCode" ?
+          (state?.code_info?.next_type?.["@type"]||null) : null;
+        const seconds=state?.code_info?.timeout;
+        codeResendAt=Date.now()+
+          (Number.isInteger(seconds)&&seconds>=0 ? Math.min(seconds,3600) : 0)*1000;
+        codeResendRequested=false;
         if(status==="starting") {
           status="ready";
           emit("telegram:status",status);
@@ -158,11 +175,18 @@ export function createBrowserRuntime({TdClient}) {
           authState!=="authorizationStateWaitPhoneNumber") {
         throw new Error("QR login is available only while Telegram awaits a phone number");
       }
+      if (request["@type"]==="resendAuthenticationCode" &&
+          (authState!=="authorizationStateWaitCode" || !nextCodeType ||
+           Date.now()<codeResendAt || codeResendRequested)) {
+        throw new Error("Telegram code resend is not yet permitted");
+      }
+      if (request["@type"]==="resendAuthenticationCode") codeResendRequested=true;
       try {
         const response=await client.send({...request});
         if(response && response["@type"]!=="ok") emit("telegram:event",response);
         return;
       } catch(error) {
+        if(request["@type"]==="resendAuthenticationCode") codeResendRequested=false;
         // Native Tauri also surfaces TDLib errors. Do not log login fields.
         const kind=typeof error?.message==="string"?error.message:"Telegram заявката е отказана.";
         if(request["@type"]!=="checkAuthenticationPassword" &&
