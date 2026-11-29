@@ -1,6 +1,6 @@
 # Signed executable WASM plugins: desktop reference runtime
 
-**Security status (source only, 2026-11-29):** this is a genuinely executable, opt-in, Ed25519-signed WebAssembly runner implemented for **Node.js 22 on Windows, macOS and Linux**. It starts every invocation in a separate, killable child process. **It is not yet connected to the Tauri application plugin manager, Telegram composer, the browser client, Android or iOS.** It is not a general exDesktop Python/.plugin/.elyx/.eaf loader. Real-device validation and an independent penetration test are outstanding. Do not advertise universal plugin compatibility.
+**Security status (source only, 2026-11-29):** this is a genuinely executable, opt-in, Ed25519-signed WebAssembly runner implemented for **Node.js 22 on Windows, macOS and Linux**. It starts every invocation in a separate, killable child process. **A separate signed pure-WASM Worker UI is now implemented in the browser and Tauri WebView**; it is independently verified via WebCrypto and requires explicit session-only consent. This Node process runner is still separate from that UI and is not the implementation used by it. The native Flutter apps remain unsupported. See [SIGNED_WASM_WEBVIEW.md](SIGNED_WASM_WEBVIEW.md). It is not a general exDesktop Python/.plugin/.elyx/.eaf loader. Real-device validation and an independent penetration test are outstanding. Do not advertise universal plugin compatibility.
 
 ## Supported executable ABI
 
@@ -61,6 +61,6 @@ Run `node --test tests/plugin_security.test.mjs tests/signed_wasm_runtime.test.m
 
 ## Important exclusions
 
-- The native Telegram desktop UI, browser, Flutter mobile app and exDesktop quarantine **still cannot run these packages** until each has its own integrated execution surface and security review.
+- The Tauri WebView and browser Telegram UI now have a separate signed zero-import WASM Worker-based text-transform manager, but it is **not** this Node child-process runtime and requires `platforms: ["web", ...]`. Native Flutter apps and exDesktop quarantine **cannot execute these packages**. Both runtime styles require independent security review.
 - No dynamic JavaScript, Python, native code, shell, WASI, fetch, filesystem, automatic sending, Premium/Stars/payment bypass or unrelated plugin capabilities.
 - Restrict payloads to trusted publishers even though signatures, bounds and a process boundary are enforced. Defending against future vulnerabilities requires timely runtime updates, origin/supply-chain review, and physical device tests.
