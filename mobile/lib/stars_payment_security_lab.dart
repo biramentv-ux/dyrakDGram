@@ -2,6 +2,8 @@
 // Telegram Bot API imports. Never grants a real Stars entitlement.
 import 'package:material_ui/material_ui.dart';
 
+import 'app_i18n.dart';
+
 class StarsPaymentSecurityLab {
   static const id = 'stars-payment-security-lab';
   static const orderId = 'lab-order-001';
@@ -89,13 +91,13 @@ class _StarsPaymentLabDialogState extends State<StarsPaymentLabDialog> {
         padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 3),
         child: OutlinedButton(
           onPressed: () => setState(() => lab.dispatch(event)),
-          child: Text(title),
+          child: I18nText(title),
         ),
       );
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-        title: const Text('⭐ Stars Payment Security Lab'),
+        title: const I18nText('⭐ Stars Payment Security Lab'),
         content: SizedBox(
           width: 560,
           child: SingleChildScrollView(
@@ -103,11 +105,11 @@ class _StarsPaymentLabDialogState extends State<StarsPaymentLabDialog> {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Text('САМО ЛОКАЛНА СИМУЛАЦИЯ. '
+                const I18nText('САМО ЛОКАЛНА СИМУЛАЦИЯ. '
                     'Не изпраща заявки към Telegram и не отключва чуждо съдържание.',
                     style: TextStyle(fontWeight: FontWeight.bold)),
                 const SizedBox(height: 8),
-                const Text('Тестова поръчка: lab-order-001, 30 фиктивни Stars (XTR)'),
+                const I18nText('Тестова поръчка: lab-order-001, 30 фиктивни Stars (XTR)'),
                 const SizedBox(height: 8),
                 Wrap(
                   children: [
@@ -121,15 +123,16 @@ class _StarsPaymentLabDialogState extends State<StarsPaymentLabDialog> {
                   ],
                 ),
                 const SizedBox(height: 12),
-                Text(
+                I18nText(
                   lab.simulatedContentUnlocked
                       ? 'САМО ТЕСТ: фиктивното съдържание е отключено.'
                       : 'САМО ТЕСТ: съдържанието остава заключено.',
                   key: const Key('stars-lab-status'),
                 ),
-                Text('Тестови доставки: ${lab.simulatedDeliveries}',
+                I18nText(AppLanguage.t('Тестови доставки: {count}',
+                      {'count': lab.simulatedDeliveries}),
                     key: const Key('stars-lab-deliveries')),
-                ...lab.log.map((item) => Text(item)),
+                ...lab.log.map((item) => I18nText(item)),
               ],
             ),
           ),
@@ -137,11 +140,11 @@ class _StarsPaymentLabDialogState extends State<StarsPaymentLabDialog> {
         actions: [
           TextButton(
             onPressed: () => setState(lab.reset),
-            child: const Text('Нулирай'),
+            child: const I18nText('Нулирай'),
           ),
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Затвори'),
+            child: const I18nText('Затвори'),
           ),
         ],
       );

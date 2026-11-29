@@ -37,6 +37,13 @@ jobs:
           python -m unittest discover -s tests -p "test_stage_android_tdlib.py"
           python -m unittest discover -s tests -p "test_mobile_tdlib_audit.py"
           python -m unittest discover -s tests -p "test_tdlib_native_smoke.py"
+      - name: Verify complete BG/EN/RU language packs on WebView and Flutter
+        run: |
+          python scripts/generate_i18n.py --check
+          python -m unittest discover -s tests -p "test_i18n.py"
+          node --check web/app/i18n_packs.js
+          node --check web/app/i18n.js
+          node --test tests/i18n_browser.test.mjs
       - name: Validate six-target release package fail-closed checks
         run: python -m unittest discover -s tests -p "test_release_manifest.py"
       - name: Test signed executable WASM plugins, isolated process and revocation

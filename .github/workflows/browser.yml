@@ -24,6 +24,13 @@ jobs:
           node --check web/app/browser_bootstrap.js
           node --check scripts/build_browser.mjs
           node --check scripts/serve_browser.mjs
+      - name: Verify Bulgarian, English and Russian translations and browser safety
+        run: |
+          python3 scripts/generate_i18n.py --check
+          python3 -m unittest discover -s tests -p "test_i18n.py"
+          node --check web/app/i18n.js
+          node --check web/app/i18n_packs.js
+          node --test tests/i18n_browser.test.mjs
       - name: Verify signed browser WASM signature/permissions/revocation and browser runtime
         run: node --test tests/signed_wasm_web.test.mjs tests/browser_runtime.test.mjs tests/browser_build.test.mjs
       - name: Check static Worker/WebCrypto UI modules

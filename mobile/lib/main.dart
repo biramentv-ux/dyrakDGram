@@ -1,6 +1,9 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+
+import 'app_i18n.dart';
 
 import 'td_transport.dart';
 import 'telegram_controller.dart';
@@ -29,6 +32,7 @@ class _DyrakMobileAppState extends State<DyrakMobileApp> {
   @override
   void initState() {
     super.initState();
+    AppLanguage.restore();
     controller = TelegramController(NativeTdTransport());
     controller.start();
   }
@@ -41,7 +45,16 @@ class _DyrakMobileAppState extends State<DyrakMobileApp> {
   }
 
   @override
-  Widget build(BuildContext context) => MaterialApp(
+  Widget build(BuildContext context) => ValueListenableBuilder<String>(
+        valueListenable: AppLanguage.current,
+        builder: (context, language, child) => MaterialApp(
+          locale: Locale(language),
+          supportedLocales: const [Locale('bg'), Locale('en'), Locale('ru')],
+          localizationsDelegates: const [
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
         title: 'dyrakDGram',
         debugShowCheckedModeBanner: false,
         theme: ThemeData(
@@ -52,6 +65,7 @@ class _DyrakMobileAppState extends State<DyrakMobileApp> {
           useMaterial3: true,
         ),
         home: MobileHome(controller: controller),
+        ),
       );
 }
 
@@ -132,8 +146,8 @@ class _MobileHomeState extends State<MobileHome> {
               children: [
                 ListTile(
                   leading: const Icon(Icons.security_outlined),
-                  title: const Text('⭐ Stars Payment Security Lab'),
-                  subtitle: const Text('Вграден офлайн тест: не извършва реални плащания.'),
+                  title: const I18nText('⭐ Stars Payment Security Lab'),
+                  subtitle: const I18nText('Вграден офлайн тест: не извършва реални плащания.'),
                   onTap: () {
                     Navigator.of(sheetContext).pop();
                     _showStarsLab();
@@ -142,8 +156,8 @@ class _MobileHomeState extends State<MobileHome> {
                 ListTile(
                   key: const Key('native-signed-wasm-manager'),
                   leading: const Icon(Icons.verified_user_outlined),
-                  title: const Text('🔐 Подписани WASM плъгини (Android / iOS)'),
-                  subtitle: const Text('Изолиран Dart isolate, Ed25519 подпис, '
+                  title: const I18nText('🔐 Подписани WASM плъгини (Android / iOS)'),
+                  subtitle: const I18nText('Изолиран Dart isolate, Ed25519 подпис, '
                       'отделно доверие и разрешение, отнемане и ръчен преглед.'),
                   onTap: () {
                     Navigator.of(sheetContext).pop();
@@ -154,8 +168,8 @@ class _MobileHomeState extends State<MobileHome> {
                   },
                 ),
                 const ListTile(
-                  title: Text('Плъгини: безопасни JSON шаблони'),
-                  subtitle: Text('Няма изпълнение на код или автоматично изпращане. '
+                  title: I18nText('Плъгини: безопасни JSON шаблони'),
+                  subtitle: I18nText('Няма изпълнение на код или автоматично изпращане. '
                       'Останалите исторически плъгини не са интегрирани.'),
                 ),
                 for (final plugin in widget.controller.templateExtensions.plugins)
@@ -173,29 +187,30 @@ class _MobileHomeState extends State<MobileHome> {
                     },
                   ),
                 const ListTile(
-                  title: Text('📦 exDesktop: .plugin / .elyx / .eaf'),
-                  subtitle: Text('Безопасна инспекция и карантина. '
+                  title: I18nText('📦 exDesktop: .plugin / .elyx / .eaf'),
+                  subtitle: I18nText('Безопасна инспекция и карантина. '
                       'Изпълнение на Python код и Telegram hook-ове е забранено.'),
                 ),
                 for(final entry in widget.controller.foreignQuarantine.reports)
                   ListTile(
-                    title: Text('${entry.name} (.${entry.format})'),
-                    subtitle: Text('${entry.id} · SHA256 ${entry.sha256.substring(0,12)}… '
-                        '· КАРАНТИНА (не се изпълнява)'),
+                    title: I18nText('${entry.name} (.${entry.format})'),
+                    subtitle: Text('${entry.id} · SHA256 ${entry.sha256.substring(0,12)}… · ' +
+                        AppLanguage.t('КАРАНТИНА (не се изпълнява)')),
                     trailing: IconButton(
                       icon: const Icon(Icons.delete_outline),
-                      tooltip: 'Премахни пакета от карантината',
+                      tooltip: AppLanguage.t('Премахни пакета от карантината'),
                       onPressed: () async {
                         final accepted=await showDialog<bool>(
                           context: context,
                           builder: (dialog) => AlertDialog(
-                            title: const Text('Премахване на карантинен пакет'),
-                            content: Text('Да изтрия ${entry.name}? Нищо не е изпълнявано.'),
+                            title: const I18nText('Премахване на карантинен пакет'),
+                            content: Text(AppLanguage.t('Да изтрия {name}? Нищо не е изпълнявано.',
+                              {'name':entry.name})),
                             actions: [
                               TextButton(onPressed:()=>Navigator.pop(dialog,false),
-                                child:const Text('Отказ')),
+                                child:const I18nText('Отказ')),
                               TextButton(onPressed:()=>Navigator.pop(dialog,true),
-                                child:const Text('Изтрий')),
+                                child:const I18nText('Изтрий')),
                             ],
                           ),
                         );
@@ -209,8 +224,8 @@ class _MobileHomeState extends State<MobileHome> {
                   ),
                 ListTile(
                   leading: const Icon(Icons.inventory_2_outlined),
-                  title: const Text('Провери .plugin / .elyx / .eaf'),
-                  subtitle: const Text('Импорт до 8 MiB, без изпълнение на код'),
+                  title: const I18nText('Провери .plugin / .elyx / .eaf'),
+                  subtitle: const I18nText('Импорт до 8 MiB, без изпълнение на код'),
                   onTap: () async {
                     try {
                       await widget.controller.importForeignPlugin();
@@ -220,8 +235,8 @@ class _MobileHomeState extends State<MobileHome> {
                 ),
                 ListTile(
                   leading: const Icon(Icons.add),
-                  title: const Text('Импортирай JSON шаблони'),
-                  subtitle: const Text('Системен избор на файл, до 32 KiB'),
+                  title: const I18nText('Импортирай JSON шаблони'),
+                  subtitle: const I18nText('Системен избор на файл, до 32 KiB'),
                   onTap: () async {
                     try {
                       await widget.controller.importTemplateExtension();
@@ -246,27 +261,39 @@ class _MobileHomeState extends State<MobileHome> {
           final state = widget.controller.authorizationState;
           return Scaffold(
             appBar: AppBar(
-              title: const Text('✦ dyrakDGram'),
+              title: const I18nText('✦ dyrakDGram'),
               actions: [
+                PopupMenuButton<String>(
+                  key: const Key('language-picker-mobile'),
+                  tooltip: AppLanguage.t('Избор на език'),
+                  icon: const Icon(Icons.language),
+                  initialValue: AppLanguage.code,
+                  onSelected: AppLanguage.choose,
+                  itemBuilder: (context) => const [
+                    PopupMenuItem(value: 'bg', child: I18nText('Български')),
+                    PopupMenuItem(value: 'en', child: I18nText('English')),
+                    PopupMenuItem(value: 'ru', child: I18nText('Русский')),
+                  ],
+                ),
                 IconButton(
-                  tooltip: 'Stars Payment Security Lab (офлайн)',
+                  tooltip: AppLanguage.t('Stars Payment Security Lab (офлайн)'),
                   icon: const Icon(Icons.stars_outlined),
                   onPressed: _showStarsLab,
                 ),
                 if (state == 'authorizationStateReady')
                   IconButton(
-                    tooltip: 'Плъгини',
+                    tooltip: AppLanguage.t('Плъгини'),
                     icon: const Icon(Icons.extension_outlined),
                     onPressed: _showPlugins,
                   ),
                 if (state == 'authorizationStateReady')
                   IconButton(
-                    tooltip: 'Запазени съобщения',
+                    tooltip: AppLanguage.t('Запазени съобщения'),
                     icon: const Icon(Icons.bookmark_outline),
                     onPressed: widget.controller.openSavedMessages,
                   ),
                   IconButton(
-                    tooltip: 'Изход от Telegram',
+                    tooltip: AppLanguage.t('Изход от Telegram'),
                     icon: const Icon(Icons.logout),
                     onPressed: widget.controller.logOut,
                   ),
@@ -281,12 +308,18 @@ class _MobileHomeState extends State<MobileHome> {
                       actions: [
                         TextButton(
                           onPressed: widget.controller.clearError,
-                          child: const Text('Затвори'),
+                          child: const I18nText('Затвори'),
                         )
                       ],
                     ),
                   if (state == 'authorizationStateReady')
-                    Text(widget.controller.connectionState,
+                    I18nText(const {
+                      'connectionStateReady': 'Свързан',
+                      'connectionStateConnecting': 'Свързване към Telegram…',
+                      'connectionStateConnectingToProxy': 'Свързване чрез прокси…',
+                      'connectionStateWaitingForNetwork': 'Чакане на интернет…',
+                      'connectionStateUpdating': 'Синхронизиране…',
+                    }[widget.controller.connectionState] ?? widget.controller.connectionState,
                         style: const TextStyle(fontSize: 11)),
                   Expanded(child: _contentForState(state)),
                 ],
@@ -306,7 +339,7 @@ class _MobileHomeState extends State<MobileHome> {
       return const Center(
         child: Padding(
           padding: EdgeInsets.all(24),
-          child: Text(
+          child: I18nText(
             'Няма заредена официална TDLib библиотека. '
             'Виж mobile/README.md за свързване на Android/iOS.',
             textAlign: TextAlign.center,
@@ -339,14 +372,14 @@ class _MobileHomeState extends State<MobileHome> {
     return ListView(
       padding: const EdgeInsets.all(24),
       children: [
-        const Text('Вход в Telegram', style: TextStyle(fontSize: 24)),
+        const I18nText('Вход в Telegram', style: TextStyle(fontSize: 24)),
         const SizedBox(height: 24),
         TextField(
           controller: _authValue,
           obscureText: field.$2,
           autofillHints: field.$2 ? null : const [],
           decoration: InputDecoration(
-            labelText: field.$1,
+            labelText: AppLanguage.t(field.$1),
             border: const OutlineInputBorder(),
           ),
           onSubmitted: (_) => _submitAuth(),
@@ -355,8 +388,8 @@ class _MobileHomeState extends State<MobileHome> {
           const SizedBox(height: 12),
           TextField(
             controller: _lastName,
-            decoration: const InputDecoration(
-              labelText: 'Фамилия',
+            decoration: InputDecoration(
+              labelText: AppLanguage.t('Фамилия'),
               border: OutlineInputBorder(),
             ),
           ),
@@ -364,7 +397,7 @@ class _MobileHomeState extends State<MobileHome> {
         const SizedBox(height: 16),
         FilledButton(
           onPressed: _submitAuth,
-          child: const Text('Продължи'),
+          child: const I18nText('Продължи'),
         ),
       ],
     );
@@ -373,9 +406,9 @@ class _MobileHomeState extends State<MobileHome> {
   Widget _apiSetup() => ListView(
         padding: const EdgeInsets.all(24),
         children: [
-          const Text('Свържи Telegram', style: TextStyle(fontSize: 26)),
+          const I18nText('Свържи Telegram', style: TextStyle(fontSize: 26)),
           const SizedBox(height: 8),
-          const Text(
+          const I18nText(
             'Въведи личните си API ID и API hash от my.telegram.org. '
             'Ключът за локалната база се пази в Android Keystore '
             'или iOS Keychain. Няма демонстрационни разговори.',
@@ -384,8 +417,8 @@ class _MobileHomeState extends State<MobileHome> {
           TextField(
             controller: _apiId,
             keyboardType: TextInputType.number,
-            decoration: const InputDecoration(
-              labelText: 'Telegram API ID',
+            decoration: InputDecoration(
+              labelText: AppLanguage.t('Telegram API ID'),
               border: OutlineInputBorder(),
             ),
           ),
@@ -393,21 +426,21 @@ class _MobileHomeState extends State<MobileHome> {
           TextField(
             controller: _apiHash,
             obscureText: true,
-            decoration: const InputDecoration(
-              labelText: 'Telegram API hash (32 символа)',
+            decoration: InputDecoration(
+              labelText: AppLanguage.t('Telegram API hash (32 символа)'),
               border: OutlineInputBorder(),
             ),
           ),
           SwitchListTile(
-            title: const Text('Telegram тестови сървъри'),
-            subtitle: const Text('Отделно криптирано хранилище'),
+            title: const I18nText('Telegram тестови сървъри'),
+            subtitle: const I18nText('Отделно криптирано хранилище'),
             value: _testDc,
             onChanged: (value) => setState(() => _testDc = value),
           ),
           const SizedBox(height: 12),
           FilledButton(
             onPressed: _configure,
-            child: const Text('Свържи'),
+            child: const I18nText('Свържи'),
           ),
         ],
       );
@@ -425,52 +458,52 @@ class _MobileHomeState extends State<MobileHome> {
           child: TextField(
             controller: _chatSearch,
             onChanged: (_) => setState(() {}),
-            decoration: const InputDecoration(
+            decoration: InputDecoration(
               prefixIcon: Icon(Icons.search),
-              labelText: 'Търси в заредените разговори',
+              labelText: AppLanguage.t('Търси в заредените разговори'),
               border: OutlineInputBorder(),
             ),
           ),
         ),
         ExpansionTile(
           key: const Key('community-settings'),
-          title: const Text('⚙️ Настройки AyuGram / exDesktop'),
-          subtitle: const Text('Локална поверителност и филтри. '
+          title: const I18nText('⚙️ Настройки AyuGram / exDesktop'),
+          subtitle: const I18nText('Локална поверителност и филтри. '
               'Не представляват пълен Telegram Ghost Mode.'),
           children: [
             SwitchListTile(
               key: const Key('streamer-mode-toggle'),
-              title: const Text('🕶️ Скрий имената и съобщенията'),
-              subtitle: const Text('Само маскиране в приложението. '
+              title: const I18nText('🕶️ Скрий имената и съобщенията'),
+              subtitle: const I18nText('Само маскиране в приложението. '
                   'Не блокира заснемането на екрана от ОС.'),
               value: widget.controller.streamerMask,
               onChanged: widget.controller.setStreamerMask,
             ),
             SwitchListTile(
               key: const Key('unread-only-toggle'),
-              title: const Text('Само непрочетени'),
+              title: const I18nText('Само непрочетени'),
               value: widget.controller.unreadOnly,
               onChanged: widget.controller.setUnreadOnly,
             ),
             SwitchListTile(
               key: const Key('suppress-typing-toggle'),
-              title: const Text('Не изпращай „пише…“'),
-              subtitle: const Text('Изключва заявките sendChatAction от този '
+              title: const I18nText('Не изпращай „пише…“'),
+              subtitle: const I18nText('Изключва заявките sendChatAction от този '
                   'клиент. Не скрива онлайн присъствие.'),
               value: widget.controller.suppressTyping,
               onChanged: widget.controller.setSuppressTyping,
             ),
             SwitchListTile(
               key: const Key('warn-secrets-toggle'),
-              title: const Text('🛡️ Предупреждение за пароли и API ключове'),
-              subtitle: const Text('Само локална проверка на черновата. '
+              title: const I18nText('🛡️ Предупреждение за пароли и API ключове'),
+              subtitle: const I18nText('Само локална проверка на черновата. '
                   'Не гарантира откриване на всички тайни.'),
               value: widget.controller.warnSecrets,
               onChanged: widget.controller.setWarnSecrets,
             ),
             SwitchListTile(
               key: const Key('confirm-send-toggle'),
-              title: const Text('Питай преди изпращане'),
+              title: const I18nText('Питай преди изпращане'),
               value: widget.controller.confirmBeforeSend,
               onChanged: widget.controller.setConfirmBeforeSend,
             ),
@@ -569,14 +602,14 @@ class _ChatScreenState extends State<ChatScreen> {
     final approved = await showDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
-        title: const Text('Възможна поверителна информация'),
-        content: const Text('Съобщението може да съдържа парола или API ключ. '
+        title: const I18nText('Възможна поверителна информация'),
+        content: const I18nText('Съобщението може да съдържа парола или API ключ. '
             'Проверете получателя. Все пак да изпратите?'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialog, false),
-              child: const Text('Не изпращай')),
+              child: const I18nText('Не изпращай')),
           TextButton(onPressed: () => Navigator.pop(dialog, true),
-              child: const Text('Продължи')),
+              child: const I18nText('Продължи')),
         ],
       ),
     );
@@ -591,13 +624,13 @@ class _ChatScreenState extends State<ChatScreen> {
       final approved = await showDialog<bool>(
         context: context,
         builder: (dialog) => AlertDialog(
-          title: const Text('Изпращане на съобщение'),
-          content: const Text('Да изпратя това съобщение в Telegram?'),
+          title: const I18nText('Изпращане на съобщение'),
+          content: const I18nText('Да изпратя това съобщение в Telegram?'),
           actions: [
             TextButton(onPressed: () => Navigator.pop(dialog, false),
-                child: const Text('Откажи')),
+                child: const I18nText('Откажи')),
             TextButton(onPressed: () => Navigator.pop(dialog, true),
-                child: const Text('Изпрати')),
+                child: const I18nText('Изпрати')),
           ],
         ),
       );
@@ -643,15 +676,16 @@ class _ChatScreenState extends State<ChatScreen> {
       final approved = await showDialog<bool>(
         context: context,
         builder: (dialog) => AlertDialog(
-          title: const Text('Планирано изпращане'),
-          content: Text('Telegram ще изпрати това съобщение на '
-              '${chosen.day}.${chosen.month}.${chosen.year} '
-              '${clock.format(context)}. Да продължа?'),
+          title: const I18nText('Планирано изпращане'),
+          content: I18nText(AppLanguage.t(
+               'Telegram ще изпрати това съобщение на {date} {time}. Да продължа?',
+               {'date': '${chosen.day}.${chosen.month}.${chosen.year}',
+                'time': clock.format(context)})),
           actions: [
             TextButton(onPressed: () => Navigator.pop(dialog, false),
-                child: const Text('Отказ')),
+                child: const I18nText('Отказ')),
             TextButton(onPressed: () => Navigator.pop(dialog, true),
-                child: const Text('Планирай')),
+                child: const I18nText('Планирай')),
           ],
         ),
       );
@@ -666,7 +700,8 @@ class _ChatScreenState extends State<ChatScreen> {
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Планирането не е изпълнено: $error')),
+          SnackBar(content: I18nText(AppLanguage.t(
+               'Планирането не е изпълнено: {error}', {'error': error}))),
         );
       }
     }
@@ -680,7 +715,7 @@ class _ChatScreenState extends State<ChatScreen> {
     final source=_composer.text;
     if(source.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Напиши чернова преди изпълнение на WASM.')));
+        const SnackBar(content: I18nText('Напиши чернова преди изпълнение на WASM.')));
       return;
     }
     final result=await showModalBottomSheet<String>(
@@ -703,7 +738,7 @@ class _ChatScreenState extends State<ChatScreen> {
     final templates = widget.controller.templateExtensions.enabledTemplates;
     if (templates.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Няма активни JSON шаблони.')),
+        const SnackBar(content: I18nText('Няма активни JSON шаблони.')),
       );
       return;
     }
@@ -736,29 +771,29 @@ class _ChatScreenState extends State<ChatScreen> {
       builder: (context) => SafeArea(
         child: Wrap(children: [
           ListTile(
-            title: const Text('Отговори'),
+            title: const I18nText('Отговори'),
             onTap: () => Navigator.pop(context, 'reply'),
           ),
           ListTile(
-            title: const Text('👍 Реакция'),
+            title: const I18nText('👍 Реакция'),
             onTap: () => Navigator.pop(context, 'react'),
           ),
           ListTile(
-            title: const Text('Препрати'),
+            title: const I18nText('Препрати'),
             onTap: () => Navigator.pop(context, 'forward'),
           ),
           if (message['is_outgoing'] == true)
             ListTile(
-              title: const Text('Редактирай'),
+              title: const I18nText('Редактирай'),
               onTap: () => Navigator.pop(context, 'edit'),
             ),
           if (TelegramController.fileIdForMessage(message) != null)
             ListTile(
-              title: const Text('Изтегли файла'),
+              title: const I18nText('Изтегли файла'),
               onTap: () => Navigator.pop(context, 'download'),
             ),
           ListTile(
-            title: const Text('Изтрий'),
+            title: const I18nText('Изтрий'),
             onTap: () => Navigator.pop(context, 'delete'),
           ),
         ]),
@@ -781,13 +816,13 @@ class _ChatScreenState extends State<ChatScreen> {
           final edited = await showDialog<bool>(
             context: context,
             builder: (dialog) => AlertDialog(
-              title: const Text('Редакция'),
+              title: const I18nText('Редакция'),
               content: TextField(controller: _composer),
               actions: [
                 TextButton(onPressed: () => Navigator.pop(dialog, false),
-                    child: const Text('Отказ')),
+                    child: const I18nText('Отказ')),
                 TextButton(onPressed: () => Navigator.pop(dialog, true),
-                    child: const Text('Запази')),
+                    child: const I18nText('Запази')),
               ],
             ),
           );
@@ -799,7 +834,7 @@ class _ChatScreenState extends State<ChatScreen> {
           final target = await showDialog<String>(
             context: context,
             builder: (dialog) => SimpleDialog(
-              title: const Text('Препрати към'),
+              title: const I18nText('Препрати към'),
               children: [
                 for (final chat in widget.controller.orderedChats)
                   SimpleDialogOption(
@@ -834,10 +869,10 @@ class _ChatScreenState extends State<ChatScreen> {
               child: Column(
                 children: [
                   if (widget.controller.typing[widget.chatId] == true)
-                    const Text('Пише…'),
+                    const I18nText('Пише…'),
                   TextButton(
                     onPressed: widget.controller.loadOlder,
-                    child: const Text('Зареди по-стари съобщения'),
+                    child: const I18nText('Зареди по-стари съобщения'),
                   ),
                   Expanded(
                     child: ListView.builder(
@@ -867,7 +902,7 @@ class _ChatScreenState extends State<ChatScreen> {
                                       case final int fileId)
                                     if (widget.controller.completedFiles
                                         .containsKey(fileId))
-                                      const Text('✓ Файлът е изтеглен'),
+                                      const I18nText('✓ Файлът е изтеглен'),
                                 ],
                               ),
                             ),
@@ -879,7 +914,7 @@ class _ChatScreenState extends State<ChatScreen> {
                   ),
                   if (widget.controller.pendingReplyMessageId != null)
                     ListTile(
-                      title: const Text('Отговор на съобщение'),
+                      title: const I18nText('Отговор на съобщение'),
                       trailing: IconButton(
                         icon: const Icon(Icons.close),
                         onPressed: widget.controller.clearReply,
@@ -903,7 +938,7 @@ class _ChatScreenState extends State<ChatScreen> {
                             maxLines: widget.controller.streamerMask ? 1 : 3,
                             minLines: 1,
                             decoration: InputDecoration(
-                              hintText: 'Съобщение',
+                              hintText: AppLanguage.t('Съобщение'),
                               counterText: '${CommunityFeatures.characterCount(_composer.text)}/4096',
                               border: const OutlineInputBorder(),
                             ),
@@ -912,23 +947,23 @@ class _ChatScreenState extends State<ChatScreen> {
                         ),
                         IconButton(
                           key: const Key('run-native-signed-wasm'),
-                          tooltip: 'Изпълни подписан WASM върху черновата',
+                          tooltip: AppLanguage.t('Изпълни подписан WASM върху черновата'),
                           icon: const Icon(Icons.extension_outlined),
                           onPressed: _runSignedWasm,
                         ),
                         IconButton(
-                          tooltip: 'Вмъкни шаблон',
+                          tooltip: AppLanguage.t('Вмъкни шаблон'),
                           icon: const Icon(Icons.text_snippet_outlined),
                           onPressed: _insertTemplate,
                         ),
                         IconButton(
                           key: const Key('schedule-message'),
-                          tooltip: 'Планирай съобщение чрез Telegram',
+                          tooltip: AppLanguage.t('Планирай съобщение чрез Telegram'),
                           icon: const Icon(Icons.schedule_send_outlined),
                           onPressed: _scheduleText,
                         ),
                         IconButton(
-                          tooltip: 'Изпрати',
+                          tooltip: AppLanguage.t('Изпрати'),
                           icon: const Icon(Icons.send),
                           onPressed: _send,
                         ),
