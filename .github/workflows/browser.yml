@@ -22,6 +22,7 @@ jobs:
         run: |
           node --check web/app/browser_runtime.js
           node --check web/app/browser_bootstrap.js
+          node --check web/app/ghost_journal.js
           node --check scripts/build_browser.mjs
           node --check scripts/serve_browser.mjs
       - name: Verify Bulgarian, English and Russian translations and browser safety
@@ -34,7 +35,7 @@ jobs:
       - name: Verify isolated public static hosting and CSP policy
         run: node --test tests/vercel_publish.test.mjs
       - name: Verify signed browser WASM signature/permissions/revocation and browser runtime
-        run: node --test tests/signed_wasm_web.test.mjs tests/browser_runtime.test.mjs tests/browser_build.test.mjs
+        run: node --test tests/signed_wasm_web.test.mjs tests/browser_runtime.test.mjs tests/browser_build.test.mjs tests/ghost_journal.test.mjs
       - name: Check static Worker/WebCrypto UI modules
         run: |
           node --check web/app/signed_wasm_extensions.js
