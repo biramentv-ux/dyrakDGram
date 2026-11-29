@@ -79,6 +79,9 @@ test("real Chromium loads self-hosted TDWeb worker and reaches Telegram login se
   }
   assert.equal(errors.length,0,"Browser JavaScript errors: "+errors.join("; ")+" Network: "+network.join("; "));
   assert.equal(await page.locator("#database-passphrase").getAttribute("required"),null);
+  assert.equal(await page.locator("#desktop-db-hint").isVisible(),false);
+  assert.equal(await page.locator("#auth-methods").isVisible(),true);
+  assert.equal(await page.locator("#auth-method-qr").isVisible(),true);
   assert.match(await page.locator("#status").innerText(),/TDLib/);
   // Regression: reaching the setup screen alone previously missed a fatal
   // TDWeb worker crash when a user entered their API ID/hash on iPhone.

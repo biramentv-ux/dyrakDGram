@@ -151,6 +151,27 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: web/pages-dist
+      - name: Wait until the Pages artifact is indexed by GitHub Actions
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          # actions/deploy-pages sometimes sees zero artifacts immediately after
+          # upload-pages-artifact succeeds. Fail closed rather than publish a
+          # stale build or skip the exact-SHA release gate.
+          for attempt in {1..15}; do
+            COUNT="$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/artifacts?per_page=100" \
+              --jq '[.artifacts[] | select(.name == "github-pages" and .expired == false)] | length' 2>/dev/null || true)"
+            if [[ "$COUNT" =~ ^[0-9]+$ ]] && (( COUNT > 0 )); then
+              echo "::notice::Pages artifact is indexed (count=$COUNT); allowing propagation."
+              sleep 5
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::Pages artifact is not visible to the deployment API; refusing a missing-artifact deployment."
+          exit 1
       - name: Publish reviewed browser alpha at the requested github.io URL
         id: deployment
         uses: actions/deploy-pages@v4

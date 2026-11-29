@@ -18,6 +18,10 @@ try {
     field.value="";
     field.closest("label")?.setAttribute("hidden","");
   }
+  // No desktop passphrase exists when TDWeb runs with an ephemeral database.
+  // The shared desktop HTML's recovery warning must not mislead browser users.
+  const desktopDbHint=document.getElementById("desktop-db-hint");
+  if(desktopDbHint) desktopDbHint.hidden=true;
   document.querySelector(".profile-switcher")?.setAttribute("hidden","");
   for(const id of ["attach","template-import","plugin-toggle","profile-switch","profile-create"]) {
     const button=document.getElementById(id);
