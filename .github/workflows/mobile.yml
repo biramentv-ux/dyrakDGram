@@ -28,6 +28,7 @@ on:
     branches: [main]
     paths:
       - "mobile/**"
+      - "shared/plugins/**"
       - "scripts/mobile_coverage.py"
       - "scripts/plugin_security.mjs"
       - "scripts/release_gate.mjs"
