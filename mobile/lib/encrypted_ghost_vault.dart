@@ -126,8 +126,10 @@ class EncryptedGhostVault {
 
   List<GhostTextEntry> _prune(List<GhostTextEntry> input) {
     final cutoff = _now().subtract(retention);
-    return input.where((r) => r.savedAt.isAfter(cutoff)).toList()
-      ..removeRange(0, input.length > maxEntries ? 0 : 0);
+    final current = input.where((r) => r.savedAt.isAfter(cutoff)).toList();
+    return current.length > maxEntries
+        ? current.sublist(current.length - maxEntries)
+        : current;
   }
 
   Future<void> _persist() async {
