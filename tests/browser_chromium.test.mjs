@@ -99,7 +99,7 @@ test("real Chromium loads self-hosted TDWeb worker and reaches Telegram login se
   });
   assert.equal(configuration.ok,true,
     "TDWeb worker failed on setTdlibParameters: "+(configuration.message||""));
-  assert.equal(errors.some(message=>/database_directory|query\\.parameters|TypeError/.test(message)),
+  assert.equal(errors.some(message=>/database_directory|query\.parameters|TypeError/.test(message)),
     false,"TDWeb worker still throws during actual configuration: "+errors.join("; "));
   assert.equal(await page.locator("#error").isVisible(),false);
   // Run a REAL signed .wasm module in the packaged browser (not a mock executor).
