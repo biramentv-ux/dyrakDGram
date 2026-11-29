@@ -794,6 +794,12 @@ class TelegramController extends ChangeNotifier {
           typing.clear();
           searchResults.clear();
           clearGlobalSearch();
+          _secretSearchEpoch++;
+          if (_pendingSecretCreate!=null){
+            _pendingSecretCreate!.completeError(StateError('Telegram session closed'));
+            _pendingSecretCreate=null;
+            _pendingSecretExtra=null;
+          }
           completedFiles.clear();
           templateExtensions.clear();
           foreignQuarantine.clear();
@@ -847,6 +853,15 @@ class TelegramController extends ChangeNotifier {
       case 'chat':
         if (event['id'] != null) {
           chats[event['id'].toString()] = Map<String, dynamic>.from(event);
+          if (event['@extra']==_pendingSecretExtra &&
+              event['type'] is Map &&
+              (event['type'] as Map)['@type']=='chatTypeSecret' &&
+              _pendingSecretCreate!=null) {
+            final pending=_pendingSecretCreate!;
+            _pendingSecretCreate=null;
+            _pendingSecretExtra=null;
+            pending.complete(event['id'].toString());
+          }
           final id=event['id'].toString();
           if (_pendingGlobalOpen!=null && id==_pendingGlobalChatId &&
               event['@extra']=='mobile-global-open:$_globalSearchEpoch:$id') {
@@ -887,7 +902,9 @@ class TelegramController extends ChangeNotifier {
           final next=event['next_offset'];
           globalSearchNextOffset=next is String && next.length<=2048
               ? next : '';
-        } else if (event['@extra']?.toString().startsWith('mobile-secret-search:') == true) {
+        } else if (event['@extra'] ==
+            'mobile-secret-search:$_secretSearchEpoch:$activeChatId' &&
+            authorizationState=='authorizationStateReady') {
           for (final msg in (event['messages'] as List? ?? [])) {
             if(msg is Map && msg['id'] != null){
               searchResults[msg['id'].toString()]=Map<String,dynamic>.from(msg);
@@ -1026,6 +1043,11 @@ class TelegramController extends ChangeNotifier {
         }
         messages[id]?.removeWhere((m) => deleted.contains(m['id'].toString()));
       case 'error':
+        if (_pendingSecretCreate!=null && event['@extra']==_pendingSecretExtra){
+          final pending=_pendingSecretCreate!;
+          _pendingSecretCreate=null;_pendingSecretExtra=null;
+          pending.completeError(StateError('Telegram rejected the Secret Chat request'));
+        }
         if (event['@extra']=='mobile-global-search:$_globalSearchEpoch') {
           globalSearchLoading=false;
         }
