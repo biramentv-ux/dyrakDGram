@@ -103,7 +103,7 @@ class TwoAccountPairTests(unittest.TestCase):
             ("receiver", "state_directory_fingerprint",
              fingerprint("state", "/tmp/controlled-sender"), "independent"),
             ("receiver", "marker_sha256", "f" * 64, "same random"),
-            ("receiver", "tdlib_sha256", "c" * 64, "trusted pin"),
+            ("receiver", "tdlib_sha256", "c" * 64, "reviewed pin"),
             ("sender", "mode", "identify", "Mismatched native"),
             ("sender", "evidence_kind", "mocked_gui", "Mismatched native"),
             ("receiver", "evidence_schema_version", 1, "version 2"),
@@ -139,7 +139,7 @@ class TwoAccountPairTests(unittest.TestCase):
         sender, receiver = fixture()
         with self.assertRaisesRegex(ValueError, "Independent trusted"):
             pair.verify_pair(sender, receiver, expected_tdlib_sha256="bad", now=NOW)
-        with self.assertRaisesRegex(ValueError, "trusted pin"):
+        with self.assertRaisesRegex(ValueError, "reviewed pin"):
             pair.verify_pair(sender, receiver, expected_tdlib_sha256="b"*64, now=NOW)
 
     def test_strict_json_reader_rejects_extra_fields_duplicates_symlinks_and_permissions(self):
@@ -159,11 +159,11 @@ class TwoAccountPairTests(unittest.TestCase):
             path.write_text('{"mode":"send","mode":"receive"}', encoding="utf8")
             with self.assertRaisesRegex(ValueError, "Duplicate JSON fields"):
                 pair.read_receipt(path)
-            link = root / "symlink.json"
-            link.symlink_to(path)
-            with self.assertRaisesRegex(ValueError, "canonical absolute"):
-                pair.read_receipt(link)
             if os.name != "nt":
+                link = root / "symlink.json"
+                link.symlink_to(path)
+                with self.assertRaisesRegex(ValueError, "canonical absolute"):
+                    pair.read_receipt(link)
                 os.chmod(path, 0o644)
                 with self.assertRaisesRegex(ValueError, "owner-only"):
                     pair.read_receipt(path)
@@ -180,10 +180,11 @@ class TwoAccountPairTests(unittest.TestCase):
                 self.assertEqual(out.stat().st_mode & 0o777, 0o600)
             with self.assertRaises(FileExistsError):
                 pair._new_private_file(out, report)
-            link = out.parent / "link.json"
-            link.symlink_to(out)
-            with self.assertRaises((ValueError, FileExistsError)):
-                pair._new_private_file(link, report)
+            if os.name != "nt":
+                link = out.parent / "link.json"
+                link.symlink_to(out)
+                with self.assertRaises((ValueError, FileExistsError)):
+                    pair._new_private_file(link, report)
 
     def test_real_probe_writes_nonreversible_pairable_ids_only_after_actual_send_receive(self):
         text = (ROOT / "scripts/tdlib_e2e.py").read_text()
