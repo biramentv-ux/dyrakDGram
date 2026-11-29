@@ -25,8 +25,10 @@ jobs:
         run: |
           set -euo pipefail
           if SITE=$(gh api "repos/${GITHUB_REPOSITORY}/pages" 2>/dev/null); then
-            echo "::notice::Pages build_type=$(jq -r '.build_type // "unknown"' <<< \"$SITE\")"
-            echo "::notice::Pages configured custom domain=$(jq -r '.cname // "none"' <<< \"$SITE\")"
+            BUILD_TYPE=$(jq -r '.build_type // "unknown"' <<< "$SITE")
+            DOMAIN=$(jq -r '.cname // "none"' <<< "$SITE")
+            echo "::notice::Pages build_type=$BUILD_TYPE"
+            echo "::notice::Pages configured custom domain=$DOMAIN"
           else
             echo "::notice::Pages settings inaccessible to this CI token; deployment remains explicitly gated."
           fi
