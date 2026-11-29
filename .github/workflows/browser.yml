@@ -1,0 +1,55 @@
+name: Telegram Browser TDWeb checks
+on:
+  push:
+    branches: [main]
+    paths:
+      - "web/app/**"
+      - "web/browser/**"
+      - "web/index.html"
+      - "scripts/build_browser.mjs"
+      - "scripts/serve_browser.mjs"
+      - "tests/browser_*.test.mjs"
+      - ".github/workflows/browser.yml"
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  browser:
+    name: Static TDWeb WASM bundle + browser security tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check exact browser sources and build scripts
+        run: |
+          node --check web/app/browser_runtime.js
+          node --check web/app/browser_bootstrap.js
+          node --check scripts/build_browser.mjs
+          node --check scripts/serve_browser.mjs
+      - name: Test the browser runtime and local-only static asset server
+        run: node --test tests/browser_runtime.test.mjs tests/browser_build.test.mjs
+      - name: Install official MIT-licensed TDWeb package, no install scripts
+        run: npm install --prefix web/browser --ignore-scripts --no-audit --no-fund
+      - name: Build complete browser client with self-hosted TDWeb workers and WASM
+        run: node scripts/build_browser.mjs
+      - name: Assert distributable is not HTML-only
+        shell: bash
+        run: |
+          test -s web/browser-dist/index.html
+          test -s web/browser-dist/browser_bootstrap.js
+          test -s web/browser-dist/vendor/tdweb/tdweb.js
+          find web/browser-dist/vendor/tdweb -name '*.wasm' -size +0c | grep -q .
+          ! grep -q 'src="app.js"' web/browser-dist/index.html
+      - name: Upload browser-only source preview (NOT production release)
+        uses: actions/upload-artifact@v4
+        with:
+          name: dyrakdgram-tdweb-alpha-${{ github.sha }}
+          path: web/browser-dist/
+          if-no-files-found: error
+          retention-days: 7
