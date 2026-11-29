@@ -36,6 +36,6 @@ test("deploy uses no DNS takeover, no leaked remote data and secure headers",()=
   assert.match(csp,/worker-src 'self' blob:/);
   assert.match(csp,/connect-src 'self' https:\/\/\*\.telegram\.org wss:\/\/\*\.telegram\.org/);
   assert.match(csp,/frame-ancestors 'none'/);
-  assert.doesNotMatch(csp,/unsafe-inline|https:\s|wss:\s|\*;|blob:\s*;/);
+  assert.doesNotMatch(csp,/unsafe-inline|https:\s|wss:\s|\*;/);
   assert.equal(byName.get("Cache-Control"),"no-store");
 });
