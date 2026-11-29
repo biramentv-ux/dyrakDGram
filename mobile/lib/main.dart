@@ -390,6 +390,14 @@ class _MobileHomeState extends State<MobileHome> {
               onChanged: widget.controller.setUnreadOnly,
             ),
             SwitchListTile(
+              key: const Key('suppress-typing-toggle'),
+              title: const Text('Не изпращай „пише…“'),
+              subtitle: const Text('Изключва заявките sendChatAction от този '
+                  'клиент. Не скрива онлайн присъствие.'),
+              value: widget.controller.suppressTyping,
+              onChanged: widget.controller.setSuppressTyping,
+            ),
+            SwitchListTile(
               key: const Key('confirm-send-toggle'),
               title: const Text('Питай преди изпращане'),
               value: widget.controller.confirmBeforeSend,

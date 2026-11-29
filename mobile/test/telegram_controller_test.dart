@@ -285,4 +285,19 @@ void main() {
       'chat_id': '1', 'message_ids': ['10']});
     expect(app.messages['1']!.map((m) => m['id']).toList(), ['11']);
   });
+  test('AyuGram-inspired typing opt-out never sends typing activity', () {
+    fake.emit({'@type': 'updateNewChat', 'chat': chat('991')});
+    app.selectChat('991');
+    app.setSuppressTyping(true);
+    final before = fake.sent.length;
+    app.setTyping(true);
+    app.setTyping(false);
+    expect(fake.sent.length, before,
+        reason: 'No sendChatAction is allowed with opt-out enabled');
+    app.setSuppressTyping(false);
+    app.setTyping(true);
+    expect(fake.sent.last['@type'], 'sendChatAction');
+    expect((fake.sent.last['action'] as Map)['@type'], 'chatActionTyping');
+  });
+
 }

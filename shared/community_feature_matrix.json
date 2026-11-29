@@ -12,8 +12,8 @@
   "count": 64,
   "status_totals": {
     "partial_source": 4,
-    "not_implemented": 54,
-    "source_implemented": 4,
+    "not_implemented": 53,
+    "source_implemented": 5,
     "blocked_claim": 2
   },
   "features": [
@@ -72,9 +72,9 @@
       "id": "ghost_typing",
       "label": "Suppress typing actions",
       "origin": "AyuGram",
-      "status": "not_implemented",
+      "status": "source_implemented",
       "risk": "privacy",
-      "notes": "Mobile currently explicitly sends sendChatAction.",
+      "notes": "Flutter opted-out sends no sendChatAction; desktop does not currently emit typing actions. Does not hide server online presence.",
       "platforms": {
         "windows": "unverified",
         "macos": "unverified",

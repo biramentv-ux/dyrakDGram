@@ -64,6 +64,11 @@ class TelegramController extends ChangeNotifier {
   bool streamerMask = false;
   bool unreadOnly = false;
   bool confirmBeforeSend = false;
+  bool suppressTyping = false;
+  void setSuppressTyping(bool value) {
+    suppressTyping = value;
+    notifyListeners();
+  }
   void setStreamerMask(bool value) {
     streamerMask = value;
     notifyListeners();
@@ -349,6 +354,7 @@ class TelegramController extends ChangeNotifier {
   }
 
   void setTyping(bool value) {
+    if (suppressTyping) return;
     final chat = activeChatId;
     if (chat == null) return;
     send('sendChatAction', {
