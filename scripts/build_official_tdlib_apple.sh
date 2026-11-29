@@ -59,9 +59,9 @@ if [[ "$PROFILE" == macos ]]; then
     -DCMAKE_POSITION_INDEPENDENT_CODE=ON
   cmake --build "$WORK/macos-build" --target tdjson \
     --parallel "${TDLIB_APPLE_BUILD_JOBS:-3}"
-  BIN="$(find "$WORK/macos-build" -name libtdjson.dylib -type f | head -n 1)"
+  BIN="$(find "$WORK/macos-build" \( -type f -o -type l \) -name libtdjson.dylib -print -quit)"
   test -n "$BIN"
-  cp "$BIN" "$OUTPUT/libtdjson.dylib"
+  cp -L "$BIN" "$OUTPUT/libtdjson.dylib"
   install_name_tool -id @rpath/libtdjson.dylib "$OUTPUT/libtdjson.dylib"
   verify "$OUTPUT/libtdjson.dylib" macos
   python3 "$ROOT/scripts/tdlib_native_smoke.py" --library "$OUTPUT/libtdjson.dylib" --timeout 30
@@ -108,10 +108,10 @@ else
       -DOPENSSL_SSL_LIBRARY="$SSL/lib/libssl.a" \
       -DOPENSSL_LIBRARIES="$SSL/lib/libcrypto.a;$SSL/lib/libssl.a"
     cmake --build "$BUILD" --target tdjson --parallel "${TDLIB_APPLE_BUILD_JOBS:-3}"
-    BIN="$(find "$BUILD" -name libtdjson.dylib -type f | head -n 1)"
+    BIN="$(find "$BUILD" \( -type f -o -type l \) -name libtdjson.dylib -print -quit)"
     test -n "$BIN"
     mkdir -p "$OUTPUT/$name"
-    cp "$BIN" "$OUTPUT/$name/libtdjson.dylib"
+    cp -L "$BIN" "$OUTPUT/$name/libtdjson.dylib"
     install_name_tool -id @rpath/libtdjson.dylib "$OUTPUT/$name/libtdjson.dylib"
     verify "$OUTPUT/$name/libtdjson.dylib" "$name"
   done
