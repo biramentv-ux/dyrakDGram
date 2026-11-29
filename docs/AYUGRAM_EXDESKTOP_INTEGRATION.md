@@ -47,3 +47,7 @@ The supported subset of upstream message scheduling uses official TDLib `message
 ### Evidence gate
 
 A feature is not production-ready until its native platform behavior is reviewed, explicit privacy/storage policies are approved, signed distributables exist and physical-device tests on Android and iOS are recorded with the exact release commit. The separate historical release evidence gate remains strict. No executable .plugin/.elyx/.eaf packages are loaded as part of this work.
+
+### Opt-in local credential warning
+
+Desktop and mobile now include user-opted-in warnings for common secret patterns in outgoing drafts, with an additional confirmation before send. Desktop also warns before pasting flagged clipboard text. No secret values are logged, stored, or transmitted to a detection service. Unknown secret formats may be missed, and ordinary text may produce false positives. All device approval states remain unverified.

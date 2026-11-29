@@ -22,9 +22,14 @@ let profileSwitchPending = false;
 let streamerMode = false;
 let unreadFilter = false;
 let confirmBeforeSend = false;
+let warnSensitiveDrafts = false;
 
 function community() {
   return window.DyrakCommunityFeatures;
+}
+function requireSensitiveDraftConsent(value) {
+  if (!warnSensitiveDrafts || !window.DyrakSensitiveTextGuard?.flagged(value)) return true;
+  return confirm("Възможна парола или API ключ. Наистина ли искаш да изпратиш този текст? Не споделяй тайни с непознати.");
 }
 function updateCharacterCounter() {
   const value = $("message").value || "";
@@ -925,6 +930,7 @@ async function scheduleMessage() {
     toast(String(error));
     return;
   }
+  if (!requireSensitiveDraftConsent(text)) return;
   if (!confirm("Да планирам еднократно изпращане чрез Telegram на избраната дата?")) return;
   const reply=replyTo?.chatId===chatId?replyTo:null;
   try {
@@ -954,6 +960,7 @@ async function compose(event) {
   const chatId = activeChat;
   const text = $("message").value.trim();
   if (!text) return;
+  if (!requireSensitiveDraftConsent(text)) return;
   if (confirmBeforeSend && !confirm("Да изпратя това съобщение?")) return;
   const reply = replyTo?.chatId === chatId ? replyTo : null;
   $("message").value = "";
@@ -1010,6 +1017,17 @@ async function boot() {
     renderChats();
   });
   $("schedule-send").addEventListener("click", scheduleMessage);
+  $("warn-secrets").addEventListener("change", () => {
+    warnSensitiveDrafts = $("warn-secrets").checked === true;
+  });
+  $("message").addEventListener("paste", (event) => {
+    if (!warnSensitiveDrafts) return;
+    const text = event?.clipboardData?.getData?.("text/plain");
+    if (typeof text === "string" && text.length <= 32768 &&
+        !requireSensitiveDraftConsent(text)) {
+      event.preventDefault?.();
+    }
+  });
   $("confirm-send").addEventListener("change", () => {
     confirmBeforeSend = $("confirm-send").checked === true;
   });

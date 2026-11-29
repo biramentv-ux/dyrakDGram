@@ -66,6 +66,12 @@ class TelegramController extends ChangeNotifier {
   bool unreadOnly = false;
   bool confirmBeforeSend = false;
   bool suppressTyping = false;
+  bool warnSecrets = false; // local draft analysis, explicitly opt-in
+  void setWarnSecrets(bool enabled) {
+    warnSecrets = enabled;
+    notifyListeners();
+  }
+
   void setSuppressTyping(bool value) {
     suppressTyping = value;
     notifyListeners();

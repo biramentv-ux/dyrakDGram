@@ -332,4 +332,13 @@ void main() {
     expect(fake.sent.length,before);
   });
 
+  test('opt-in credential warnings do not persist or transmit data', () {
+    expect(app.warnSecrets, isFalse);
+    app.setWarnSecrets(true);
+    expect(app.warnSecrets, isTrue);
+    expect(fake.sent.where((msg)=>msg['@type']=='sendMessage'),isEmpty);
+    app.setWarnSecrets(false);
+    expect(app.warnSecrets,isFalse);
+  });
+
 }
