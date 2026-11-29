@@ -17,8 +17,15 @@ test("real Chromium loads self-hosted TDWeb worker and reaches Telegram login se
   browser=await chromium.launch({headless:true,executablePath:executable,
     args:["--no-sandbox","--disable-dev-shm-usage"]});
   const page=await browser.newPage({viewport:{width:1280,height:800}});
-  const errors=[];
+  const errors=[],network=[];
   page.on("pageerror",error=>errors.push(String(error.message).slice(0,350)));
+  page.on("console",msg=>{
+    if(msg.type()==="error" || msg.type()==="warning")
+      errors.push(("console:"+msg.text()).slice(0,350));
+  });
+  page.on("requestfailed",req=>{
+    network.push((req.url()+" : "+(req.failure()?.errorText||"failed")).slice(0,350));
+  });
   await page.goto("http://127.0.0.1:"+server.address().port+"/",{
     waitUntil:"domcontentloaded",timeout:25000});
   assert.match(await page.title(),/dyrakDGram Web/);
@@ -26,10 +33,24 @@ test("real Chromium loads self-hosted TDWeb worker and reaches Telegram login se
   assert.equal(await page.locator("#profile-create").isVisible(),false);
   // The tdweb package must run its WASM worker and emit the real TDLib
   // authorization state, not merely render static login placeholders.
-  await page.waitForFunction(()=>{
-    const setup=document.getElementById("setup");
-    return setup && !setup.hidden;
-  },null,{timeout:45000});
+  try {
+    await page.waitForFunction(()=>{
+      const setup=document.getElementById("setup");
+      return setup && !setup.hidden;
+    },null,{timeout:45000});
+  } catch(error) {
+    const state=await page.evaluate(()=>({
+      status:document.getElementById("status")?.textContent,
+      browserNotice:document.getElementById("browser-notice")?.textContent,
+      setupHidden:document.getElementById("setup")?.hidden,
+      tdwebType:typeof window.tdweb,
+      tdwebExports:window.tdweb?Object.keys(window.tdweb).slice(0,8):[],
+      runtimeType:typeof window.DyrakWebRuntime,
+      initScripts:[...document.scripts].map(x=>x.getAttribute("src")).filter(Boolean)
+    }));
+    throw new Error("TDWeb browser startup failed: "+
+      JSON.stringify({state,errors,network,reason:String(error.message)}));
+  }
   assert.equal(errors.length,0,"Browser JavaScript errors: "+errors.join("; "));
   assert.equal(await page.locator("#database-passphrase").getAttribute("required"),null);
   assert.match(await page.locator("#status").innerText(),/TDLib/);
