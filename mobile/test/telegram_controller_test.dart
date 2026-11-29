@@ -562,7 +562,7 @@ void main() {
     app.submitAuthorization('12345');
     expect(fake.sent.last['@type'], 'checkAuthenticationCode');
     expect(fake.sent.last['code'], '12345');
-    expect(() => app.submitAuthorization('x' * 65), throwsFormatException);
+    expect(() => app.submitAuthorization(List<String>.filled(65, 'x').join()), throwsFormatException);
 
     fake.emit({'@type': 'updateAuthorizationState',
       'authorization_state': {
