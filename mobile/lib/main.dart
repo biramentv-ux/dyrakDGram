@@ -6,6 +6,7 @@ import 'td_transport.dart';
 import 'telegram_controller.dart';
 import 'template_extensions.dart';
 import 'stars_payment_security_lab.dart';
+import 'community_features.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -351,6 +352,8 @@ class _MobileHomeState extends State<MobileHome> {
   Widget _chatList() {
     final query = _chatSearch.text.trim().toLowerCase();
     final chats = widget.controller.orderedChats.where((chat) =>
+        CommunityFeatures.visibleChat(
+          chat['unread_count'], widget.controller.unreadOnly) &&
         (chat['title']?.toString() ?? '').toLowerCase().contains(query)).toList();
     return Column(
       children: [
@@ -365,6 +368,34 @@ class _MobileHomeState extends State<MobileHome> {
               border: OutlineInputBorder(),
             ),
           ),
+        ),
+        ExpansionTile(
+          key: const Key('community-settings'),
+          title: const Text('⚙️ Настройки AyuGram / exDesktop'),
+          subtitle: const Text('Локална поверителност и филтри. '
+              'Не представляват пълен Telegram Ghost Mode.'),
+          children: [
+            SwitchListTile(
+              key: const Key('streamer-mode-toggle'),
+              title: const Text('🕶️ Скрий имената и съобщенията'),
+              subtitle: const Text('Само маскиране в приложението. '
+                  'Не блокира заснемането на екрана от ОС.'),
+              value: widget.controller.streamerMask,
+              onChanged: widget.controller.setStreamerMask,
+            ),
+            SwitchListTile(
+              key: const Key('unread-only-toggle'),
+              title: const Text('Само непрочетени'),
+              value: widget.controller.unreadOnly,
+              onChanged: widget.controller.setUnreadOnly,
+            ),
+            SwitchListTile(
+              key: const Key('confirm-send-toggle'),
+              title: const Text('Питай преди изпращане'),
+              value: widget.controller.confirmBeforeSend,
+              onChanged: widget.controller.setConfirmBeforeSend,
+            ),
+          ],
         ),
         Expanded(
           child: RefreshIndicator(
@@ -382,8 +413,11 @@ class _MobileHomeState extends State<MobileHome> {
                 return ListTile(
                   key: ValueKey('chat-$id'),
                   leading: const CircleAvatar(child: Icon(Icons.forum_outlined)),
-                  title: Text(chat['title']?.toString() ?? id),
-                  subtitle: Text(preview, maxLines: 1,
+                  title: Text(CommunityFeatures.visibleTitle(
+                      chat['title']?.toString() ?? id,
+                      widget.controller.streamerMask)),
+                  subtitle: Text(CommunityFeatures.visibleMessage(
+                      preview, widget.controller.streamerMask), maxLines: 1,
                       overflow: TextOverflow.ellipsis),
                   trailing: (chat['unread_count'] is num &&
                           (chat['unread_count'] as num) > 0)
@@ -447,7 +481,24 @@ class _ChatScreenState extends State<ChatScreen> {
     super.dispose();
   }
 
-  void _send() {
+  Future<void> _send() async {
+    if (_composer.text.trim().isEmpty) return;
+    if (widget.controller.confirmBeforeSend) {
+      final approved = await showDialog<bool>(
+        context: context,
+        builder: (dialog) => AlertDialog(
+          title: const Text('Изпращане на съобщение'),
+          content: const Text('Да изпратя това съобщение в Telegram?'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialog, false),
+                child: const Text('Откажи')),
+            TextButton(onPressed: () => Navigator.pop(dialog, true),
+                child: const Text('Изпрати')),
+          ],
+        ),
+      );
+      if (!mounted || approved != true) return;
+    }
     try {
       widget.controller.sendText(_composer.text,
           replyToMessageId: widget.controller.pendingReplyMessageId);
@@ -487,7 +538,7 @@ class _ChatScreenState extends State<ChatScreen> {
     );
     if (!mounted || entry == null) return;
     // Plain text in composer only: explicitly press Send to deliver.
-    _composer.text = entry.text;
+    setState(() => _composer.text = entry.text);
   }
 
   Future<void> _messageActions(Map<String, dynamic> message) async {
@@ -589,7 +640,9 @@ class _ChatScreenState extends State<ChatScreen> {
           final chat = widget.controller.chats[widget.chatId];
           final items = widget.controller.messages[widget.chatId] ?? [];
           return Scaffold(
-            appBar: AppBar(title: Text(chat?['title']?.toString() ?? 'Разговор')),
+            appBar: AppBar(title: Text(CommunityFeatures.visibleTitle(
+                chat?['title']?.toString() ?? 'Разговор',
+                widget.controller.streamerMask))),
             body: SafeArea(
               child: Column(
                 children: [
@@ -606,7 +659,8 @@ class _ChatScreenState extends State<ChatScreen> {
                       itemBuilder: (context, index) {
                         final message = items[items.length - index - 1];
                         return GestureDetector(
-                          onLongPress: () => _messageActions(message),
+                          onLongPress: widget.controller.streamerMask
+                              ? null : () => _messageActions(message),
                           child: Align(
                           alignment: message['is_outgoing'] == true
                               ? Alignment.centerRight
@@ -619,7 +673,9 @@ class _ChatScreenState extends State<ChatScreen> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text(TelegramController.preview(message)),
+                                  Text(CommunityFeatures.visibleMessage(
+                                    TelegramController.preview(message),
+                                    widget.controller.streamerMask)),
                                   if (TelegramController.fileIdForMessage(message)
                                       case final int fileId)
                                     if (widget.controller.completedFiles
@@ -649,13 +705,20 @@ class _ChatScreenState extends State<ChatScreen> {
                         Expanded(
                           child: TextField(
                             controller: _composer,
-                            onChanged: _typingChanged,
+                            onChanged: (value) {
+                              _typingChanged(value);
+                              setState(() {});
+                            },
+                            obscureText: widget.controller.streamerMask,
+                            enableSuggestions: !widget.controller.streamerMask,
+                            autocorrect: !widget.controller.streamerMask,
                             maxLength: 4096,
-                            maxLines: 3,
+                            maxLines: widget.controller.streamerMask ? 1 : 3,
                             minLines: 1,
-                            decoration: const InputDecoration(
+                            decoration: InputDecoration(
                               hintText: 'Съобщение',
-                              border: OutlineInputBorder(),
+                              counterText: '${CommunityFeatures.characterCount(_composer.text)}/4096',
+                              border: const OutlineInputBorder(),
                             ),
                             onSubmitted: (_) => _send(),
                           ),

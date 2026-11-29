@@ -5,7 +5,7 @@ on:
     branches: [main, "feature/ios-android-*"]
     paths:
       - "mobile/**"
-      - "shared/plugins/**"
+      - "shared/**"
       - "qa/evidence/**"
       - "tests/plugin_security.test.mjs"
       - "tests/release_gate.test.mjs"
@@ -28,7 +28,7 @@ on:
     branches: [main]
     paths:
       - "mobile/**"
-      - "shared/plugins/**"
+      - "shared/**"
       - "scripts/mobile_coverage.py"
       - "scripts/plugin_security.mjs"
       - "scripts/release_gate.mjs"
