@@ -30,6 +30,52 @@ class TDLIBE2ETests(unittest.TestCase):
             self.assertTrue(test.is_dir())
             self.assertTrue(production.is_dir())
 
+    def test_state_root_refuses_symlinked_ancestor_and_insecure_permissions(self):
+        import os
+        with tempfile.TemporaryDirectory() as temp:
+            base = Path(temp).resolve()
+            protected = base / "protected"
+            protected.mkdir(mode=0o700)
+            alias = base / "alias"
+            try:
+                alias.symlink_to(protected, target_is_directory=True)
+            except (OSError, NotImplementedError):
+                pass
+            else:
+                with self.assertRaises(ValueError):
+                    probe.safe_state_root(alias / "nested", False)
+            if os.name != "nt":
+                insecure = base / "insecure"
+                insecure.mkdir()
+                insecure.chmod(0o755)
+                with self.assertRaisesRegex(ValueError, "owner-only"):
+                    probe.safe_state_root(insecure, False)
+
+    def test_database_salt_refuses_symlink_and_excessive_posix_permissions(self):
+        import os
+        with tempfile.TemporaryDirectory() as temp:
+            base = Path(temp).resolve()
+            root = probe.safe_state_root(base, False)
+            salt = root / "e2e.salt"
+            external = base / "not-a-salt"
+            external.write_bytes(b"z" * 16)
+            try:
+                salt.symlink_to(external)
+            except (OSError, NotImplementedError):
+                pass
+            else:
+                with self.assertRaises(ValueError):
+                    probe.database_key(root, "valid-test-passphrase")
+                salt.unlink()
+            salt.write_bytes(b"z" * 16)
+            if os.name != "nt":
+                salt.chmod(0o644)
+                with self.assertRaisesRegex(ValueError, "owner-only"):
+                    probe.database_key(root, "valid-test-passphrase")
+                salt.chmod(0o600)
+            self.assertEqual(
+                len(probe.database_key(root, "valid-test-passphrase")), 44)
+
     def test_database_encryption_key_stable_and_salted(self):
         with tempfile.TemporaryDirectory() as temp:
             root = probe.safe_state_root(Path(temp).resolve(), False)
