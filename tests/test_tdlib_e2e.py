@@ -225,7 +225,9 @@ class TDLIBE2ETests(unittest.TestCase):
                 self.closed = True
 
         with tempfile.TemporaryDirectory() as temp:
-            library = Path(temp) / "tdjson-test-fixture.bin"
+            # macOS /var and Windows temp directories can resolve through aliases.
+            # The production probe requires canonical paths, so fixture must too.
+            library = Path(temp).resolve() / "tdjson-test-fixture.bin"
             library.write_bytes(b"synthetic stub: NEVER load this as real tdjson")
             pinned = hashlib.sha256(library.read_bytes()).hexdigest()
             for mode, peer, expected_result in [
