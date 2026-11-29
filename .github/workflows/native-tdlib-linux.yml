@@ -8,6 +8,20 @@ on:
       - "scripts/stage_android_tdlib.py"
       - "tests/test_stage_android_tdlib.py"
       - "mobile/native/tdlib.lock.json"
+      - "mobile/native/multiplatform-build.lock.json"
+      - "scripts/build_official_tdlib_windows.ps1"
+      - "scripts/build_official_tdlib_android.sh"
+      - "shared/native_client_matrix.json"
+      - ".github/workflows/native-tdlib-linux.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "mobile/native/**"
+      - "scripts/build_official_tdlib_linux.sh"
+      - "scripts/build_official_tdlib_windows.ps1"
+      - "scripts/build_official_tdlib_android.sh"
+      - "shared/native_client_matrix.json"
+      - "tests/test_multiplatform_native.py"
       - ".github/workflows/native-tdlib-linux.yml"
   workflow_dispatch:
 
@@ -21,7 +35,7 @@ concurrency:
 jobs:
   build-native-tdlib:
     runs-on: ubuntu-22.04
-    timeout-minutes: 90
+    timeout-minutes: 150
     env:
       TDLIB_BUILD_JOBS: "2"
     steps:
