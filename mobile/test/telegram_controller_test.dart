@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'dart:io';
 
 import 'package:dyrakdgram_mobile/main.dart';
+import 'package:dyrakdgram_mobile/app_i18n.dart';
 import 'package:dyrakdgram_mobile/td_transport.dart';
 import 'package:dyrakdgram_mobile/telegram_controller.dart';
 import 'package:material_ui/material_ui.dart';
@@ -63,6 +64,7 @@ void main() {
   late TelegramController app;
 
   setUp(() async {
+    AppLanguage.current.value = 'bg';
     fake = FakeTdTransport();
     keys = MemoryKeys();
     temp = await Directory.systemTemp.createTemp('dyrak-mobile-test-');
