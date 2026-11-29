@@ -49,12 +49,20 @@ test("configuration is only allowed in TDLib expected state and never forwards D
   await rt.tauri.invoke("telegram_configure",input);
   const req=FakeTdClient.last.sent.at(-1);
   assert.equal(req["@type"],"setTdlibParameters");
-  assert.equal(req.api_id,12345);
-  assert.equal(req.use_test_dc,true);
-  assert.equal(req.use_message_database,false);
-  assert.equal(req.use_secret_chats,false);
-  assert.equal(req.database_encryption_key,"");
+  // Pinned TDWeb 1.8.0's worker dereferences query.parameters directly.
+  assert.deepEqual(Object.keys(req).sort(),["@type","parameters"]);
+  assert.equal(req.parameters.api_id,12345);
+  assert.equal(req.parameters.use_test_dc,true);
+  assert.equal(req.parameters.use_message_database,false);
+  assert.equal(req.parameters.use_secret_chats,false);
+  assert.equal(req.parameters.database_encryption_key,"");
+  assert.equal(req.parameters.database_directory,"");
+  assert.equal(req.parameters.files_directory,"");
   assert.equal(JSON.stringify(req).includes(input.databasePassphrase),false);
+  // TDWeb must be able to assign the OPFS/virtual filesystem root, without a
+  // TypeError. Safari had crashed at this exact point with flat parameters.
+  assert.doesNotThrow(()=>{req.parameters.database_directory="/tdweb-local-db";});
+  assert.equal(req.parameters.database_directory,"/tdweb-local-db");
   await assert.rejects(rt.tauri.invoke("telegram_configure",{...input,apiHash:"broken"}),/Невалидни/);
 });
 test("TDLib response data is passed through from actual worker, including @extra",async()=>{
