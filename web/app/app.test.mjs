@@ -65,6 +65,11 @@ function client(initialProfiles = null, initialTemplates = [], confirmation = tr
   };
   const sandbox = {
     window: {
+      // Match the offline locale engine's parameter interpolation without DOM APIs.
+      DyrakI18n: { t: (value, values) => String(value).replace(
+        /\{([a-zA-Z][a-zA-Z0-9_]*)\}/g,
+        (whole, key) => values && Object.hasOwn(values, key) ? String(values[key]) : whole
+      ) },
       __TAURI__: {
         tauri: {
           invoke: async (method, args) => {
@@ -1181,4 +1186,75 @@ test("QR invalid or absent TDLib tokens fail closed with no canvas display",asyn
   assert.equal(app.get("qr-login-canvas").width,1);
   assert.match(app.get("qr-login-status").textContent,/QR/);
   assert.equal(app.sends("requestQrCodeAuthentication").length,0);
+});
+
+test("phone and SMS verification are real TDLib flows with a guarded resend button",async()=>{
+  const app=client();
+  await new Promise(resolve=>setImmediate(resolve));
+  app.emit({"@type":"updateAuthorizationState",authorization_state:{
+    "@type":"authorizationStateWaitPhoneNumber"
+  }});
+  assert.match(app.get("auth-title").textContent,/телефон/);
+  app.get("auth-value").value="0888123456";
+  await app.get("login").submit();
+  assert.equal(app.sends("setAuthenticationPhoneNumber").length,0,
+    "invalid international phone numbers never reach Telegram");
+  app.get("auth-value").value="+359888123456";
+  await app.get("login").submit();
+  assert.equal(app.sends("setAuthenticationPhoneNumber")[0].phone_number,"+359888123456");
+  app.emit({"@type":"updateAuthorizationState",authorization_state:{
+    "@type":"authorizationStateWaitCode",
+    code_info:{type:{"@type":"authenticationCodeTypeSms",length:5},
+      next_type:{"@type":"authenticationCodeTypeSms"},timeout:0}
+  }});
+  assert.equal(app.get("auth-code-delivery").hidden,false);
+  assert.match(app.get("auth-code-channel").textContent,/SMS/);
+  assert.equal(app.get("auth-value").inputMode,"numeric");
+  assert.equal(app.get("auth-code-resend").disabled,false);
+  await app.get("auth-code-resend").click();
+  assert.equal(app.sends("resendAuthenticationCode").length,1);
+  assert.equal(app.sends("resendAuthenticationCode")[0].reason,null);
+  assert.equal(app.get("auth-code-resend").disabled,true);
+  await app.get("auth-code-resend").click();
+  assert.equal(app.sends("resendAuthenticationCode").length,1,
+    "no duplicate requests before TDLib returns a new state");
+  app.get("auth-value").value="12345";
+  await app.get("login").submit();
+  assert.equal(app.sends("checkAuthenticationCode")[0].code,"12345");
+  assert.equal(app.get("auth-value").value,"");
+  app.emit({"@type":"updateAuthorizationState",authorization_state:{
+    "@type":"authorizationStateReady"
+  }});
+  assert.equal(app.get("auth-code-delivery").hidden,true);
+  assert.equal(app.get("auth-code-channel").textContent,"");
+  assert.equal(app.get("auth-code-resend").disabled,true);
+});
+test("Telegram decides if an SMS fallback exists; app never requests SMS prematurely",async()=>{
+  const app=client();
+  await new Promise(resolve=>setImmediate(resolve));
+  app.emit({"@type":"updateAuthorizationState",authorization_state:{
+    "@type":"authorizationStateWaitCode",code_info:{
+      type:{"@type":"authenticationCodeTypeTelegramMessage",length:5},
+      next_type:{"@type":"authenticationCodeTypeSms"},timeout:45}
+  }});
+  assert.match(app.get("auth-code-channel").textContent,/Telegram/);
+  assert.match(app.get("auth-code-next").textContent,/SMS/);
+  assert.equal(app.get("auth-code-resend").disabled,true);
+  await app.get("auth-code-resend").click();
+  assert.equal(app.sends("resendAuthenticationCode").length,0);
+  app.emit({"@type":"updateAuthorizationState",authorization_state:{
+    "@type":"authorizationStateWaitCode",code_info:{
+      type:{"@type":"authenticationCodeTypeSms",length:5},next_type:null,timeout:0}
+  }});
+  assert.match(app.get("auth-code-channel").textContent,/SMS/);
+  assert.equal(app.get("auth-code-resend").disabled,true);
+  await app.get("auth-code-resend").click();
+  assert.equal(app.sends("resendAuthenticationCode").length,0);
+  app.get("auth-value").value="12345678901234567890123456789012345678901234567890123456789012345";
+  await app.get("login").submit();
+  assert.equal(app.sends("checkAuthenticationCode").length,0,"oversized code blocked");
+  app.emit({"@type":"updateAuthorizationState",authorization_state:{
+    "@type":"authorizationStateWaitPhoneNumber"
+  }});
+  assert.equal(app.get("auth-code-delivery").hidden,true);
 });

@@ -571,12 +571,96 @@ function runtimeStatus(value) {
 }
 
 const formStates = {
-  authorizationStateWaitPhoneNumber: [tr("Телефон"), tr("Въведи номер с международен код."), tr("Телефонен номер"), "tel", "setAuthenticationPhoneNumber"],
+  authorizationStateWaitPhoneNumber: [tr("Вход с телефон"), tr("Въведи номер с международен код. Telegram определя дали кодът ще пристигне чрез SMS или друг метод."), tr("Телефонен номер"), "tel", "setAuthenticationPhoneNumber"],
   authorizationStateWaitCode: [tr("Потвърждение"), tr("Въведи Telegram кода."), tr("Код"), "text", "checkAuthenticationCode"],
   authorizationStateWaitPassword: [tr("Двустепенна защита"), tr("Въведи Telegram 2FA паролата."), tr("Парола"), "password", "checkAuthenticationPassword"],
   authorizationStateWaitEmailAddress: [tr("Имейл"), tr("Въведи имейла, поискан от Telegram."), tr("Имейл"), "email", "setAuthenticationEmailAddress"],
   authorizationStateWaitEmailCode: [tr("Имейл код"), tr("Въведи кода от имейла."), tr("Код"), "text", "checkAuthenticationEmailCode"]
 };
+
+// Telegram decides how to deliver login codes. Never pretend SMS is guaranteed.
+const codeChannels=Object.freeze({
+  authenticationCodeTypeTelegramMessage:"Telegram",
+  authenticationCodeTypeSms:"SMS",
+  authenticationCodeTypeSmsWord:"SMS",
+  authenticationCodeTypeSmsPhrase:"SMS",
+  authenticationCodeTypeCall:"телефонно обаждане",
+  authenticationCodeTypeFlashCall:"телефонно обаждане",
+  authenticationCodeTypeMissedCall:"пропуснато обаждане",
+  authenticationCodeTypeFragment:"Fragment",
+  authenticationCodeTypeFirebaseAndroid:"SMS",
+  authenticationCodeTypeFirebaseIos:"SMS",
+});
+const numericCodeTypes=new Set([
+  "authenticationCodeTypeSms","authenticationCodeTypeTelegramMessage",
+  "authenticationCodeTypeCall","authenticationCodeTypeMissedCall"
+]);
+let nextCodeChannel=null,codeResendDeadline=0,codeResendRequested=false,codeResendTimer=null;
+function clearCodeDelivery() {
+  clearTimeout(codeResendTimer);
+  codeResendTimer=null;
+  nextCodeChannel=null;
+  codeResendDeadline=0;
+  codeResendRequested=false;
+  $("auth-code-delivery").hidden=true;
+  $("auth-code-channel").textContent="";
+  $("auth-code-next").textContent="";
+  $("auth-code-resend").disabled=true;
+  $("auth-code-resend").textContent=tr("Изпрати код отново");
+}
+function refreshCodeResend() {
+  clearTimeout(codeResendTimer);
+  codeResendTimer=null;
+  const button=$("auth-code-resend");
+  const seconds=Math.max(0,Math.ceil((codeResendDeadline-Date.now())/1000));
+  button.disabled=currentState!=="authorizationStateWaitCode" ||
+    !nextCodeChannel || seconds>0 || codeResendRequested || profileSwitchPending;
+  button.textContent=seconds>0 && nextCodeChannel
+    ? tr("Повторно изпращане след {seconds} сек.",{seconds})
+    : tr("Изпрати код отново");
+  if (currentState==="authorizationStateWaitCode" && nextCodeChannel && seconds>0) {
+    codeResendTimer=setTimeout(refreshCodeResend,1000);
+  }
+}
+function showCodeDelivery(details) {
+  $("auth-code-delivery").hidden=false;
+  const info=details?.code_info;
+  const kind=info?.type?.["@type"]||"";
+  const current=codeChannels[kind];
+  $("auth-code-channel").textContent=current
+    ? tr("Telegram изпрати код чрез {channel}.",{channel:tr(current)})
+    : tr("Въведи кода за вход, изпратен от Telegram.");
+  const next=info?.next_type?.["@type"];
+  nextCodeChannel=typeof next==="string" && Object.hasOwn(codeChannels,next)
+    ? next : null;
+  const timeout=info?.timeout;
+  codeResendDeadline=Date.now()+
+    (Number.isInteger(timeout) && timeout>=0 ? Math.min(timeout,3600) : 0)*1000;
+  codeResendRequested=false;
+  $("auth-code-next").textContent=nextCodeChannel
+    ? tr("Следващ възможен метод: {channel}.",{channel:tr(codeChannels[nextCodeChannel])})
+    : tr("Telegram не е разрешил повторно изпращане на код.");
+  $("auth-value").inputMode=numericCodeTypes.has(kind)?"numeric":"text";
+  $("auth-value").autocomplete="one-time-code";
+  refreshCodeResend();
+}
+async function resendAuthCode() {
+  if(currentState!=="authorizationStateWaitCode" || !nextCodeChannel ||
+      codeResendRequested || Date.now()<codeResendDeadline ||
+      profileSwitchPending) return;
+  codeResendRequested=true;
+  refreshCodeResend();
+  try {
+    // Official TDLib fallback. The next transport comes from Telegram, not us.
+    await request("resendAuthenticationCode",{reason:null},"login-code-resend");
+    $("auth-code-next").textContent=tr("Заявката е изпратена. Изчакай новия код от Telegram.");
+  } catch(_error) {
+    // No OTP, request payload or API credentials are logged or persisted.
+    codeResendRequested=false;
+    $("auth-code-next").textContent=tr("Telegram отказа повторното изпращане. Опитай по-късно.");
+    refreshCodeResend();
+  }
+}
 
 let qrRequestPending=false;
 function clearQrLogin() {
@@ -622,6 +706,7 @@ function authorization(state, details=null) {
     $("chat-title").textContent = tr("Избери разговор");
   }
   currentState = state;
+  clearCodeDelivery();
   const showingQr=state==="authorizationStateWaitOtherDeviceConfirmation";
   // Hide the QR option in native builds that do not bundle the renderer.
   $("qr-login-choice").hidden=state!=="authorizationStateWaitPhoneNumber" ||
@@ -667,7 +752,10 @@ function authorization(state, details=null) {
     $("auth-label").textContent = form[2];
     $("auth-value").type = form[3];
     $("auth-value").value = "";
+    $("auth-value").inputMode=state==="authorizationStateWaitPhoneNumber"?"tel":"text";
+    $("auth-value").autocomplete="off";
     loginMethod = form[4];
+    if (state==="authorizationStateWaitCode") showCodeDelivery(details);
   }
   if (state === "authorizationStateWaitPremiumPurchase") {
     toast(tr("Telegram изисква официален Premium абонамент за този вход. Заобикаляне не се поддържа."));
@@ -692,6 +780,17 @@ async function configure(event) {
 async function login(event) {
   event.preventDefault();
   const value = $("auth-value").value.trim();
+  if (loginMethod==="setAuthenticationPhoneNumber" &&
+      !/^\+[1-9][0-9]{5,14}$/.test(value)) {
+    toast(tr("Въведи валиден международен номер, например +359888123456."));
+    return;
+  }
+  if (loginMethod==="checkAuthenticationCode" &&
+      (!value || value.length>64 || /[\x00-\x1f\x7f]/.test(value))) {
+    toast(tr("Въведи валиден код за потвърждение."));
+    $("auth-value").value="";
+    return;
+  }
   const argumentsByMethod = {
     setAuthenticationPhoneNumber: { phone_number: value },
     checkAuthenticationCode: { code: value },
@@ -702,7 +801,12 @@ async function login(event) {
   try {
     await request(loginMethod, argumentsByMethod[loginMethod], "login");
     $("auth-value").value = "";
-  } catch (error) { toast(error); }
+  } catch (error) {
+    if (loginMethod==="checkAuthenticationCode") {
+      $("auth-value").value="";
+      toast(tr("Telegram отхвърли кода. Провери го и опитай отново."));
+    } else toast(error);
+  }
 }
 
 async function register(event) {
@@ -1645,6 +1749,7 @@ async function boot() {
   $("setup").addEventListener("submit", configure);
   $("login").addEventListener("submit", login);
   $("qr-login-start").addEventListener("click", beginQrLogin);
+  $("auth-code-resend").addEventListener("click", resendAuthCode);
   $("compose").addEventListener("submit", compose);
   $("refresh").addEventListener("click", refresh);
   $("register").addEventListener("submit", register);

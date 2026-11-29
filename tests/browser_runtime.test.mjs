@@ -151,3 +151,42 @@ test("official QR login request is bounded and allowed only while waiting for ph
     authorization_state:{"@type":"authorizationStateReady"}});
   await assert.rejects(runtime.tauri.invoke("telegram_send",{request:qr}),/QR login/);
 });
+
+test("official SMS/Telegram code resend obeys TDLib next_type, timeout and auth state",async()=>{
+  const resend={"@type":"resendAuthenticationCode",reason:null,"@extra":"login-code-resend"};
+  assert.equal(validateBrowserRequest(resend),true);
+  for(const invalid of [
+    {...resend,force_sms:true},
+    {...resend,reason:{"@type":"resendCodeReasonUserRequest"}},
+    {...resend,"@extra":"x".repeat(65)}
+  ]) assert.throws(()=>validateBrowserRequest(invalid),/resend/);
+  const runtime=ready();
+  await assert.rejects(runtime.tauri.invoke("telegram_send",{request:resend}),/not yet permitted/);
+  FakeTdClient.last.emit({"@type":"updateAuthorizationState",authorization_state:{
+    "@type":"authorizationStateWaitCode",code_info:{
+      type:{"@type":"authenticationCodeTypeTelegramMessage"},
+      next_type:{"@type":"authenticationCodeTypeSms"},timeout:15
+    }
+  }});
+  await assert.rejects(runtime.tauri.invoke("telegram_send",{request:resend}),/not yet permitted/);
+  FakeTdClient.last.emit({"@type":"updateAuthorizationState",authorization_state:{
+    "@type":"authorizationStateWaitCode",code_info:{
+      type:{"@type":"authenticationCodeTypeSms"},
+      next_type:{"@type":"authenticationCodeTypeSms"},timeout:0
+    }
+  }});
+  await runtime.tauri.invoke("telegram_send",{request:resend});
+  assert.equal(FakeTdClient.last.sent.at(-1)["@type"],"resendAuthenticationCode");
+  assert.equal(FakeTdClient.last.sent.at(-1).reason,null);
+  await assert.rejects(runtime.tauri.invoke("telegram_send",{request:resend}),/not yet permitted/,
+    "rapid duplicate code requests are blocked");
+  FakeTdClient.last.emit({"@type":"updateAuthorizationState",authorization_state:{
+    "@type":"authorizationStateWaitCode",code_info:{
+      type:{"@type":"authenticationCodeTypeSms"},next_type:null,timeout:0
+    }
+  }});
+  await assert.rejects(runtime.tauri.invoke("telegram_send",{request:resend}),/not yet permitted/);
+  FakeTdClient.last.emit({"@type":"updateAuthorizationState",
+    authorization_state:{"@type":"authorizationStateReady"}});
+  await assert.rejects(runtime.tauri.invoke("telegram_send",{request:resend}),/not yet permitted/);
+});

@@ -193,6 +193,7 @@ fn allowed_request(method: &str) -> bool {
         "getAuthorizationState"
             | "setAuthenticationPhoneNumber"
             | "checkAuthenticationCode"
+            | "resendAuthenticationCode"
             | "checkAuthenticationPassword"
             | "setAuthenticationEmailAddress"
             | "checkAuthenticationEmailCode"
@@ -272,6 +273,16 @@ pub fn telegram_send(state: State<'_, TelegramBridge>, request: Value) -> Result
         return Err("Telegram request is too large".to_owned());
     }
     match method {
+        "resendAuthenticationCode" => {
+            let fields = request.as_object().ok_or("Resend request must be an object")?;
+            if fields.keys().any(|key| !["@type", "@extra", "reason"].contains(&key.as_str()))
+                || request.get("reason").is_some_and(|value| !value.is_null())
+                || request.get("@extra").is_some_and(|value|
+                    value.as_str().is_none_or(|s| s.len() > 64)) {
+                return Err("Resend accepts only an optional null reason".into());
+            }
+            // TDLib remains authoritative on authorization state, next type and timeout.
+        }
         "getChats" | "loadChats" | "getChatHistory" => {
             let limit = request.get("limit").and_then(Value::as_i64).unwrap_or(0);
             if !(1..=100).contains(&limit) {
@@ -679,6 +690,7 @@ mod tests {
             "getAuthorizationState",
             "setAuthenticationPhoneNumber",
             "checkAuthenticationCode",
+            "resendAuthenticationCode",
             "checkAuthenticationPassword",
             "checkAuthenticationEmailCode",
             "logOut",
