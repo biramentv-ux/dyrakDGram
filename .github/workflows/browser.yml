@@ -24,6 +24,7 @@ jobs:
           node --check web/app/browser_bootstrap.js
           node --check web/app/ghost_journal.js
           node --check web/app/encrypted_archive.js
+          node --check web/app/spotify_links.js
           node --check scripts/build_browser.mjs
           node --check scripts/serve_browser.mjs
       - name: Verify Bulgarian, English and Russian translations and browser safety
