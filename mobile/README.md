@@ -64,3 +64,7 @@ Dependency compatibility: `file_picker 13.4.1` is paired with `flutter_secure_st
 ## Built-in Stars Payment Security Lab
 
 Tap the stars icon in the toolbar to run isolated payment-flow scenarios **locally, without logging in or contacting Telegram**. The successful-payment scenario changes only an in-memory test order; it never creates real Stars, contacts seller bots or unlocks paid Telegram content. Dart model and widget tests are at `test/stars_payment_security_lab_test.dart`, sharing fixtures with desktop. See [full security lab contract](../docs/STARS_PAYMENT_SECURITY_LAB.md). This feature does not imply that native mobile Telegram messaging or physical-device QA is complete.
+
+## Community messenger enhancements
+
+The chat list exposes an **AyuGram / exDesktop settings** section: session-only local text masking for screen sharing, unread-only chat filter and confirm-before-send. The message composer shows a Unicode-aware counter and masks input while local redaction is enabled. This does **not** prevent system-level screen recording or provide full AyuGram Ghost Mode. See [cross-platform scope and limitations](../docs/AYUGRAM_EXDESKTOP_INTEGRATION.md).

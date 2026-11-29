@@ -19,6 +19,48 @@ let loginMethod = null;
 let currentState = "";
 let toastTimer = null;
 let profileSwitchPending = false;
+let streamerMode = false;
+let unreadFilter = false;
+let confirmBeforeSend = false;
+
+function community() {
+  return window.DyrakCommunityFeatures;
+}
+function updateCharacterCounter() {
+  const value = $("message").value || "";
+  const count = community()?.characterCount(value) ?? Array.from(value).length;
+  $("compose-counter").textContent = count + "/4096";
+}
+function refreshPrivacyRendering() {
+  const query = $("search-query");
+  if (streamerMode) {
+    clearMessageSearch();
+    query.disabled = $("search-submit").disabled = true;
+    $("search-clear").disabled = true;
+    $("forward-panel").hidden = true;
+  } else if (activeChat !== null) {
+    query.disabled = $("search-submit").disabled = $("search-clear").disabled = false;
+  }
+  $("message").type = streamerMode ? "password" : "text";
+  $("message").autocomplete = "off";
+  renderChats();
+  renderMessages();
+  showReply();
+  const chat = chats.get(activeChat);
+  $("chat-title").textContent = streamerMode ? "Разговор (скрит)" :
+    (chat?.title || "Избери разговор");
+}
+function changeStreamerMode() {
+  streamerMode = $("streamer-mode").checked === true;
+  // Mask local user profile labels too; original names are restored via backend.
+  const picker = $("profile-picker");
+  if (streamerMode) {
+    for (const option of picker.children) option.textContent = "Telegram акаунт";
+  } else {
+    refreshProfiles().catch(() => {});
+  }
+  refreshPrivacyRendering();
+}
 
 function toast(value) {
   $("notice").textContent = String(value);
@@ -43,7 +85,7 @@ function renderProfiles(registry) {
     if (!profile?.id || !profile?.label) continue;
     const option = document.createElement("option");
     option.value = String(profile.id);
-    option.textContent = String(profile.label);
+    option.textContent = streamerMode ? "Telegram акаунт" : String(profile.label);
     select.append(option);
   }
   select.value = String(registry?.selected_id || registry?.launched_id || "primary");
@@ -198,6 +240,7 @@ function insertTemplate() {
   }
   // This is inert text, not HTML and not an automatic Telegram send.
   $("message").value = template.text;
+  updateCharacterCounter();
   drafts.set(activeChat, template.text);
   $("message").focus?.();
   toast("Шаблонът е вмъкнат. Провери го преди изпращане.");
@@ -428,14 +471,15 @@ function renderChats() {
   const ordered = [...chats.values()].filter((chat) => order(chat) > 0n || serverChatIds.has(chat.id))
     .sort((a, b) => order(a) === order(b) ? a.id - b.id : order(a) > order(b) ? -1 : 1);
   for (const chat of ordered) {
+    if (!community().visibleChat(chat.unread_count, unreadFilter)) continue;
     if (!String(chat.title || "").toLocaleLowerCase("bg-BG").includes(searchTerm)) continue;
     const btn = document.createElement("button");
     btn.className = "chat" + (chat.id === activeChat ? " active" : "");
     const title = document.createElement("strong");
-    title.textContent = chat.title || String(chat.id);
+    title.textContent = community().visibleTitle(chat.title || String(chat.id), streamerMode);
     const preview = document.createElement("span");
     preview.className = "preview";
-    preview.textContent = readText(chat.last_message);
+    preview.textContent = community().visibleMessage(readText(chat.last_message), streamerMode);
     const titleLine = document.createElement("span");
     titleLine.className = "title-line";
     titleLine.append(title);
@@ -453,9 +497,10 @@ function renderChats() {
       closeForward();
       showReply();
       clearMessageSearch();
-      $("search-query").disabled = $("search-submit").disabled = $("search-clear").disabled = false;
+      $("search-query").disabled = $("search-submit").disabled = $("search-clear").disabled = streamerMode;
       $("message").value = drafts.get(chat.id) || "";
-      $("chat-title").textContent = chat.title || "Разговор";
+      updateCharacterCounter();
+      $("chat-title").textContent = community().visibleTitle(chat.title || "Разговор", streamerMode);
       $("message").disabled = $("send").disabled = $("attach").disabled = false;
       if (!messages.has(chat.id)) messages.set(chat.id, new Map());
       renderMessages();
@@ -495,7 +540,7 @@ function updateFile(file) {
 function showReply() {
   const panel = $("reply-preview");
   panel.hidden = !replyTo;
-  $("reply-label").textContent = replyTo ? "Отговор на: " + replyTo.summary : "";
+  $("reply-label").textContent = replyTo ? "Отговор на: " + (streamerMode ? "скрито съобщение" : replyTo.summary) : "";
 }
 
 function clearMessageSearch() {
@@ -507,7 +552,7 @@ function clearMessageSearch() {
 
 async function searchCurrentChat(event) {
   event.preventDefault();
-  if (activeChat === null) return;
+  if (activeChat === null || streamerMode) return;
   const query = $("search-query").value.trim();
   if (!query || query.length > 200) {
     toast("Въведи текст за търсене от 1 до 200 символа.");
@@ -529,6 +574,7 @@ async function searchCurrentChat(event) {
 }
 
 function renderSearchResults(found, extra) {
+  if (streamerMode) return;
   const match = /^search:(-?\d+):(\d+)$/.exec(extra);
   if (!match) return;
   const chatId = Number(match[1]);
@@ -671,24 +717,24 @@ function renderMessages() {
     const item = document.createElement("div");
     item.className = "bubble" + (msg.is_outgoing ? " mine" : "");
     const body = document.createElement("div");
-    body.textContent = readText(msg);
+    body.textContent = community().visibleMessage(readText(msg), streamerMode);
     const time = document.createElement("small");
-    time.textContent = msg.date ? new Date(msg.date * 1000).toLocaleTimeString("bg-BG", { hour: "2-digit", minute: "2-digit" }) : "";
+    time.textContent = !streamerMode && msg.date ? new Date(msg.date * 1000).toLocaleTimeString("bg-BG", { hour: "2-digit", minute: "2-digit" }) : "";
     item.append(body, time);
     const actions = document.createElement("div");
     actions.className = "actions";
     actions.append(buildAction("↩ Отговор", () => {
-      replyTo = { chatId: msg.chat_id, messageId: msg.id, summary: readText(msg).slice(0, 80) || "съобщение" };
+      replyTo = { chatId: msg.chat_id, messageId: msg.id, summary: streamerMode ? "скрито съобщение" : readText(msg).slice(0, 80) || "съобщение" };
       showReply();
       $("message").focus?.();
     }));
     if (msg.is_outgoing && msg.content?.["@type"] === "messageText") {
-      actions.append(buildAction("Редактирай", () => editTextMessage(msg)));
+      if (!streamerMode) actions.append(buildAction("Редактирай", () => editTextMessage(msg)));
     }
     if (msg.is_outgoing) {
       actions.append(buildAction("Изтрий", () => deleteTextMessage(msg)));
     }
-    actions.append(buildAction("Препрати", () => chooseForward(msg)));
+    if (!streamerMode) actions.append(buildAction("Препрати", () => chooseForward(msg)));
     for (const emoji of ["👍", "❤️", "😂", "🔥"]) {
       const reactions = msg.interaction_info?.reactions?.reactions || [];
       const reaction = reactions.find((entry) => entry.type?.["@type"] === "reactionTypeEmoji" && entry.type.emoji === emoji);
@@ -704,7 +750,7 @@ function renderMessages() {
       if (saved?.local?.is_downloading_completed) {
         const info = document.createElement("div");
         info.className = "download-note";
-        info.textContent = "Файл: " + (saved.local.path || "изтеглен");
+        info.textContent = streamerMode ? "Файлът е скрит" : "Файл: " + (saved.local.path || "изтеглен");
         item.append(info);
       } else {
         const download = document.createElement("button");
@@ -868,8 +914,10 @@ async function compose(event) {
   const chatId = activeChat;
   const text = $("message").value.trim();
   if (!text) return;
+  if (confirmBeforeSend && !confirm("Да изпратя това съобщение?")) return;
   const reply = replyTo?.chatId === chatId ? replyTo : null;
   $("message").value = "";
+  updateCharacterCounter();
   replyTo = null;
   showReply();
   drafts.delete(activeChat);
@@ -885,6 +933,7 @@ async function compose(event) {
   } catch (error) {
     if (activeChat === chatId) {
       $("message").value = text;
+      updateCharacterCounter();
       replyTo = reply;
       showReply();
     }
@@ -915,6 +964,14 @@ async function boot() {
   for (const [id, scenario] of Object.entries(starsButtons)) {
     $(id).addEventListener("click", () => starsLabScenario(scenario));
   }
+  $("streamer-mode").addEventListener("change", changeStreamerMode);
+  $("unread-filter").addEventListener("change", () => {
+    unreadFilter = $("unread-filter").checked === true;
+    renderChats();
+  });
+  $("confirm-send").addEventListener("change", () => {
+    confirmBeforeSend = $("confirm-send").checked === true;
+  });
   $("template-insert").addEventListener("click", insertTemplate);
   $("plugin-toggle").addEventListener("click", togglePlugin);
   $("plugin-manager-choice").addEventListener("change", updatePluginToggle);
@@ -938,7 +995,7 @@ async function boot() {
   $("cancel-reply").addEventListener("click", () => { replyTo = null; showReply(); });
   $("forward-confirm").addEventListener("click", submitForward);
   $("forward-cancel").addEventListener("click", closeForward);
-  $("message").addEventListener("input", () => { if (activeChat !== null) drafts.set(activeChat, $("message").value); });
+  $("message").addEventListener("input", () => { updateCharacterCounter(); if (activeChat !== null) drafts.set(activeChat, $("message").value); });
   $("older").addEventListener("click", () => loadHistory(activeChat, true));
   $("attach").addEventListener("click", async () => {
     if (activeChat === null) return;
@@ -960,6 +1017,7 @@ async function boot() {
   $("logout").addEventListener("click", () => {
     if (confirm("Да излезеш от Telegram на това устройство?")) request("logOut").catch(toast);
   });
+  updateCharacterCounter();
   if (!invoke || !listen) {
     runtimeStatus("error: Отвори приложението чрез Tauri, не като обикновена HTML страница.");
     return;

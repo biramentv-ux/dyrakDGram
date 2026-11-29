@@ -37,12 +37,17 @@ jobs:
         run: |
           node --check web/app/app.js
           node --check web/app/stars_lab.js
+          node --check web/app/community_features.js
+      - name: Test community privacy, unread filter and character-count primitives
+        run: node --test tests/community_features.test.mjs
       - name: Test offline Stars payment safety model
         run: node --test tests/stars_lab.test.mjs
       - name: Exercise authentication and messaging UI with mock TDLib events
         run: node --test web/app/app.test.mjs
       - name: Test native entitlement and privacy manifest policy
         run: python -m unittest discover -s tests -p "test_mobile_platform_audit.py"
+      - name: Validate AyuGram and exDesktop feature parity ledger
+        run: python -m unittest discover -s tests -p "test_community_feature_scope.py"
       - name: Validate canonical feature scope without double counting
         run: python -m unittest discover -s tests -p "test_plugin_scope.py"
       - name: Validate truthful 105-plugin inventory

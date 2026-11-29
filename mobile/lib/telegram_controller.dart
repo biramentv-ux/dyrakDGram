@@ -60,6 +60,22 @@ class TelegramController extends ChangeNotifier {
   final Map<String, List<TdObject>> messages = <String, List<TdObject>>{};
   int _sequence = 0;
   bool markAsRead = true;
+  // Session-only preferences. No false server-side Ghost Mode guarantees.
+  bool streamerMask = false;
+  bool unreadOnly = false;
+  bool confirmBeforeSend = false;
+  void setStreamerMask(bool value) {
+    streamerMask = value;
+    notifyListeners();
+  }
+  void setUnreadOnly(bool value) {
+    unreadOnly = value;
+    notifyListeners();
+  }
+  void setConfirmBeforeSend(bool value) {
+    confirmBeforeSend = value;
+    notifyListeners();
+  }
   String connectionState = 'connectionStateWaitingForNetwork';
   final Map<String, bool> typing = <String, bool>{};
   final Map<String, TdObject> searchResults = <String, TdObject>{};

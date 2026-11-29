@@ -5,6 +5,7 @@
 <title>dyrakDGram | Telegram</title>
 <link rel="stylesheet" href="style.css">
 <script defer src="stars_lab.js"></script>
+<script defer src="community_features.js"></script>
 <script type="module" src="app.js"></script>
 </head>
 <body>
@@ -45,6 +46,11 @@
 <label class="search-label">Търси в разговорите<input id="chat-search" type="search" maxlength="200" placeholder="Име на разговор…"></label>
 <button id="chat-search-server" type="button" class="server-search-button">Търси и в Telegram</button>
 <p id="known-chat-hint" role="status" class="search-hint"></p>
+<div class="community-settings" aria-label="AyuGram и exDesktop настройки">
+<label class="privacy-toggle"><input id="streamer-mode" type="checkbox"> 🕶️ Скрий съдържанието в интерфейса <small>Локално замъгляване на имена, текстове и полето за писане. Не защитава от запис на екрана на ниво ОС.</small></label>
+<label class="privacy-toggle"><input id="unread-filter" type="checkbox"> Само непрочетени разговори</label>
+<label class="privacy-toggle"><input id="confirm-send" type="checkbox"> Потвърждение преди изпращане</label>
+</div>
 <label class="privacy-toggle"><input id="disable-read-receipts" type="checkbox"> Не маркирай съобщенията като прочетени <small>Само спира заявките за прочитане от този клиент. Не скрива онлайн статуса.</small></label>
 <div id="chats"></div><button class="logout" id="logout">Изход</button>
 </aside>
@@ -84,7 +90,7 @@
 <label class="template-picker-label" for="plugin-manager-choice">Плъгини
 <select id="plugin-manager-choice" aria-label="Управление на JSON плъгин" disabled></select></label>
 <button id="plugin-toggle" type="button" disabled>Включи плъгина</button>
-<input id="message" placeholder="Напиши съобщение…" maxlength="4096" required disabled><button id="send" disabled>Изпрати</button></form>
+<input id="message" placeholder="Напиши съобщение…" maxlength="4096" required disabled><output id="compose-counter" for="message" aria-live="off">0/4096</output><button id="send" disabled>Изпрати</button></form>
 </div>
 </section>
 </main>

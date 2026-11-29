@@ -5,7 +5,7 @@ on:
     branches: [main, "feature/ios-android-*"]
     paths:
       - "mobile/**"
-      - "shared/plugins/**"
+      - "shared/**"
       - "qa/evidence/**"
       - "tests/plugin_security.test.mjs"
       - "tests/release_gate.test.mjs"
@@ -13,6 +13,7 @@ on:
       - "scripts/release_gate.mjs"
       - "tests/test_plugin_catalog.py"
       - "tests/test_plugin_scope.py"
+      - "tests/test_community_feature_scope.py"
       - "scripts/mobile_coverage.py"
       - "scripts/mobile_tdlib_audit.py"
       - "scripts/mobile_platform_config.py"
@@ -28,7 +29,7 @@ on:
     branches: [main]
     paths:
       - "mobile/**"
-      - "shared/plugins/**"
+      - "shared/**"
       - "scripts/mobile_coverage.py"
       - "scripts/plugin_security.mjs"
       - "scripts/release_gate.mjs"
@@ -73,6 +74,7 @@ jobs:
           python3 -m unittest discover -s tests -p "test_mobile_feature_gate.py"
           python3 -m unittest discover -s tests -p "test_plugin_catalog.py"
           python3 -m unittest discover -s tests -p "test_plugin_scope.py"
+          python3 -m unittest discover -s tests -p "test_community_feature_scope.py"
           python3 scripts/mobile_feature_gate.py
           python3 scripts/mobile_tdlib_audit.py --check-lock
       - uses: subosito/flutter-action@v2

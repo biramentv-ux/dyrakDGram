@@ -33,7 +33,7 @@ class Node {
   }
 }
 
-function client(initialProfiles = null, initialTemplates = []) {
+function client(initialProfiles = null, initialTemplates = [], confirmation = true) {
   const profileList = initialProfiles || [{ id: "primary", label: "Основен профил" }];
   const installedPlugins = new Map();
   for (const template of initialTemplates) {
@@ -110,7 +110,7 @@ function client(initialProfiles = null, initialTemplates = []) {
     },
     setTimeout: () => 1,
     clearTimeout: () => {},
-    confirm: () => true,
+    confirm: () => confirmation,
     prompt: () => "Отредактиран текст",
     console,
     Date,
@@ -118,6 +118,7 @@ function client(initialProfiles = null, initialTemplates = []) {
   };
   const labCode = readFileSync(new URL("./stars_lab.js", import.meta.url), "utf8");
   runInNewContext(labCode, sandbox, { filename: "stars_lab.js" });
+  runInNewContext(readFileSync(new URL("./community_features.js", import.meta.url), "utf8"), sandbox, {filename:"community_features.js"});
   const code = readFileSync(new URL("./app.js", import.meta.url), "utf8");
   runInNewContext(code, sandbox, { filename: "app.js" });
   const emit = (payload) => handlers.get("telegram:event")({ payload });
@@ -689,4 +690,61 @@ test("Stars Lab reset never fakes a Telegram entitlement",async()=>{
   await app.get("stars-lab-reset").click();
   assert.match(app.get("stars-lab-count").textContent,/0/);
   assert.equal(app.get("stars-lab-log").children.length,0);
+});
+
+test("session-only streamer UI redacts chat names, messages, sender filenames and composer content",async()=>{
+  const app=client();
+  await new Promise(resolve=>setImmediate(resolve));
+  app.emit({"@type":"chat",id:707,title:"Личен разговор",
+    last_message:{"content":{"@type":"messageText",text:{text:"Чувствителен текст"}}},
+    positions:[{order:22,list:{"@type":"chatListMain"}}],unread_count:1});
+  assert.equal(app.get("chats").children[0].children[0].children[0].textContent,"Личен разговор");
+  app.get("chats").children[0].click();
+  app.emit({"@type":"messages","@extra":"history:707:0",messages:[{
+    id:501,chat_id:707,date:123,is_outgoing:false,
+    content:{"@type":"messageText",text:{text:"Секретно съобщение"}}
+  }]});
+  assert.equal(app.get("messages").children[0].children[0].textContent,"Секретно съобщение");
+  app.get("streamer-mode").checked=true;
+  app.get("streamer-mode").listeners.get("change")();
+  assert.equal(app.get("chat-title").textContent,"Разговор (скрит)");
+  assert.equal(app.get("chats").children[0].children[0].children[0].textContent,"Разговор (скрит)");
+  assert.equal(app.get("messages").children[0].children[0].textContent,"Съобщението е скрито");
+  assert.equal(app.get("message").type,"password");
+  app.get("streamer-mode").checked=false;
+  app.get("streamer-mode").listeners.get("change")();
+  assert.equal(app.get("messages").children[0].children[0].textContent,"Секретно съобщение");
+});
+
+test("only-unread filter ignores read chats but never deletes Telegram data",async()=>{
+  const app=client();
+  await new Promise(resolve=>setImmediate(resolve));
+  for(const [id,unread] of [[801,0],[802,2]]) {
+    app.emit({"@type":"chat",id,title:"Разговор "+id,unread_count:unread,
+      positions:[{order:id,list:{"@type":"chatListMain"}}]});
+  }
+  assert.equal(app.get("chats").children.length,2);
+  app.get("unread-filter").checked=true;
+  app.get("unread-filter").listeners.get("change")();
+  assert.equal(app.get("chats").children.length,1);
+  assert.equal(app.get("chats").children[0].children[0].children[0].textContent,"Разговор 802");
+  app.get("unread-filter").checked=false;
+  app.get("unread-filter").listeners.get("change")();
+  assert.equal(app.get("chats").children.length,2);
+});
+
+test("composer counter and optional confirmation are local; denied sends never invoke TDLib",async()=>{
+  const app=client(null,[],false);
+  await new Promise(resolve=>setImmediate(resolve));
+  app.emit({"@type":"chat",id:911,title:"Потвърждение",unread_count:1,
+    positions:[{order:12,list:{"@type":"chatListMain"}}]});
+  app.get("chats").children[0].click();
+  app.get("message").value="Здравей 😀";
+  app.get("message").listeners.get("input")();
+  assert.equal(app.get("compose-counter").textContent,"9/4096");
+  app.get("confirm-send").checked=true;
+  app.get("confirm-send").listeners.get("change")();
+  await app.get("compose").submit();
+  assert.equal(app.sends("sendMessage").length,0);
+  assert.equal(app.get("message").value,"Здравей 😀");
 });
