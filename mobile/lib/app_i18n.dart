@@ -1,7 +1,5 @@
 // Offline BG/EN/RU localization. Reviewed catalogue is generated into
 // i18n_packs.dart; no private Telegram message ever leaves the device.
-import 'dart:ui' show PlatformDispatcher;
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:material_ui/material_ui.dart';
