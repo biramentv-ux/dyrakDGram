@@ -85,7 +85,7 @@ The source contains initial **session-only** streamer UI redaction, unread-only 
 
 The same conversation UI can be packaged as a static **browser app** using the official MIT-licensed `tdweb` wrapper. It needs HTTPS (or localhost), users' own Telegram API credentials and Telegram login; no dyrakDGram server stores or relays their messages. The web mode uses a separate ephemeral browser TDLib instance, supports only the narrow signed zero-import WASM text-transform Worker after opt-in, and excludes native desktop pickers, general-purpose executable plugins and multi-profile switching. It is **not** claimed browser production-ready without network, device and dependency review.
 
-See [setup and browser security boundaries](docs/BROWSER_APP.md) and the [safe GitHub Pages deployment procedure for the requested project URL](docs/GITHUB_PAGES_DEPLOY.md). The exact Pages URL is **not confirmed live** while the repository's `CNAME` remains bound to `dyrakarmy.eu`; publishing is deliberately blocked to protect the existing site. Static Pages cannot perform native Tauri IPC; the browser bundle includes TDWeb Worker/WASM assets and must not be replaced with `web/app/index.html` alone.
+See [setup and browser security boundaries](docs/BROWSER_APP.md) and the [safe GitHub Pages deployment procedure for the requested project URL](docs/GITHUB_PAGES_DEPLOY.md). The exact Pages URL is **not confirmed live**. Publication is blocked when GitHub Pages settings report an active custom domain such as `dyrakarmy.eu`; the source `CNAME` file is left untouched. Static Pages cannot perform native Tauri IPC; the browser bundle includes TDWeb Worker/WASM assets and must not be replaced with `web/app/index.html` alone.
 
 ## exDesktop .plugin / .elyx / .eaf package inspection
 
