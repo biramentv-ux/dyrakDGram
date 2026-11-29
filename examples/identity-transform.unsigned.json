@@ -6,7 +6,8 @@
   "platforms": [
     "windows",
     "macos",
-    "linux"
+    "linux",
+    "web"
   ],
   "capabilities": [
     "text.transform_local"

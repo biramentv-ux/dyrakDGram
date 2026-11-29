@@ -93,3 +93,23 @@ body:has(.browser-notice) main{height:calc(100dvh - 140px)}
 .foreign-manager select{display:block;max-width:100%;width:100%;background:#15253d;
  color:#f0f6fe;padding:8px;border:1px solid #49698e;border-radius:8px}
 .foreign-manager button{padding:8px;margin:8px 0}
+
+/* Session-only signed WASM extension manager, not a privileged Telegram plugin API. */
+.signed-wasm-manager{margin:8px 10px;padding:10px 12px;border:1px solid #477b88;
+  border-radius:12px;background:#173041;font-size:12px;color:#e9f5fd}
+.signed-wasm-manager summary{cursor:pointer;font-weight:700;color:#a7edda}
+.signed-wasm-manager p{line-height:1.5;color:#cfe5ef;overflow-wrap:anywhere}
+.signed-wasm-manager label{display:block;margin:8px 0;color:#d1ebf4}
+.signed-wasm-manager .signed-wasm-check{display:flex;gap:8px;align-items:flex-start;line-height:1.4}
+.signed-wasm-manager input[type=file],.signed-wasm-manager select,
+.signed-wasm-manager textarea{display:block;width:100%;max-width:100%;min-width:0;
+  margin-top:4px;padding:8px;background:#112738;border:1px solid #527b92;
+  color:#fff;border-radius:7px;overflow-wrap:anywhere}
+.signed-wasm-manager .signed-wasm-check input{flex:none}
+.signed-wasm-manager button{margin:5px 5px 5px 0;padding:8px;
+  border-radius:7px;background:#215c6d;color:#fff;max-width:100%;white-space:normal}
+.signed-wasm-manager button:disabled{opacity:.5;cursor:not-allowed}
+.signed-wasm-actions{display:flex;flex-wrap:wrap;gap:3px}
+#signed-plugin-details{font-family:monospace;font-size:10px;overflow-wrap:anywhere}
+#signed-plugin-preview{min-height:80px;resize:vertical}
+#signed-plugin-status{border-left:3px solid #67b49f;padding:8px;background:#132838;min-height:3em}

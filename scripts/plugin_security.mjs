@@ -3,7 +3,7 @@
 import { createHash, createPublicKey, verify } from 'node:crypto';
 import { readFileSync, lstatSync } from 'node:fs';
 
-const PLATFORMS = new Set(['windows', 'macos', 'linux', 'android', 'ios']);
+const PLATFORMS = new Set(['windows', 'macos', 'linux', 'android', 'ios', 'web']);
 const CAPABILITIES = new Set(['composer.insert_manually', 'text.transform_local']);
 const DENIED_PREFIXES = ['payments.', 'premium.', 'stars.', 'spotify.download',
   'telegram.credentials', 'telegram.send', 'native.', 'exec.', 'network.'];

@@ -105,6 +105,7 @@ async function refreshProfiles() {
   const state = await invoke("telegram_profile_list");
   renderProfiles(state);
   if (state?.restart_required) {
+    window.DyrakSignedPlugins?.reset();
     // This process is still bound to the previous TDLib session.
     profileSwitchPending = true;
     renderTemplates([]);
@@ -127,6 +128,7 @@ async function activateProfile(profileId) {
     return;
   }
   // The native session remains the previous account until process restart.
+  window.DyrakSignedPlugins?.reset();
   profileSwitchPending = true;
   renderTemplates([]);
   renderPluginManager([]);
@@ -357,6 +359,7 @@ const formStates = {
 
 function authorization(state) {
   if (currentState === "authorizationStateReady" && state !== "authorizationStateReady") {
+    window.DyrakSignedPlugins?.reset();
     // Never display conversations from a previous logged-out account.
     chats.clear(); messages.clear(); history.clear(); files.clear(); drafts.clear();
     serverChatIds.clear();
@@ -545,6 +548,7 @@ function renderChats() {
     btn.append(titleLine, preview);
     btn.addEventListener("click", () => {
       if (activeChat !== null) drafts.set(activeChat, $("message").value);
+      window.DyrakSignedPlugins?.noteChatSwitch();
       activeChat = chat.id;
       replyTo = null;
       closeForward();
@@ -1129,7 +1133,10 @@ async function boot() {
     renderChats();
   });
   $("logout").addEventListener("click", () => {
-    if (confirm("Да излезеш от Telegram на това устройство?")) request("logOut").catch(toast);
+    if (confirm("Да излезеш от Telegram на това устройство?")) {
+      window.DyrakSignedPlugins?.reset();
+      request("logOut").catch(toast);
+    }
   });
   updateCharacterCounter();
   if (!invoke || !listen) {

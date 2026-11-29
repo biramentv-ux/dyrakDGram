@@ -39,6 +39,13 @@ jobs:
           node --check scripts/wasm_plugin_worker.mjs
           node --check scripts/sign_wasm_plugin.mjs
           node --check scripts/run_signed_wasm_plugin.mjs
+      - name: Test signed WebView WASM plugin permissions and revocation
+        run: node --test tests/signed_wasm_web.test.mjs
+      - name: Verify signed Worker, WebCrypto and consent UI syntax
+        run: |
+          node --check web/app/signed_wasm_extensions.js
+          node --check web/app/signed_wasm_worker.js
+          node --check web/app/signed_plugins_ui.js
       - name: Check frontend and isolated Stars Lab syntax
         run: |
           node --check web/app/app.js
