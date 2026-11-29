@@ -84,6 +84,7 @@ class _MobileHomeState extends State<MobileHome> {
   final _authValue = TextEditingController();
   final _lastName = TextEditingController();
   final _chatSearch = TextEditingController();
+  final _globalQuery = TextEditingController();
   final _ghostPassphrase = TextEditingController();
   bool _testDc = false;
 
@@ -94,6 +95,7 @@ class _MobileHomeState extends State<MobileHome> {
     _authValue.dispose();
     _lastName.dispose();
     _chatSearch.dispose();
+    _globalQuery.dispose();
     _ghostPassphrase.dispose();
     super.dispose();
   }
@@ -466,6 +468,73 @@ class _MobileHomeState extends State<MobileHome> {
               border: OutlineInputBorder(),
             ),
           ),
+        ),
+        ExpansionTile(
+          key: const Key('global-message-search-mobile'),
+          title: const I18nText('🔎 Търси съобщения във всички чатове'),
+          subtitle: const I18nText('Общото търсене изключва тайните беседи.'),
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal:12,vertical:4),
+              child: TextField(
+                key: const Key('global-search-query-mobile'),
+                controller: _globalQuery,
+                maxLength:200,
+                decoration: InputDecoration(
+                  labelText: AppLanguage.t('Търси в Telegram…'),
+                  border: const OutlineInputBorder(),
+                ),
+                onSubmitted: (_) {
+                  try { widget.controller.searchAllMessages(_globalQuery.text); }
+                  catch (err) { _showError(err); }
+                },
+              ),
+            ),
+            FilledButton(
+              key: const Key('global-search-submit-mobile'),
+              onPressed: widget.controller.streamerMask ? null : () {
+                try { widget.controller.searchAllMessages(_globalQuery.text); }
+                catch (err) { _showError(err); }
+              },
+              child: const I18nText('Търси навсякъде'),
+            ),
+            if (widget.controller.globalSearchLoading)
+              const Padding(
+                padding: EdgeInsets.all(8),
+                child: CircularProgressIndicator(),
+              ),
+            if (!widget.controller.streamerMask &&
+                _globalQuery.text.trim()==widget.controller.globalSearchQuery)
+              for (final message in widget.controller.globalSearchResults.take(80))
+                ListTile(
+                  title: Text(CommunityFeatures.visibleTitle(
+                    widget.controller.chats[message['chat_id']?.toString()]?['title']
+                      ?.toString() ?? AppLanguage.t('Разговор ')+
+                      message['chat_id'].toString(),
+                    widget.controller.streamerMask)),
+                  subtitle: Text(CommunityFeatures.visibleMessage(
+                    TelegramController.preview(message),
+                    widget.controller.streamerMask),
+                    maxLines:2,overflow:TextOverflow.ellipsis),
+                  onTap: () async {
+                    try {
+                      final id=await widget.controller.openGlobalSearchResult(message);
+                      if(!mounted)return;
+                      Navigator.of(context).push(MaterialPageRoute<void>(
+                        builder: (_) => ChatScreen(controller:widget.controller,chatId:id),
+                      ));
+                    }catch(err){_showError(err);}
+                  },
+                ),
+            if (!widget.controller.streamerMask &&
+                widget.controller.globalSearchNextOffset.isNotEmpty)
+              TextButton(
+                key: const Key('global-search-more-mobile'),
+                onPressed: widget.controller.globalSearchLoading
+                    ? null : widget.controller.loadMoreGlobalMessages,
+                child: const I18nText('Зареди още резултати'),
+              ),
+          ],
         ),
         ExpansionTile(
           key: const Key('community-settings'),
