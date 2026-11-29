@@ -56,9 +56,9 @@ export function validateBrowserRequest(request, now=Math.floor(Date.now()/1000))
     const offset=request.offset;
     const query=request.query;
     if (typeof query!=="string" || Array.from(query.trim()).length<2 ||
-        Array.from(query).length>200 || /[\\x00-\\x1f\\x7f]/.test(query) ||
+        Array.from(query).length>200 || Array.from(query).some(ch=>ch.codePointAt(0)<32||ch.codePointAt(0)===127) ||
         typeof offset!=="string" || offset.length>2048 ||
-        /[\\x00-\\x1f\\x7f]/.test(offset) ||
+        Array.from(offset).some(ch=>ch.codePointAt(0)<32||ch.codePointAt(0)===127) ||
         !Number.isInteger(request.limit) || request.limit<1 || request.limit>100 ||
         request.min_date!==0 || request.max_date!==0 ||
         Object.keys(request).some(key=>!["@type","@extra","query","offset","limit","min_date","max_date"].includes(key))) {
