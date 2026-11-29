@@ -6,6 +6,7 @@ mod profiles;
 mod tdlib;
 mod template_extensions;
 mod foreign_plugin_inspector;
+mod python_plugins;
 
 use tauri::Manager;
 
@@ -41,6 +42,11 @@ fn main() {
             foreign_plugin_inspector::telegram_foreign_plugin_list,
             foreign_plugin_inspector::telegram_foreign_plugin_import,
             foreign_plugin_inspector::telegram_foreign_plugin_remove,
+            python_plugins::telegram_python_plugin_list,
+            python_plugins::telegram_python_plugin_import,
+            python_plugins::telegram_python_plugin_grant,
+            python_plugins::telegram_python_plugin_run,
+            python_plugins::telegram_python_plugin_remove,
         ])
         .run(tauri::generate_context!())
         .expect("Unable to start dyrakDGram desktop window");
