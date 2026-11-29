@@ -3,22 +3,21 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'signed_wasm_plugins.dart';
 import 'telegram_controller.dart';
 
 Future<Uint8List?> _pickSignedFile(String extension,int maxBytes) async {
-  final chosen=await FilePicker.platform.pickFiles(
-    type:FileType.custom, allowedExtensions:[extension],withData:true);
+  final chosen=await FilePicker.pickFile(
+    type:FileType.custom, allowedExtensions:[extension]);
   if(chosen==null)return null;
-  if(chosen.files.length!=1 || chosen.files.single.size<1 ||
-      chosen.files.single.size>maxBytes ||
-      chosen.files.single.bytes==null ||
-      !chosen.files.single.name.toLowerCase().endsWith('.$extension')) {
+  final length=chosen.lengthSync()??await chosen.length();
+  if(length==null || length<=0 || length>maxBytes ||
+      !chosen.name.toLowerCase().endsWith('.$extension')) {
     throw const FormatException('Невалиден размер или тип на файла.');
   }
-  return Uint8List.fromList(chosen.files.single.bytes!);
+  return Uint8List.fromList(await chosen.readAsBytes());
 }
 
 class SignedWasmManagerPage extends StatefulWidget {
@@ -47,8 +46,11 @@ class _SignedWasmManagerPageState extends State<SignedWasmManagerPage> {
       final bytes=await _pickSignedFile(extension,extension=='wasm'?65536:16384);
       if(!mounted||bytes==null)return;
       setState((){
-        if(extension=='wasm')wasmBytes=bytes;
-        else manifestBytes=bytes;
+        if(extension=='wasm') {
+          wasmBytes=bytes;
+        } else {
+          manifestBytes=bytes;
+        }
         _invalidate();
         message='Файлът е избран. Провери подписа и отпечатъка на издателя.';
       });
@@ -74,7 +76,9 @@ class _SignedWasmManagerPageState extends State<SignedWasmManagerPage> {
   Future<void> _install() async {
     final info=inspected, data=manifest, bytes=wasmBytes;
     if(info==null||data==null||bytes==null||
-        !trustPublisher||!grantText||working||!widget.controller.signedWasmReady)return;
+        !trustPublisher||!grantText||working||!widget.controller.signedWasmReady) {
+      return;
+    }
     final confirmation=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
       title:const Text('Одобряване на подписан WASM'),
       content:SingleChildScrollView(child:SelectableText(
@@ -207,11 +211,15 @@ class _SignedWasmRunSheetState extends State<SignedWasmRunSheet> {
     });
     try {
       if(!widget.controller.signedWasmReady ||
-          widget.controller.activeChatId!=widget.chatId)throw StateError('Chat changed');
+          widget.controller.activeChatId!=widget.chatId) {
+        throw StateError('Chat changed');
+      }
       final text=await widget.controller.signedWasm.run(id,widget.source);
       if(!mounted)return;
       if(!widget.controller.signedWasmReady ||
-          widget.controller.activeChatId!=widget.chatId)throw StateError('Chat changed');
+          widget.controller.activeChatId!=widget.chatId) {
+        throw StateError('Chat changed');
+      }
       setState(()=>preview=text);
     }catch(e){if(mounted)setState(()=>error=e.toString());}
     finally{if(mounted)setState(()=>busy=false);}
