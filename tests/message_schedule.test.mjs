@@ -29,3 +29,10 @@ test("no execution, network, payment or local send timers",()=>{
     assert.equal(src.includes(forbidden),false);
   }
 });
+
+test("local datetime parsed only on explicit valid user selection",()=>{
+ const start="2026-12-01T12:30";
+ const actual=new Date(start);
+ const out=schedule.parseLocal(start,actual.getTime()-7200000);
+ assert.equal(out.scheduling_state.send_date,Math.floor(actual.getTime()/1000));
+});

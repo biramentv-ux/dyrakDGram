@@ -320,7 +320,7 @@ void main() {
     final before=fake.sent.length;
     expect(() => app.sendText('Cannot send',scheduledAt:DateTime.now()
       .subtract(const Duration(days: 1))),throwsFormatException);
-    expect(fake.sent.length,before,'invalid schedule must never send');
+    expect(fake.sent.length,before,reason:'invalid schedule must never send');
     app.sendText('Immediate text');
     expect(fake.sent.last.containsKey('options'),false);
   });

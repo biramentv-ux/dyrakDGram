@@ -119,6 +119,7 @@ function client(initialProfiles = null, initialTemplates = [], confirmation = tr
   const labCode = readFileSync(new URL("./stars_lab.js", import.meta.url), "utf8");
   runInNewContext(labCode, sandbox, { filename: "stars_lab.js" });
   runInNewContext(readFileSync(new URL("./community_features.js", import.meta.url), "utf8"), sandbox, {filename:"community_features.js"});
+  runInNewContext(readFileSync(new URL("./message_schedule.js", import.meta.url), "utf8"), sandbox, {filename:"message_schedule.js"});
   const code = readFileSync(new URL("./app.js", import.meta.url), "utf8");
   runInNewContext(code, sandbox, { filename: "app.js" });
   const emit = (payload) => handlers.get("telegram:event")({ payload });
