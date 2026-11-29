@@ -43,11 +43,7 @@ site. Therefore this cannot safely be turned on automatically.
 4. Wait until the exact current **main** SHA has successful **Telegram
    Desktop checks**, **iOS and Android mobile source checks**, **CodeQL
    Advanced** and **Telegram Browser TDWeb checks** (push runs for that SHA).
-5. In GitHub Actions open **Publish audited TDWeb to GitHub Pages (owner opt-in)**,
-   select **Run workflow → main**, enter the precise confirmation
-   `PUBLISH_TDWEB_ALPHA`. This manually replaces the repo's Pages site.
-   The workflow re-reads Pages API settings and checks every guard before
-   uploading anything. If any gate fails, the website is **not** replaced.
+5. After all four exact-main CI suites are successful, the **`workflow_run` trigger** performs the same verified checks and can deploy the alpha automatically, without DNS changes. Alternatively open GitHub Actions → **Publish audited TDWeb to GitHub Pages (CI-gated, owner opt-in)**, select **Run workflow → main**, and enter `PUBLISH_TDWEB_ALPHA` to run the same checks manually. If any gate fails, the website is **not** replaced.
 6. The workflow checks the actual public HTTPS address with real Chromium and compares critical TDWeb Worker/WASM assets to the reviewed SHA-256 file manifest (`browser-assets.json`). Confirm the completed postdeploy checks and successful Actions `deploy-pages` output, then independently
    check over HTTPS in a real browser:
    `https://biramentv-ux.github.io/dyrakDGram/`,
