@@ -985,3 +985,117 @@ test("Python plugin denied without foreground consent",async()=>{
   assert.equal(app.pythonPlugins[0].enabled,false);
   assert.equal(app.calls.some(c=>c.method==="telegram_python_plugin_grant"),false);
 });
+
+
+test("global TDLib message search paginates opaque cursor and opens matching chat without sending",async()=>{
+  const app=client();
+  await new Promise(resolve=>setImmediate(resolve));
+  app.emit({"@type":"updateAuthorizationState",
+    authorization_state:{"@type":"authorizationStateReady"}});
+  app.get("global-search-query").value="важна тема";
+  await app.get("global-message-search").submit();
+  const first=app.sends("searchMessages")[0];
+  assert.equal(first.query,"важна тема");
+  assert.equal(first.offset,"");
+  assert.equal(first.limit,40);
+  assert.equal(first.min_date,0);
+  assert.equal(app.get("global-search-more").disabled,true);
+  const result={id:1001,chat_id:4242,date:123,content:{
+    "@type":"messageText",text:{text:"<svg onload=alert(1)>"}
+  }};
+  app.emit({"@type":"foundMessages","@extra":first["@extra"],
+    messages:[result],next_offset:"opaque+/next=="});
+  assert.equal(app.get("global-search-results").children.length,1);
+  assert.equal(app.get("global-search-results").children[0].children[1].textContent,
+    "<svg onload=alert(1)>","results use plain text, not HTML");
+  assert.equal(app.get("global-search-more").disabled,false);
+  await app.get("global-search-more").click();
+  assert.equal(app.sends("searchMessages").length,2);
+  assert.equal(app.sends("searchMessages")[1].offset,"opaque+/next==");
+  app.emit({"@type":"foundMessages","@extra":first["@extra"],
+    messages:[result,{...result,id:1002,content:{
+      "@type":"messageText",text:{text:"следващо"}
+    }}],next_offset:""});
+  assert.equal(app.get("global-search-results").children.length,2);
+  assert.equal(app.get("global-search-more").hidden,true);
+  app.get("global-search-results").children[0].click();
+  const chatReq=app.sends("getChat").at(-1);
+  assert.equal(chatReq.chat_id,4242);
+  app.emit({"@type":"chat","@extra":chatReq["@extra"],id:4242,
+    title:"Далечен чат",positions:[{order:1,list:{"@type":"chatListMain"}}]});
+  assert.equal(app.get("chat-title").textContent,"Далечен чат");
+  assert.equal(app.sends("sendMessage").length,0);
+});
+test("global message search rejects stale replies after logout, input changes and streamer mask",async()=>{
+  const app=client();
+  await new Promise(resolve=>setImmediate(resolve));
+  app.emit({"@type":"updateAuthorizationState",
+    authorization_state:{"@type":"authorizationStateReady"}});
+  app.get("global-search-query").value="първото";
+  await app.get("global-message-search").submit();
+  const old=app.sends("searchMessages")[0]["@extra"];
+  app.get("global-search-query").value="второто";
+  app.get("global-search-query").listeners.get("input")();
+  await app.get("global-message-search").submit();
+  const fresh=app.sends("searchMessages")[1]["@extra"];
+  app.emit({"@type":"foundMessages","@extra":old,messages:[{
+    id:10,chat_id:3,content:{"@type":"messageText",text:{text:"private stale"}}}
+  ],next_offset:""});
+  assert.equal(app.get("global-search-results").children.length,0);
+  app.get("streamer-mode").checked=true;
+  app.get("streamer-mode").listeners.get("change")();
+  app.emit({"@type":"foundMessages","@extra":fresh,messages:[{
+    id:11,chat_id:4,content:{"@type":"messageText",text:{text:"private masked"}}}
+  ],next_offset:""});
+  assert.equal(app.get("global-search-results").children.length,0);
+  app.get("streamer-mode").checked=false;
+  app.get("streamer-mode").listeners.get("change")();
+  app.emit({"@type":"updateAuthorizationState",
+    authorization_state:{"@type":"authorizationStateWaitPhoneNumber"}});
+  assert.equal(app.get("global-search-query").value,"");
+  assert.equal(app.get("global-search-results").children.length,0);
+  assert.equal(app.get("global-search-submit").disabled,true);
+});
+test("native secret chat starts only on explicit private-contact consent, and searches locally",async()=>{
+  const app=client();
+  await new Promise(resolve=>setImmediate(resolve));
+  app.emit({"@type":"updateAuthorizationState",
+    authorization_state:{"@type":"authorizationStateReady"}});
+  app.emit({"@type":"chat",id:100,title:"Private Contact",
+    type:{"@type":"chatTypePrivate",user_id:777},
+    positions:[{order:100,list:{"@type":"chatListMain"}}]});
+  app.get("chats").children[0].click();
+  assert.equal(app.get("new-secret-chat").hidden,false);
+  await app.get("new-secret-chat").click();
+  const create=app.sends("createNewSecretChat")[0];
+  assert.equal(create.user_id,777);
+  app.emit({"@type":"chat","@extra":create["@extra"],id:-198,title:"Secret",
+    type:{"@type":"chatTypeSecret",secret_chat_id:123},
+    positions:[{order:50,list:{"@type":"chatListMain"}}]});
+  assert.equal(app.get("chat-title").textContent,"Secret");
+  assert.equal(app.get("new-secret-chat").hidden,true);
+  app.get("search-query").value="секретно";
+  await app.get("message-search").submit();
+  assert.equal(app.sends("searchChatMessages").length,0);
+  const search=app.sends("searchSecretMessages")[0];
+  assert.equal(search.chat_id,-198);
+  assert.equal(search.offset,"");
+  app.emit({"@type":"foundMessages","@extra":search["@extra"],messages:[{
+    id:999,chat_id:-198,content:{"@type":"messageText",text:{text:"секретен отговор"}}
+  }]});
+  assert.equal(app.get("search-results").children.length,1);
+  assert.equal(app.get("search-results").children[0].textContent,"секретен отговор");
+  assert.equal(app.sends("sendMessage").length,0);
+});
+test("native secret-chat request cannot be triggered without user consent",async()=>{
+  const app=client(null,[],false);
+  await new Promise(resolve=>setImmediate(resolve));
+  app.emit({"@type":"updateAuthorizationState",
+    authorization_state:{"@type":"authorizationStateReady"}});
+  app.emit({"@type":"chat",id:100,title:"Private",
+    type:{"@type":"chatTypePrivate",user_id:999},
+    positions:[{order:1,list:{"@type":"chatListMain"}}]});
+  app.get("chats").children[0].click();
+  await app.get("new-secret-chat").click();
+  assert.equal(app.sends("createNewSecretChat").length,0);
+});
