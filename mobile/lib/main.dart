@@ -677,9 +677,10 @@ class _ChatScreenState extends State<ChatScreen> {
         context: context,
         builder: (dialog) => AlertDialog(
           title: const I18nText('Планирано изпращане'),
-          content: I18nText('Telegram ще изпрати това съобщение на '
-              '${chosen.day}.${chosen.month}.${chosen.year} '
-              '${clock.format(context)}. Да продължа?'),
+          content: I18nText(AppLanguage.t(
+               'Telegram ще изпрати това съобщение на {date} {time}. Да продължа?',
+               {'date': '${chosen.day}.${chosen.month}.${chosen.year}',
+                'time': clock.format(context)})),
           actions: [
             TextButton(onPressed: () => Navigator.pop(dialog, false),
                 child: const I18nText('Отказ')),
@@ -699,7 +700,8 @@ class _ChatScreenState extends State<ChatScreen> {
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: I18nText('Планирането не е изпълнено: $error')),
+          SnackBar(content: I18nText(AppLanguage.t(
+               'Планирането не е изпълнено: {error}', {'error': error}))),
         );
       }
     }
