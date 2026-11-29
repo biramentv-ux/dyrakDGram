@@ -41,8 +41,19 @@ class SixClientCandidateTests(unittest.TestCase):
         ):
             bad = snapshot()
             mutation(bad)
-            with self.assertRaisesRegex(ValueError, "Missing completed successful"):
+            with self.assertRaisesRegex(ValueError, "Missing completed successful|Latest native CI is not successful"):
                 module.select_successful_runs(bad, COMMIT)
+        old_pass_new_fail = snapshot()
+        older = dict(old_pass_new_fail["workflow_runs"][0])
+        older["id"] = 900
+        latest = dict(older, id=901, conclusion="failure")
+        old_pass_new_fail["workflow_runs"] = [older, latest] + old_pass_new_fail["workflow_runs"][1:]
+        with self.assertRaisesRegex(ValueError, "Latest native CI is not successful"):
+            module.select_successful_runs(old_pass_new_fail, COMMIT)
+        latest["conclusion"] = None
+        latest["status"] = "in_progress"
+        with self.assertRaisesRegex(ValueError, "Latest native CI is not successful"):
+            module.select_successful_runs(old_pass_new_fail, COMMIT)
         with self.assertRaisesRegex(ValueError, "commit SHA"):
             module.select_successful_runs(snapshot(), "badsha")
 
