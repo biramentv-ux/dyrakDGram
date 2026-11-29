@@ -4,7 +4,7 @@ import { createHash, createPublicKey, verify } from 'node:crypto';
 import { readFileSync, lstatSync } from 'node:fs';
 
 const PLATFORMS = new Set(['windows', 'macos', 'linux', 'android', 'ios']);
-const CAPABILITIES = new Set(['composer.insert_manually']);
+const CAPABILITIES = new Set(['composer.insert_manually', 'text.transform_local']);
 const DENIED_PREFIXES = ['payments.', 'premium.', 'stars.', 'spotify.download',
   'telegram.credentials', 'telegram.send', 'native.', 'exec.', 'network.'];
 const ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -59,24 +59,35 @@ export function verifyPluginPackage({manifest, payload, policy, grants, platform
   exactKeys(manifest, ['schema_version', 'package_id', 'package_version',
     'minimum_host_version', 'platforms', 'capabilities', 'execution_kind',
     'payload_sha256', 'signer_key_id', 'signature_ed25519']);
-  if (manifest.schema_version !== 2 || manifest.execution_kind !== 'data_only') {
-    throw Error('Executable/unreviewed code plugins are not admitted');
+  if (manifest.schema_version !== 2 ||
+      !['data_only', 'wasm_pure'].includes(manifest.execution_kind)) {
+    throw Error('Unknown or unreviewed executable plugin kind');
+  }
+  if (manifest.execution_kind === 'wasm_pure' &&
+      !['windows', 'macos', 'linux'].includes(platform)) {
+    throw Error('WASM process runner is desktop-only; mobile/browser are not enabled');
   }
   if (!ID.test(manifest.package_id) || manifest.package_id.length > 64 ||
       !ID.test(manifest.signer_key_id) || manifest.signer_key_id.length > 64) {
     throw Error('Invalid package or signer ID');
   }
+  validateStringArray(manifest.platforms, PLATFORMS);
   if (!PLATFORMS.has(platform) || !manifest.platforms.includes(platform)) {
     throw Error('Unsupported platform');
   }
-  validateStringArray(manifest.platforms, PLATFORMS);
   validateStringArray(manifest.capabilities, CAPABILITIES);
   if (manifest.capabilities.some(cap => DENIED_PREFIXES.some(prefix => cap.startsWith(prefix)))) {
     throw Error('Prohibited capability');
   }
+  const requiredCapability = manifest.execution_kind === 'wasm_pure' ?
+    'text.transform_local' : 'composer.insert_manually';
   if (manifest.capabilities.length !== 1 ||
-      manifest.capabilities[0] !== 'composer.insert_manually') {
-    throw Error('Runtime supports only manually inserted templates');
+      manifest.capabilities[0] !== requiredCapability) {
+    throw Error('Plugin kind/capability mismatch');
+  }
+  if (!(payload instanceof Uint8Array) || !payload.length ||
+      payload.length > (manifest.execution_kind === 'wasm_pure' ? 65536 : 32768)) {
+    throw Error('Invalid plugin payload length');
   }
   if (!SHA.test(manifest.payload_sha256) ||
       createHash('sha256').update(payload).digest('hex') !== manifest.payload_sha256) {
@@ -88,7 +99,8 @@ export function verifyPluginPackage({manifest, payload, policy, grants, platform
   if (installedVersion && compareVersion(manifest.package_version, installedVersion) <= 0) {
     throw Error('Replay or downgrade detected');
   }
-  if (policy.schema_version !== 1 || policy.allow_executable !== false ||
+  if (policy.schema_version !== 1 ||
+      policy.allow_executable !== (manifest.execution_kind === 'wasm_pure') ||
       !policy.trusted_signers || typeof policy.trusted_signers !== 'object' ||
       !Array.isArray(policy.revoked_signers) || !Array.isArray(policy.revoked_packages) ||
       !policy.minimum_versions || typeof policy.minimum_versions !== 'object') {
@@ -135,9 +147,10 @@ export function verifyPluginPackage({manifest, payload, policy, grants, platform
         Buffer.from(manifest.signature_ed25519, 'base64'))) {
     throw Error('Invalid Ed25519 signature');
   }
-  // This function is intentionally an audit pre-flight, not a runtime loader.
+  // A true decision authorizes only the separate WASM runner, never JS/Python/native code.
   return {package_id: manifest.package_id, version: manifest.package_version,
-    platform, capabilities: [...manifest.capabilities], execution_permitted: false};
+    platform, capabilities: [...manifest.capabilities],
+    execution_permitted: manifest.execution_kind === 'wasm_pure'};
 }
 
 export function verifyFromFiles(manifestPath, payloadPath, policyPath, grantsPath,
@@ -148,9 +161,6 @@ export function verifyFromFiles(manifestPath, payloadPath, policyPath, grantsPat
     }
   }
   const payload = readFileSync(payloadPath);
-  if (payload.length === 0 || payload.length > 32768) {
-    throw Error('Data-only plugin payload size must be 1..32768 bytes');
-  }
   const json = path => JSON.parse(readFileSync(path, 'utf8'));
   return verifyPluginPackage({manifest: json(manifestPath), payload,
     policy: json(policyPath), grants: json(grantsPath), platform, hostVersion,
