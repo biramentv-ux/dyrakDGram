@@ -10,6 +10,7 @@ import 'package:path_provider/path_provider.dart';
 
 import 'td_transport.dart';
 import 'template_extensions.dart';
+import 'message_schedule.dart';
 
 abstract class DatabaseKeyStore {
   Future<String?> read(String key);
@@ -265,7 +266,7 @@ class TelegramController extends ChangeNotifier {
     if (oldest > 0) _requestHistory(id, oldest);
   }
 
-  void sendText(String text, {String? replyToMessageId}) {
+  void sendText(String text, {String? replyToMessageId, DateTime? scheduledAt}) {
     if (authorizationState != 'authorizationStateReady' ||
         activeChatId == null) {
       throw StateError('No active authorized chat');
@@ -274,8 +275,13 @@ class TelegramController extends ChangeNotifier {
     if (trimmed.isEmpty || trimmed.runes.length > 4096) {
       throw const FormatException('Съобщението трябва да е от 1 до 4096 знака.');
     }
+    // Validate before touching TDLib, and never silently fall back to an
+    // immediate send if scheduling is invalid or unsupported by the server.
+    final scheduleOptions = scheduledAt == null
+        ? null : MessageSchedule.options(scheduledAt);
     send('sendMessage', {
       'chat_id': numericId(activeChatId!),
+      if (scheduleOptions != null) 'options': scheduleOptions,
       if (replyToMessageId != null)
         'reply_to': {
           '@type': 'inputMessageReplyToMessage',

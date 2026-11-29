@@ -6,6 +6,7 @@
 <link rel="stylesheet" href="style.css">
 <script defer src="stars_lab.js"></script>
 <script defer src="community_features.js"></script>
+<script defer src="message_schedule.js"></script>
 <script type="module" src="app.js"></script>
 </head>
 <body>
@@ -90,7 +91,7 @@
 <label class="template-picker-label" for="plugin-manager-choice">Плъгини
 <select id="plugin-manager-choice" aria-label="Управление на JSON плъгин" disabled></select></label>
 <button id="plugin-toggle" type="button" disabled>Включи плъгина</button>
-<input id="message" placeholder="Напиши съобщение…" maxlength="4096" required disabled><output id="compose-counter" for="message" aria-live="off">0/4096</output><button id="send" disabled>Изпрати</button></form>
+<input id="message" placeholder="Напиши съобщение…" maxlength="4096" required disabled><output id="compose-counter" for="message" aria-live="off">0/4096</output><label class="schedule-label" for="schedule-date">Планирай <input id="schedule-date" type="datetime-local" aria-label="Местна дата и час за изпращане"></label><button id="schedule-send" type="button" title="Потвърдено еднократно планиране през Telegram">🗓️ Планирай</button><button id="send" disabled>Изпрати</button></form>
 </div>
 </section>
 </main>

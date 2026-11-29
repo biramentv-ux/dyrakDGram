@@ -300,4 +300,36 @@ void main() {
     expect((fake.sent.last['action'] as Map)['@type'], 'chatActionTyping');
   });
 
+  test('scheduled send requires authorized chat and valid time', () {
+    fake.emit({'@type': 'updateAuthorizationState',
+      'authorization_state': {'@type': 'authorizationStateReady'}});
+    fake.emit({'@type': 'updateNewChat', 'chat': chat('108')});
+    app.selectChat('108');
+    final future=DateTime.now().add(const Duration(hours: 2));
+    app.sendText('Test scheduled text', scheduledAt: future);
+    final req=fake.sent.last;
+    expect(req['@type'], 'sendMessage');
+    expect(req['chat_id'], 108);
+    expect(req['input_message_content']['text']['text'], 'Test scheduled text');
+    final opts=req['options'] as Map<String,dynamic>;
+    expect(opts['@type'], 'messageSendOptions');
+    final scheduling=opts['scheduling_state'] as Map<String,dynamic>;
+    expect(scheduling['@type'], 'messageSchedulingStateSendAtDate');
+    expect(scheduling['repeat_period'], 0);
+    expect(scheduling['send_date'], future.millisecondsSinceEpoch ~/ 1000);
+    final before=fake.sent.length;
+    expect(() => app.sendText('Cannot send',scheduledAt:DateTime.now()
+      .subtract(const Duration(days: 1))),throwsFormatException);
+    expect(fake.sent.length,before,reason:'invalid schedule must never send');
+    app.sendText('Immediate text');
+    expect(fake.sent.last.containsKey('options'),false);
+  });
+
+  test('schedule never bypasses authorized chat requirement', () {
+    final before=fake.sent.length;
+    expect(()=>app.sendText('Unauthorized',
+        scheduledAt:DateTime.now().add(const Duration(hours:2))),throwsStateError);
+    expect(fake.sent.length,before);
+  });
+
 }

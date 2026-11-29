@@ -15,6 +15,28 @@ class UpstreamFeatureScopeTest(unittest.TestCase):
         self.assertIn("source_implemented",data["status_totals"])
         self.assertTrue(all(all(v=="unverified" for v in x["platforms"].values()) for x in items))
         self.assertTrue(all(not x["signed_build_evidence"] and not x["physical_device_evidence"] for x in items))
+    def test_explicit_per_feature_acceptance_permissions_and_data_handling(self):
+        data=json.loads((ROOT/"shared/community_feature_matrix.json").read_text())
+        self.assertEqual(data["schema_version"],2)
+        self.assertEqual(data["count"],64)
+        allowed={"windows","macos","linux","android","ios"}
+        for f in data["features"]:
+            self.assertTrue(f["acceptance"]["functional"][0].strip(),f["id"])
+            self.assertTrue(f["acceptance"]["negative"][0].strip(),f["id"])
+            self.assertIn("native_device_test",f["acceptance"]["evidence_required"])
+            self.assertEqual(set(f["platform_behavior"]),allowed)
+            self.assertTrue(all(not b["verified_on_device"] for b in f["platform_behavior"].values()))
+            self.assertIn("account_isolation",f["data_handling"])
+            self.assertEqual(f["data_handling"]["export"],"off_by_default")
+            self.assertIn("activation",f["consent"])
+            self.assertFalse(f["consent"]["default_enabled"])
+            self.assertFalse(f["release_review"]["owner_approved"])
+        items={f["id"]:f for f in data["features"]}
+        self.assertEqual(items["scheduling"]["status"],"source_implemented")
+        self.assertEqual(items["anti_recall"]["data_handling"]["storage"],
+                         "encrypted_account_scoped_local_opt_in")
+        self.assertEqual(items["server_limit_bypass"]["consent"]["activation"],"not_permitted")
+
     def test_server_enforcements_never_claimed_complete(self):
         data=json.loads((ROOT/"shared/community_feature_matrix.json").read_text())
         entries={x["id"]:x for x in data["features"]}

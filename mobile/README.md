@@ -68,3 +68,7 @@ Tap the stars icon in the toolbar to run isolated payment-flow scenarios **local
 ## Community messenger enhancements
 
 The chat list exposes an **AyuGram / exDesktop settings** section: session-only local text masking for screen sharing, unread-only chat filter and confirm-before-send. The message composer shows a Unicode-aware counter and masks input while local redaction is enabled. This does **not** prevent system-level screen recording or provide full AyuGram Ghost Mode. See [cross-platform scope and limitations](../docs/AYUGRAM_EXDESKTOP_INTEGRATION.md).
+
+## One-shot scheduled messages
+
+The message composer has a calendar action with native Flutter date/time selection and a second confirmation before a scheduled send. Its options are validated and delivered to official TDLib; no local task retries or hidden sends are installed. Requires a working native TDLib client and an authorized chat. See [64-feature release matrix](../shared/community_feature_matrix.json).

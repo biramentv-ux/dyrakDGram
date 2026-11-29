@@ -908,6 +908,46 @@ function eventReceived(event) {
   }
 }
 
+// The user must click Schedule and explicitly confirm; TDLib, not a
+// background timer, handles one-time delivery. No anonymity is promised.
+async function scheduleMessage() {
+  if (profileSwitchPending || activeChat === null) return;
+  const chatId=activeChat;
+  const text=$("message").value.trim();
+  if (!text || Array.from(text).length>4096) {
+    toast("Напиши съобщение до 4096 символа.");
+    return;
+  }
+  let options;
+  try {
+    options=window.DyrakSchedule.parseLocal($("schedule-date").value);
+  } catch (error) {
+    toast(String(error));
+    return;
+  }
+  if (!confirm("Да планирам еднократно изпращане чрез Telegram на избраната дата?")) return;
+  const reply=replyTo?.chatId===chatId?replyTo:null;
+  try {
+    await request("sendMessage",{
+      chat_id:chatId,
+      options,
+      ...(reply?{reply_to:{"@type":"inputMessageReplyToMessage",message_id:reply.messageId,checklist_task_id:0}}:{}),
+      input_message_content:{"@type":"inputMessageText",text:{"@type":"formattedText",text,entities:[]}}
+    },"scheduled:"+chatId);
+    if (activeChat===chatId && $("message").value.trim()===text) {
+      $("message").value="";
+      $("schedule-date").value="";
+      drafts.delete(chatId);
+      replyTo=null;
+      showReply();
+      updateCharacterCounter();
+    }
+    toast("Заявката за планиране е изпратена към TDLib. Изчакай потвърждение от Telegram.");
+  } catch (error) {
+    toast("Планиране: "+String(error));
+  }
+}
+
 async function compose(event) {
   event.preventDefault();
   if (activeChat === null) return;
@@ -969,6 +1009,7 @@ async function boot() {
     unreadFilter = $("unread-filter").checked === true;
     renderChats();
   });
+  $("schedule-send").addEventListener("click", scheduleMessage);
   $("confirm-send").addEventListener("change", () => {
     confirmBeforeSend = $("confirm-send").checked === true;
   });
