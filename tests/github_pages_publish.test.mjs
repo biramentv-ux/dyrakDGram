@@ -86,6 +86,11 @@ test("Pages staging forbids out-of-root PWA scope or unsafe output targets",()=>
 test("manual workflow requires exact owner confirmation, refuses custom domains and checks exact main SHA",()=>{
   const workflow=readFileSync(new URL("../.github/workflows/publish-browser.yml",import.meta.url),"utf8");
   assert.match(workflow,/workflow_dispatch:/);
+  assert.match(workflow,/workflow_run:/);
+  assert.match(workflow,/head_branch == 'main'/);
+  assert.match(workflow,/head_repository\.full_name == github\.repository/);
+  assert.match(workflow,/workflow_run\.conclusion == 'success'/);
+  assert.match(workflow,/needs\.preflight\.outputs\.ready == 'true'/);
   assert.match(workflow,/PUBLISH_TDWEB_ALPHA/);
   assert.match(workflow,/\.cname/);
   assert.match(workflow,/CNAME/);
