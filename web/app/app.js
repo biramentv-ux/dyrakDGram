@@ -17,6 +17,12 @@ let serverChatSequence = 0;
 let replyTo = null;
 let forwardSelection = null;
 let searchSequence = 0;
+let globalSearchEpoch=0;
+let globalSearchPending=false;
+let globalSearchCursor="";
+let globalSearchQuery="";
+const globalSearchMessageIds=new Set();
+let pendingGlobalOpen=null;
 const HISTORY_SIZE = 40;
 let loginMethod = null;
 let currentState = "";
@@ -117,12 +123,17 @@ function updateCharacterCounter() {
 function refreshPrivacyRendering() {
   const query = $("search-query");
   if (streamerMode) {
+    resetGlobalSearch(false);
+    $("global-search-query").disabled=true;
+    $("global-search-submit").disabled=true;
     clearPythonPreview();
     clearMessageSearch();
     query.disabled = $("search-submit").disabled = true;
     $("search-clear").disabled = true;
     $("forward-panel").hidden = true;
   } else if (activeChat !== null) {
+    $("global-search-query").disabled=currentState!=="authorizationStateReady";
+    $("global-search-submit").disabled=currentState!=="authorizationStateReady";
     query.disabled = $("search-submit").disabled = $("search-clear").disabled = false;
   }
   $("message").type = streamerMode ? "password" : "text";
@@ -579,12 +590,16 @@ function authorization(state) {
     closeForward();
     showReply();
     clearMessageSearch();
+    resetGlobalSearch(true);
     $("chats").replaceChildren(); $("messages").replaceChildren();
     $("message").disabled = $("send").disabled = $("attach").disabled = true;
     $("chat-title").textContent = tr("Избери разговор");
   }
   currentState = state;
+  updateSecretChatAction();
   updatePythonSelected();
+  $("global-search-query").disabled=state!=="authorizationStateReady";
+  $("global-search-submit").disabled=state!=="authorizationStateReady";
   if (state === "authorizationStateReady") {
     $("register").hidden = true;
     $("welcome").hidden = true;
@@ -758,7 +773,22 @@ function renderChats() {
       titleLine.append(badge);
     }
     btn.append(titleLine, preview);
-    btn.addEventListener("click", () => {
+    btn.addEventListener("click", () => openChat(chat));
+    target.append(btn);
+  }
+}
+
+function updateSecretChatAction() {
+  const chat=chats.get(activeChat);
+  const button=$("new-secret-chat");
+  const canStart=currentState==="authorizationStateReady" &&
+    !!window.__TAURI__?.tauri?.invoke && !profileSwitchPending &&
+    chat?.type?.["@type"]==="chatTypePrivate" &&
+    Number.isSafeInteger(chat.type.user_id) && chat.type.user_id>0;
+  button.hidden=!canStart;
+  button.disabled=!canStart;
+}
+function openChat(chat) {
       if (activeChat !== null) drafts.set(activeChat, $("message").value);
       window.DyrakSignedPlugins?.noteChatSwitch();
       clearPythonPreview();
@@ -779,11 +809,8 @@ function renderChats() {
       else showOlder();
       markRead(chat.id);
       renderChats();
-    });
-    target.append(btn);
-  }
+  updateSecretChatAction();
 }
-
 function addMessage(msg) {
   if (!msg || msg.chat_id == null || msg.id == null) return;
   if (!messages.has(msg.chat_id)) messages.set(msg.chat_id, new Map());
