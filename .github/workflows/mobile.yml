@@ -16,6 +16,9 @@ on:
       - "tests/test_community_feature_scope.py"
       - "scripts/mobile_coverage.py"
       - "scripts/mobile_tdlib_audit.py"
+      - "scripts/stage_android_tdlib.py"
+      - "scripts/build_official_tdlib_linux.sh"
+      - "tests/test_stage_android_tdlib.py"
       - "scripts/mobile_platform_config.py"
       - "scripts/mobile_platform_audit.py"
       - "tests/test_mobile_platform_audit.py"
@@ -31,6 +34,8 @@ on:
       - "mobile/**"
       - "shared/**"
       - "scripts/mobile_coverage.py"
+      - "scripts/stage_android_tdlib.py"
+      - "tests/test_stage_android_tdlib.py"
       - "scripts/plugin_security.mjs"
       - "scripts/release_gate.mjs"
       - "tests/plugin_security.test.mjs"
@@ -64,6 +69,10 @@ jobs:
           node-version: '22'
       - name: Validate signed plugin and release evidence gate tests
         run: node --test tests/plugin_security.test.mjs tests/release_gate.test.mjs
+      - name: Check native Android TDLib staging and provenance denylist
+        run: |
+          python3 -m unittest discover -s tests -p "test_stage_android_tdlib.py"
+          python3 scripts/mobile_tdlib_audit.py --check-lock
       - name: Validate mobile LCOV coverage tool before Flutter setup
         run: |
           python3 -m py_compile scripts/mobile_coverage.py
