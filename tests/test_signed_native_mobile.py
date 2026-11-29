@@ -117,7 +117,7 @@ class SignedMobileCandidateTests(unittest.TestCase):
 
         def fake_execute(cmd):
             if cmd[0] == "lipo":
-                return CompletedProcess(cmd, 0, stdout="arm64\\n", stderr="")
+                return CompletedProcess(cmd, 0, stdout="arm64\n", stderr="")
             if cmd[0] == "nm":
                 self.assertIn("libtdjson.dylib", cmd[-1])
                 return CompletedProcess(cmd, 0, stdout=required, stderr="")
