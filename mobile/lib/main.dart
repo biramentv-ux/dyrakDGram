@@ -51,7 +51,7 @@ class _DyrakMobileAppState extends State<DyrakMobileApp> {
           locale: Locale(language),
           supportedLocales: const [Locale('bg'), Locale('en'), Locale('ru')],
           localizationsDelegates: const [
-            flutter_l10n.GlobalMaterialLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
             flutter_l10n.GlobalWidgetsLocalizations.delegate,
             // ignore: deprecated_member_use
             flutter_l10n.GlobalCupertinoLocalizations.delegate,
