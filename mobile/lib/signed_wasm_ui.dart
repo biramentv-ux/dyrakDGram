@@ -5,6 +5,8 @@ import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'app_i18n.dart';
+
 import 'signed_wasm_plugins.dart';
 import 'telegram_controller.dart';
 
@@ -80,7 +82,7 @@ class _SignedWasmManagerPageState extends State<SignedWasmManagerPage> {
       return;
     }
     final confirmation=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
-      title:const Text('Одобряване на подписан WASM'),
+      title:const I18nText('Одобряване на подписан WASM'),
       content:SingleChildScrollView(child:SelectableText(
         'Издател: ${info.signer}\nКлюч SHA-256: ${info.fingerprint}\n'
         'Плъгин: ${info.id} v${info.version}\nPayload SHA-256: ${info.sha256}\n'
@@ -88,8 +90,8 @@ class _SignedWasmManagerPageState extends State<SignedWasmManagerPage> {
         'Сравни отпечатъка от независим източник. Валиден подпис НЕ доказва кой стои зад ключа. '
         'Само локална обработка на текста, без автоматично изпращане.')),
       actions:[
-        TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Отказ')),
-        FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Одобрявам')),
+        TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const I18nText('Отказ')),
+        FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const I18nText('Одобрявам')),
       ],
     ));
     if(confirmation!=true||!mounted)return;
@@ -112,11 +114,11 @@ class _SignedWasmManagerPageState extends State<SignedWasmManagerPage> {
   }
   Future<void> _revokeSigner(SignedWasmInfo info) async {
     final yes=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
-      title:const Text('Блокиране на издател'),
-      content:Text('Да блокирам ${info.signer} до приключване на сесията?'),
+      title:const I18nText('Блокиране на издател'),
+      content:I18nText('Да блокирам ${info.signer} до приключване на сесията?'),
       actions:[
-        TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Не')),
-        FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Блокирай')),
+        TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const I18nText('Не')),
+        FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const I18nText('Блокирай')),
       ],
     ));
     if(yes!=true||!mounted)return;
@@ -128,58 +130,58 @@ class _SignedWasmManagerPageState extends State<SignedWasmManagerPage> {
     final allowed=widget.controller.signedWasmReady;
     final entries=widget.controller.signedWasm.packages;
     return Scaffold(
-      appBar:AppBar(title:const Text('🧩 Подписани WASM плъгини')),
+      appBar:AppBar(title:const I18nText('🧩 Подписани WASM плъгини')),
       body:SafeArea(child:ListView(padding:const EdgeInsets.all(16),children:[
-        const Text('Android / iOS: pure Dart WASM интерпретатор в прекратим isolate. '
+        const I18nText('Android / iOS: pure Dart WASM интерпретатор в прекратим isolate. '
           'Само текст до 1024 UTF-8 байта, без WASI, файлове, мрежа и Telegram API. '
           'Това НЕ е отделен OS процес или сертифициран sandbox.'),
         const SizedBox(height:12),
-        ListTile(title:const Text('1. Подписан JSON (.json)'),
+        ListTile(title:const I18nText('1. Подписан JSON (.json)'),
           subtitle:Text(manifestBytes==null?'Не е избран':'Избран: ${manifestBytes!.length} байта'),
           trailing:const Icon(Icons.file_open),
           onTap:allowed&&!working?()=>_pick('json'):null),
-        ListTile(title:const Text('2. WASM модул (.wasm)'),
+        ListTile(title:const I18nText('2. WASM модул (.wasm)'),
           subtitle:Text(wasmBytes==null?'Не е избран':'Избран: ${wasmBytes!.length} байта'),
           trailing:const Icon(Icons.extension),
           onTap:allowed&&!working?()=>_pick('wasm'):null),
         TextField(controller:spki,minLines:1,maxLines:3,enabled:allowed&&!working,
           onChanged:(_)=>setState(_invalidate),
-          decoration:const InputDecoration(labelText:'3. Ed25519 SPKI ключ (base64)',
+          decoration:const InputDecoration(labelText: AppLanguage.t('3. Ed25519 SPKI ключ (base64)'),
             helperText:'Вземи публичния ключ от издателя, не от непроверен пакет.',
             border:OutlineInputBorder())),
         const SizedBox(height:8),
         OutlinedButton(onPressed:allowed&&!working?_inspect:null,
-          child:const Text('Провери Ed25519 + SHA-256')),
+          child:const I18nText('Провери Ed25519 + SHA-256')),
         if(inspected case final SignedWasmInfo info)...[
           SelectableText('Плъгин: ${info.id} v${info.version}\n'
             'Издател: ${info.signer}\n'
             'Отпечатък на ключа SHA-256: ${info.fingerprint}\n'
             'Отпечатък на WASM: ${info.sha256}\nРазрешение: text.transform_local'),
-          CheckboxListTile(title:const Text('Доверявам се на този издател САМО за текущата сесия.'),
+          CheckboxListTile(title:const I18nText('Доверявам се на този издател САМО за текущата сесия.'),
             value:trustPublisher,onChanged:(x)=>setState(()=>trustPublisher=x??false)),
-          CheckboxListTile(title:const Text('Разрешавам само text.transform_local за тази версия.'),
+          CheckboxListTile(title:const I18nText('Разрешавам само text.transform_local за тази версия.'),
             value:grantText,onChanged:(x)=>setState(()=>grantText=x??false)),
           FilledButton(onPressed:allowed&&!working&&trustPublisher&&grantText?_install:null,
-            child:const Text('Инсталирай с изрично съгласие')),
+            child:const I18nText('Инсталирай с изрично съгласие')),
         ],
         const Divider(),
         for(final info in entries) Card(child:Padding(
           padding:const EdgeInsets.all(8),child:Column(
           crossAxisAlignment:CrossAxisAlignment.start,children:[
-          Text('${info.id} v${info.version}',style:Theme.of(context).textTheme.titleMedium),
-          Text('Подписал: ${info.signer}\nРазрешение: ${info.granted?"АКТИВНО":"ОТНЕТО"}'),
+          I18nText('${info.id} v${info.version}',style:Theme.of(context).textTheme.titleMedium),
+          I18nText('Подписал: ${info.signer}\nРазрешение: ${info.granted?"АКТИВНО":"ОТНЕТО"}'),
           Wrap(spacing:6,children:[
             OutlinedButton(onPressed:info.granted?()=>_revoke(info.id):null,
-              child:const Text('Отнеми разрешението')),
+              child:const I18nText('Отнеми разрешението')),
             OutlinedButton(onPressed:()=>_revokeSigner(info),
-              child:const Text('Блокирай издателя')),
+              child:const I18nText('Блокирай издателя')),
             TextButton(onPressed:(){
               widget.controller.signedWasm.remove(info.id);
               setState(()=>message='Плъгинът е премахнат.');
-            },child:const Text('Премахни')),
+            },child:const I18nText('Премахни')),
           ]),
         ]))),
-        if(!allowed)const Text('Изисква се потвърден Telegram акаунт.'),
+        if(!allowed)const I18nText('Изисква се потвърден Telegram акаунт.'),
         Text(message,key:const Key('signed-wasm-status')),
       ])),
     );
@@ -232,29 +234,29 @@ class _SignedWasmRunSheetState extends State<SignedWasmRunSheet> {
     return SafeArea(child:Padding(
       padding:EdgeInsets.fromLTRB(16,12,16,MediaQuery.viewInsetsOf(context).bottom+16),
       child:ListView(shrinkWrap:true,children:[
-        const Text('🧩 WASM обработка на черновата',style:TextStyle(fontSize:20)),
-        const Text('Подава се САМО текущият текст, не историята на чата. '
+        const I18nText('🧩 WASM обработка на черновата',style:TextStyle(fontSize:20)),
+        const I18nText('Подава се САМО текущият текст, не историята на чата. '
           'Резултатът не се изпраща автоматично.'),
         DropdownButton<String>(
           value:selected,isExpanded:true,
-          hint:const Text('Няма разрешени плъгини'),
+          hint:const I18nText('Няма разрешени плъгини'),
           items:[for(final info in items) DropdownMenuItem(
-              value:info.id,child:Text('${info.id} v${info.version}'))],
+              value:info.id,child:I18nText('${info.id} v${info.version}'))],
           onChanged:busy?null:(value)=>setState((){
             selected=value;preview=null;
           }),
         ),
         FilledButton(onPressed:!busy&&selected!=null?_run:null,
-          child:const Text('▶ Изпълни')),
+          child:const I18nText('▶ Изпълни')),
         if(busy)const LinearProgressIndicator(),
         if(error!=null)Text(error!,style:const TextStyle(color:Colors.redAccent)),
         if(preview!=null)...[
-          const Text('ПРЕГЛЕД:'),
+          const I18nText('ПРЕГЛЕД:'),
           SelectableText(preview!,key:const Key('signed-wasm-preview')),
           FilledButton(
             key:const Key('signed-wasm-insert'),
             onPressed:!busy?()=>Navigator.pop(context,preview):null,
-            child:const Text('Вмъкни в редактора (НЕ изпращай)'),
+            child:const I18nText('Вмъкни в редактора (НЕ изпращай)'),
           ),
         ],
       ]),
