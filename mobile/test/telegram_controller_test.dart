@@ -186,6 +186,73 @@ void main() {
     expect(app.activeChatId, isNull);
   });
 
+  test('mobile TDLib global search uses opaque cursors, account isolation and safe opening',() async {
+    fake.emit({'@type':'updateAuthorizationState',
+      'authorization_state':{'@type':'authorizationStateReady'}});
+    expect(() => app.searchAllMessages('a'),throwsFormatException);
+    app.searchAllMessages('важно съобщение');
+    final first=fake.sent.last;
+    expect(first['@type'],'searchMessages');
+    expect(first['query'],'важно съобщение');
+    expect(first['offset'],'');
+    expect(first['limit'],40);
+    expect(first['min_date'],0);
+    app.loadMoreGlobalMessages();
+    expect(fake.sent.last,first,'no concurrent duplicate request');
+    final found=message('42','700','резултат от облака');
+    fake.emit({'@type':'foundMessages','@extra':first['@extra'],
+      'messages':[found],'next_offset':'opaque+/page2=='});
+    expect(app.globalSearchResults,hasLength(1));
+    expect(app.globalSearchNextOffset,'opaque+/page2==');
+    app.loadMoreGlobalMessages();
+    final second=fake.sent.last;
+    expect(second['offset'],'opaque+/page2==');
+    fake.emit({'@type':'foundMessages','@extra':second['@extra'],
+      'messages':[found,message('43','700','нова страница')],'next_offset':''});
+    expect(app.globalSearchResults,hasLength(2));
+    final opening=app.openGlobalSearchResult(found);
+    expect(fake.sent.last['@type'],'getChat');
+    final marker=fake.sent.last['@extra'];
+    fake.emit({...chat('700'),'@extra':marker});
+    expect(await opening,'700');
+    expect(app.activeChatId,'700');
+    expect(app.messages['700']!.any((m)=>m['id']=='42'),true);
+    fake.emit({'@type':'updateAuthorizationState',
+      'authorization_state':{'@type':'authorizationStateLoggingOut'}});
+    expect(app.globalSearchResults,isEmpty);
+    expect(app.globalSearchNextOffset,isEmpty);
+    fake.emit({'@type':'foundMessages','@extra':first['@extra'],
+      'messages':[found],'next_offset':''});
+    expect(app.globalSearchResults,isEmpty);
+  });
+
+  test('mobile native Secret Chats require private contact and use local secret search',() async {
+    fake.emit({'@type':'updateAuthorizationState',
+      'authorization_state':{'@type':'authorizationStateReady'}});
+    fake.emit({'@type':'updateNewChat','chat':chat('900')});
+    expect(() => app.createSecretChatFromPrivate('900'),throwsStateError);
+    fake.emit({'@type':'updateNewChat',
+      'chat':{...chat('901'),'type':{'@type':'chatTypePrivate','user_id':321}}});
+    final future=app.createSecretChatFromPrivate('901');
+    final sent=fake.sent.last;
+    expect(sent['@type'],'createNewSecretChat');
+    expect(sent['user_id'],321);
+    fake.emit({'@type':'chat','@extra':sent['@extra'],'id':'-98',
+      'type':{'@type':'chatTypeSecret','secret_chat_id':12},
+      'title':'Secret','positions':[
+        {'list':{'@type':'chatListMain'},'order':'100'}]});
+    expect(await future,'-98');
+    app.selectChat('-98');
+    app.searchChat('локално');
+    final search=fake.sent.last;
+    expect(search['@type'],'searchSecretMessages');
+    expect(search['chat_id'],-98);
+    fake.emit({'@type':'foundMessages','@extra':search['@extra'],
+      'messages':[message('4','-98','локално криптирано')]});
+    expect(app.searchResults,hasLength(1));
+    expect(app.globalSearchResults,isEmpty);
+  });
+
   testWidgets('mobile UI shows real chat and opens message screen',
       (tester) async {
     fake.emit({'@type': 'updateAuthorizationState',
