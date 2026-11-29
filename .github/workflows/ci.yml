@@ -52,6 +52,8 @@ jobs:
           node --test tests/i18n_browser.test.mjs
       - name: Verify exact-SHA six-client unsigned candidate safety contract
         run: python -m unittest discover -s tests -p "test_six_client_candidate.py"
+      - name: Test independent six-platform Ed25519 dependency reviews
+        run: node --test tests/native_dependency_review.test.mjs
       - name: Validate six-target release package fail-closed checks
         run: python -m unittest discover -s tests -p "test_release_manifest.py"
       - name: Test signed executable WASM plugins, isolated process and revocation
