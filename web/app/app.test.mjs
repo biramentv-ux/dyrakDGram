@@ -748,3 +748,41 @@ test("composer counter and optional confirmation are local; denied sends never i
   assert.equal(app.sends("sendMessage").length,0);
   assert.equal(app.get("message").value,"Здравей 😀");
 });
+
+test("manual TDLib scheduling sends only after explicit click and confirmation",async()=>{
+ const app=client();
+ await new Promise(r=>setImmediate(r));
+ app.emit({"@type":"chat",id:715,title:"Планиран разговор",unread_count:2,
+   positions:[{order:100,list:{"@type":"chatListMain"}}]});
+ app.get("chats").children[0].click();
+ app.get("message").value="Планирано съобщение";
+ await app.get("schedule-send").click();
+ assert.equal(app.sends("sendMessage").length,0,"empty date must not trigger send");
+ const date=new Date(Date.now()+2*3600*1000);
+ const p=n=>String(n).padStart(2,"0");
+ app.get("schedule-date").value=date.getFullYear()+"-"+p(date.getMonth()+1)+"-"+p(date.getDate())+
+    "T"+p(date.getHours())+":"+p(date.getMinutes());
+ await app.get("schedule-send").click();
+ const sent=app.sends("sendMessage");
+ assert.equal(sent.length,1);
+ assert.equal(sent[0].options["@type"],"messageSendOptions");
+ assert.equal(sent[0].options.scheduling_state["@type"],"messageSchedulingStateSendAtDate");
+ assert.equal(sent[0].options.scheduling_state.repeat_period,0);
+ assert.equal(sent[0].input_message_content.text.text,"Планирано съобщение");
+ assert.equal(app.get("message").value,"");
+});
+test("scheduling is denied without confirmation even with valid time",async()=>{
+ const app=client(null,[],false);
+ await new Promise(r=>setImmediate(r));
+ app.emit({"@type":"chat",id:716,title:"Няма съгласие",unread_count:1,
+   positions:[{order:100,list:{"@type":"chatListMain"}}]});
+ app.get("chats").children[0].click();
+ app.get("message").value="Не изпращай";
+ const date=new Date(Date.now()+7200000);
+ const p=n=>String(n).padStart(2,"0");
+ app.get("schedule-date").value=date.getFullYear()+"-"+p(date.getMonth()+1)+"-"+p(date.getDate())+
+    "T"+p(date.getHours())+":"+p(date.getMinutes());
+ await app.get("schedule-send").click();
+ assert.equal(app.sends("sendMessage").length,0);
+ assert.equal(app.get("message").value,"Не изпращай");
+});

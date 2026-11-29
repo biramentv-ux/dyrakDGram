@@ -62,3 +62,8 @@ header #status{margin-left:0}
 .community-settings .privacy-toggle{margin:4px 0;padding:5px}
 #compose-counter{font-size:11px;color:#abc7dc;white-space:nowrap;padding:6px 4px}
 @media(max-width:800px){#compose-counter{order:2}}
+
+/* Manual, one-time server-side TDLib scheduling. */
+.schedule-label{display:flex;align-items:center;gap:5px;font-size:11px;color:#9db6d2}
+.schedule-label input{width:180px;max-width:42vw;padding:5px;background:#142940;border:1px solid #55718c;color:#fff;border-radius:6px}
+#schedule-send{padding:7px 9px;font-size:11px;background:#28577a}
