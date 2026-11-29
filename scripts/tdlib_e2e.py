@@ -390,6 +390,25 @@ def run(args) -> dict:
         client.close()
     result["completed_utc"] = datetime.now(timezone.utc).isoformat()
     result["elapsed_seconds"] = round(time.monotonic() - started, 2)
+    if args.mode in ("send", "receive"):
+        # Pairable yet redacted fingerprints: no numeric Telegram IDs, raw
+        # marker, local profile path, chat ID or message text in evidence.
+        # The random per-run marker is an HMAC key; fingerprints from other
+        # test runs cannot be linked without knowing that private marker.
+        if not isinstance(my_id, int) or isinstance(my_id, bool) or my_id <= 0:
+            raise RuntimeError("TDLib did not confirm a distinct account identity")
+        def fingerprint(label: str, value: str) -> str:
+            return hmac.new(args.marker.encode("utf-8"),
+                            (label + ":" + value).encode("utf-8"),
+                            hashlib.sha256).hexdigest()
+        result.update({
+            "evidence_schema_version": 2,
+            "evidence_kind": "headless_native_tdlib_probe",
+            "account_fingerprint": fingerprint("account", str(my_id)),
+            "peer_fingerprint": fingerprint("account", str(args.peer_user_id)),
+            "state_directory_fingerprint": fingerprint("state", str(root)),
+            "marker_sha256": hashlib.sha256(args.marker.encode("utf-8")).hexdigest(),
+        })
     return result
 
 
@@ -435,8 +454,8 @@ def main() -> int:
             print("Evidence output must be an absolute regular path, not a symlink", file=sys.stderr)
             return 2
         out = {**outcome}
-        if args.marker:
-            out["marker_sha256"] = hashlib.sha256(args.marker.encode()).hexdigest()
+        # The successful headless delivery modes already return the redacted
+        # marker fingerprint. Identity-only mode cannot claim E2E delivery.
         fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
         with os.fdopen(fd, "w", encoding="utf-8") as writer:
             json.dump(out, writer, indent=2, ensure_ascii=False)
