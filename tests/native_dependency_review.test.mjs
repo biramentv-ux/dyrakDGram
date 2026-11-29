@@ -80,3 +80,13 @@ test('the strict release gate imports actual signed dependency evidence verifica
   const trust=JSON.parse(readFileSync(new URL('../qa/evidence/trusted_reviewers.json',import.meta.url)));
   assert.deepEqual(trust.trusted_keys,{});
 });
+
+test('automated vulnerability checks do not waive independent review',()=>{
+  const flow=readFileSync(new URL('../.github/workflows/dependency-security.yml',import.meta.url),'utf8');
+  assert.match(flow,/actions\/dependency-review-action@v5/);
+  assert.match(flow,/cargo install cargo-audit --version 0\.23\.0 --locked/);
+  assert.match(flow,/cargo audit --json/);
+  assert.match(flow,/npm audit --prefix web\/browser --omit=dev --audit-level=high/);
+  assert.doesNotMatch(flow,/continue-on-error: true/);
+  assert.doesNotMatch(flow,/\|\| true/);
+});
