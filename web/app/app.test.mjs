@@ -116,6 +116,8 @@ function client(initialProfiles = null, initialTemplates = []) {
     Date,
     Map,
   };
+  const labCode = readFileSync(new URL("./stars_lab.js", import.meta.url), "utf8");
+  runInNewContext(labCode, sandbox, { filename: "stars_lab.js" });
   const code = readFileSync(new URL("./app.js", import.meta.url), "utf8");
   runInNewContext(code, sandbox, { filename: "app.js" });
   const emit = (payload) => handlers.get("telegram:event")({ payload });
@@ -652,4 +654,39 @@ test("desktop data-only plugin enable/disable never sends Telegram messages", as
   const calls = app.calls.filter((call) =>
     call.method === "telegram_set_template_extension_enabled");
   assert.deepEqual(calls.map((call) => call.args.enabled), [false, true]);
+});
+
+test("Stars Security Lab opens without login and never sends Telegram requests",async()=>{
+  const app=client();
+  await new Promise((resolve)=>setImmediate(resolve));
+  await app.get("stars-lab-open").click();
+  assert.equal(app.get("stars-lab-panel").hidden,false);
+  await app.get("stars-lab-checkout").click();
+  assert.match(app.get("stars-lab-status").textContent,/заключено/);
+  await app.get("stars-lab-client-result").click();
+  assert.match(app.get("stars-lab-status").textContent,/заключено/);
+  assert.equal(app.sends("sendMessage").length,0);
+  assert.equal(app.sends("payments.sendStarsForm").length,0);
+  await app.get("stars-lab-receipt").click();
+  assert.match(app.get("stars-lab-status").textContent,/САМО ТЕСТ/);
+  assert.match(app.get("stars-lab-count").textContent,/1/);
+  await app.get("stars-lab-receipt").click();
+  assert.match(app.get("stars-lab-count").textContent,/1/);
+  assert.equal(app.calls.some(c=>c.method==="telegram_send" &&
+    /payment|stars|checkout/i.test(c.args?.request?.["@type"]||"")),false);
+  await app.get("stars-lab-close").click();
+  assert.equal(app.get("stars-lab-panel").hidden,true);
+});
+
+test("Stars Lab reset never fakes a Telegram entitlement",async()=>{
+  const app=client();
+  await new Promise((resolve)=>setImmediate(resolve));
+  await app.get("stars-lab-open").click();
+  await app.get("stars-lab-checkout").click();
+  await app.get("stars-lab-cancelled").click();
+  await app.get("stars-lab-receipt").click();
+  assert.match(app.get("stars-lab-status").textContent,/заключено/);
+  await app.get("stars-lab-reset").click();
+  assert.match(app.get("stars-lab-count").textContent,/0/);
+  assert.equal(app.get("stars-lab-log").children.length,0);
 });

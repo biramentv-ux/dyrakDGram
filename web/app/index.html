@@ -4,10 +4,12 @@
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>dyrakDGram | Telegram</title>
 <link rel="stylesheet" href="style.css">
+<script defer src="stars_lab.js"></script>
 <script type="module" src="app.js"></script>
 </head>
 <body>
 <header><strong>✦ dyrakDGram</strong><small>TDLib • експериментална версия</small>
+<button id="stars-lab-open" type="button" class="stars-lab-trigger" title="Локална лаборатория без реални плащания">⭐ Stars Lab</button>
 <div class="profile-switcher" aria-label="Локални Telegram акаунти">
 <select id="profile-picker" aria-label="Активен Telegram профил" disabled></select>
 <button id="profile-switch" type="button" disabled>Смени</button>
@@ -85,5 +87,28 @@
 <input id="message" placeholder="Напиши съобщение…" maxlength="4096" required disabled><button id="send" disabled>Изпрати</button></form>
 </div>
 </section>
-</main><div id="notice" role="status"></div>
+</main>
+<section id="stars-lab-panel" class="stars-lab-overlay" role="dialog" aria-modal="true" aria-labelledby="stars-lab-title" hidden>
+  <div class="stars-lab-card">
+    <div class="stars-lab-heading">
+      <h2 id="stars-lab-title">⭐ Stars Payment Security Lab</h2>
+      <button id="stars-lab-close" type="button" aria-label="Затвори лабораторията">✕</button>
+    </div>
+    <p class="stars-lab-warning"><strong>САМО ЛОКАЛНА СИМУЛАЦИЯ.</strong> Не изпраща платежни заявки, не изпълнява код от чужди плъгини и не отключва Telegram съдържание.</p>
+    <p>Поръчка: <code>lab-order-001</code> · Валутен код: <code>XTR</code> · 30 Stars (фиктивни)</p>
+    <div class="stars-lab-controls">
+      <button id="stars-lab-reset" type="button">Нулирай</button>
+      <button id="stars-lab-checkout" type="button">1. pre_checkout_query</button>
+      <button id="stars-lab-client-result" type="button">2. Фалшив локален резултат</button>
+      <button id="stars-lab-receipt" type="button">3. successful_payment (тест)</button>
+      <button id="stars-lab-wrong-amount" type="button">Грешна сума</button>
+      <button id="stars-lab-wrong-payload" type="button">Грешна поръчка</button>
+      <button id="stars-lab-cancelled" type="button">Отказано плащане</button>
+      <button id="stars-lab-duplicate" type="button">Повторен резултат</button>
+    </div>
+    <p id="stars-lab-status" role="status">Лабораторията е готова.</p>
+    <p id="stars-lab-count" role="status">Изпълнени тестови доставки: 0</p>
+    <ol id="stars-lab-log" aria-label="Дневник на локалната симулация"></ol>
+  </div>
+</section><div id="notice" role="status"></div>
 </body></html>

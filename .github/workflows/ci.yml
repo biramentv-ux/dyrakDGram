@@ -33,8 +33,12 @@ jobs:
           sudo apt-get install -y libwebkit2gtk-4.0-dev libayatana-appindicator3-dev librsvg2-dev patchelf
       - name: Test plugin signature, revocation and exact-SHA evidence verifier
         run: node --test tests/plugin_security.test.mjs tests/release_gate.test.mjs
-      - name: Check frontend syntax
-        run: node --check web/app/app.js
+      - name: Check frontend and isolated Stars Lab syntax
+        run: |
+          node --check web/app/app.js
+          node --check web/app/stars_lab.js
+      - name: Test offline Stars payment safety model
+        run: node --test tests/stars_lab.test.mjs
       - name: Exercise authentication and messaging UI with mock TDLib events
         run: node --test web/app/app.test.mjs
       - name: Test native entitlement and privacy manifest policy
