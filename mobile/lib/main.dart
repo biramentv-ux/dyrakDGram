@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'td_transport.dart';
 import 'telegram_controller.dart';
 import 'template_extensions.dart';
+import 'stars_payment_security_lab.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -76,6 +77,11 @@ class _MobileHomeState extends State<MobileHome> {
     super.dispose();
   }
 
+  Future<void> _showStarsLab() => showDialog<void>(
+        context: context,
+        builder: (context) => const StarsPaymentLabDialog(),
+      );
+
   void _showError(Object err) {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
@@ -120,6 +126,15 @@ class _MobileHomeState extends State<MobileHome> {
             child: ListView(
               shrinkWrap: true,
               children: [
+                ListTile(
+                  leading: const Icon(Icons.security_outlined),
+                  title: const Text('⭐ Stars Payment Security Lab'),
+                  subtitle: const Text('Вграден офлайн тест: не извършва реални плащания.'),
+                  onTap: () {
+                    Navigator.of(sheetContext).pop();
+                    _showStarsLab();
+                  },
+                ),
                 const ListTile(
                   title: Text('Плъгини: безопасни JSON шаблони'),
                   subtitle: Text('Няма изпълнение на код или автоматично изпращане. '
@@ -169,6 +184,11 @@ class _MobileHomeState extends State<MobileHome> {
             appBar: AppBar(
               title: const Text('✦ dyrakDGram'),
               actions: [
+                IconButton(
+                  tooltip: 'Stars Payment Security Lab (офлайн)',
+                  icon: const Icon(Icons.stars_outlined),
+                  onPressed: _showStarsLab,
+                ),
                 if (state == 'authorizationStateReady')
                   IconButton(
                     tooltip: 'Плъгини',

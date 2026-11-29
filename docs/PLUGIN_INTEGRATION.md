@@ -28,3 +28,7 @@ The same JSON fixture vectors in `shared/plugins/test_vectors.json` are parsed b
 ## Mobile account isolation hardening
 
 The mobile data-only runtime requires a successful tagged TDLib `getMe` response before enabling import. The app-private storage key is both the production/test environment **and the verified numeric Telegram account ID**, preventing a later login on the same phone from reading prior users' templates. The iOS app marks the extensions directory excluded from cloud backup. Legacy pre-account data is not silently migrated to a newly authenticated account. This is source/CI security hardening; actual device access-control tests are still required.
+
+## Built-in Stars security lab (not a payment bypass)
+
+A first-party **offline-only** Stars state-machine QA tool is available in both desktop and mobile app source. It simulates pre-checkout, a local client success indicator and genuine-receipt-only fulfillment *inside the lab*, with replay and mismatch tests. It has no TDLib/Telegram payment API access. The historical fake payment/Premium/Stars plugin ideas remain unimplemented and blocked. See [STARS_PAYMENT_SECURITY_LAB.md](STARS_PAYMENT_SECURITY_LAB.md).

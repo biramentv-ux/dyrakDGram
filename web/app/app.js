@@ -203,6 +203,44 @@ function insertTemplate() {
   toast("Шаблонът е вмъкнат. Провери го преди изпращане.");
 }
 
+
+/* First-party offline-only security laboratory. Never routes synthetic events
+ * to telegram_send, TDLib, a real bot or any imported extension code. */
+let starsLab = null;
+function showStarsLab() {
+  const provider = window.DyrakStarsLab;
+  if (!provider || typeof provider.createLab !== "function") {
+    toast("Локалната платежна лаборатория не е заредена.");
+    return;
+  }
+  starsLab = provider.createLab();
+  $("stars-lab-panel").hidden = false;
+  renderStarsLab();
+}
+function renderStarsLab() {
+  if (!starsLab) return;
+  const snapshot = starsLab.snapshot();
+  $("stars-lab-status").textContent = snapshot.simulated_content_unlocked
+    ? "САМО ТЕСТ: локално съдържание отключено след синтетично successful_payment."
+    : "САМО ТЕСТ: съдържанието остава заключено. Клиентският резултат не е плащане.";
+  $("stars-lab-count").textContent =
+    "Изпълнени тестови доставки: " + snapshot.simulated_deliveries;
+  const log = $("stars-lab-log");
+  log.replaceChildren();
+  for (const record of snapshot.log) {
+    const item = document.createElement("li");
+    item.textContent = record.event + ": " + record.detail;
+    log.append(item);
+  }
+}
+function starsLabScenario(key) {
+  if (!starsLab) return;
+  const event = window.DyrakStarsLab?.scenarios?.[key];
+  if (typeof event !== "string") return;
+  starsLab.dispatch(event);
+  renderStarsLab();
+}
+
 function runtimeStatus(value) {
   $("status").textContent = value === "ready" ? "TDLib е зареден" : value;
   if (value.startsWith("error:")) {
@@ -856,6 +894,27 @@ async function compose(event) {
 }
 
 async function boot() {
+  $("stars-lab-open").addEventListener("click", showStarsLab);
+  $("stars-lab-close").addEventListener("click", () => {
+    $("stars-lab-panel").hidden = true;
+    starsLab = null;
+  });
+  $("stars-lab-reset").addEventListener("click", () => {
+    starsLab = window.DyrakStarsLab.createLab();
+    renderStarsLab();
+  });
+  const starsButtons = {
+    "stars-lab-checkout": "checkout",
+    "stars-lab-client-result": "client_result",
+    "stars-lab-receipt": "receipt",
+    "stars-lab-wrong-amount": "wrong_amount",
+    "stars-lab-wrong-payload": "wrong_payload",
+    "stars-lab-cancelled": "cancelled",
+    "stars-lab-duplicate": "duplicate"
+  };
+  for (const [id, scenario] of Object.entries(starsButtons)) {
+    $(id).addEventListener("click", () => starsLabScenario(scenario));
+  }
   $("template-insert").addEventListener("click", insertTemplate);
   $("plugin-toggle").addEventListener("click", togglePlugin);
   $("plugin-manager-choice").addEventListener("change", updatePluginToggle);
