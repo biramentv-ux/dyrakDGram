@@ -117,7 +117,7 @@ else
   done
   mkdir -p "$OUTPUT/headers/td/telegram"
   cp "$TD/td/telegram/td_json_client.h" "$OUTPUT/headers/td/telegram/"
-  cp "$TD/td/telegram/tdjson_export.h" "$OUTPUT/headers/td/telegram/"
+  cp "$WORK/build-ios-device/td/telegram/tdjson_export.h" "$OUTPUT/headers/td/telegram/"
   xcodebuild -create-xcframework \
     -library "$OUTPUT/ios-device/libtdjson.dylib" -headers "$OUTPUT/headers" \
     -library "$OUTPUT/ios-simulator/libtdjson.dylib" -headers "$OUTPUT/headers" \
