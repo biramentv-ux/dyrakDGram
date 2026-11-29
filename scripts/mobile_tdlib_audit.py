@@ -95,7 +95,7 @@ def required_shared_libraries(path: pathlib.Path) -> set[str]:
                                check=False, timeout=60)
     if completed.returncode:
         raise ValueError(f"Unable to inspect shared dependencies: {path.name}")
-    return set(re.findall(r"\\(NEEDED\\).*?\\[([^]]+)\\]", completed.stdout))
+    return set(re.findall(r"\(NEEDED\).*?\[([^\]]+)\]", completed.stdout))
 
 
 def audit_android(root: pathlib.Path, lock: dict) -> list[dict]:
