@@ -116,9 +116,14 @@ export function provisionalDependencyReport({tdlib,toolchains,appleScript,sha}){
 if(process.argv[1] && import.meta.url===new URL('file://'+process.argv[1]).href){
   try{
     const args=process.argv.slice(2);
-    const value=(key)=>args[args.indexOf(key)+1];
+    const value=(key)=>{
+      const index=args.indexOf(key);
+      if(index<0 || index+1>=args.length || args[index+1].startsWith('--')){
+        throw Error('Required argument missing: '+key);
+      }
+      return args[index+1];
+    };
     const sha=value('--commit'),output=value('--output'),strict=args.includes('--strict');
-    if(!sha||!output)throw Error('Required: --commit FULL_SHA --output NEW_PATH [--strict]');
     const load=p=>JSON.parse(readFileSync(p,'utf8'));
     const report=provisionalDependencyReport({
       tdlib:load('mobile/native/tdlib.lock.json'),
@@ -130,9 +135,17 @@ if(process.argv[1] && import.meta.url===new URL('file://'+process.argv[1]).href)
       const verified=verifyDependencyReviewReceipts(
         load('qa/evidence/dependency_reviews.json'),
         load('qa/evidence/trusted_reviewers.json'),sha);
-      if(verified.signed_reports!==6||report.blockers.length){
-        throw Error('Independent reviews alone cannot clear unresolved dependency provenance');
+      // Reviewer approvals cover report integrity and provenance decisions,
+      // not Windows/Apple signing or physical-device acceptance (separate gates).
+      // Source metadata must be updated and independently reviewed first.
+      const unresolved=report.blockers.filter(b=>
+        b.startsWith('Unresolved independent version/sha256') ||
+        b.startsWith('Unsupported historical OpenSSL'));
+      if(verified.signed_reports!==6||unresolved.length){
+        throw Error('Independent review cannot clear unresolved/retired source dependencies');
       }
+      report.independent_security_review_verified=true;
+      report.blockers=report.blockers.filter(b=>!b.startsWith('Six signed independent'));
     }
     if(output.startsWith('qa/evidence/') || existsSync(output)){
       throw Error('Do not overwrite signed QA evidence or existing reports');
