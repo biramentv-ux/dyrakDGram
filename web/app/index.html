@@ -4,6 +4,8 @@
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>dyrakDGram | Telegram</title>
 <link rel="stylesheet" href="style.css">
+<script defer src="i18n_packs.js"></script>
+<script defer src="i18n.js"></script>
 <script defer src="stars_lab.js"></script>
 <script defer src="community_features.js"></script>
 <script defer src="message_schedule.js"></script>
@@ -13,6 +15,12 @@
 </head>
 <body>
 <header><strong>✦ dyrakDGram</strong><small>TDLib • експериментална версия</small>
+<label class="app-language-choice" for="language-picker"><span>🌐 <span data-i18n-ui>Език</span></span>
+<select id="language-picker" aria-label="Избор на език">
+<option value="bg" lang="bg">Български</option>
+<option value="en" lang="en">English</option>
+<option value="ru" lang="ru">Русский</option>
+</select></label>
 <button id="stars-lab-open" type="button" class="stars-lab-trigger" title="Локална лаборатория без реални плащания">⭐ Stars Lab</button>
 <div class="profile-switcher" aria-label="Локални Telegram акаунти">
 <select id="profile-picker" aria-label="Активен Telegram профил" disabled></select>
