@@ -486,6 +486,31 @@ class _MobileHomeState extends State<MobileHome> {
               onChanged: widget.controller.setUnreadOnly,
             ),
             SwitchListTile(
+              key: const Key('ghost-mode-toggle'),
+              title: const I18nText('👻 Ghost Mode'),
+              subtitle: const I18nText('Спира заявките за прочитане и „пише…“ от този клиент. Не гарантира невидим онлайн статус.'),
+              value: widget.controller.ghostMode,
+              onChanged: widget.controller.setGhostMode,
+            ),
+            SwitchListTile(
+              key: const Key('disable-read-receipts-toggle'),
+              title: const I18nText('Не маркирай съобщенията като прочетени'),
+              value: !widget.controller.markAsRead,
+              onChanged: (enabled) => widget.controller.setReadReceipts(!enabled),
+            ),
+            SwitchListTile(
+              key: const Key('archive-deleted-toggle'),
+              title: const I18nText('Запазвай изтритите текстови съобщения'),
+              subtitle: const I18nText('Само вече получени текстове в паметта за текущата сесия до 24 часа. Изключването ги изчиства.'),
+              value: widget.controller.ghostJournal.enabled,
+              onChanged: widget.controller.setGhostArchive,
+            ),
+            ListTile(
+              key: const Key('clear-ghost-journal'),
+              title: const I18nText('Изчисти запазеното'),
+              onTap: widget.controller.clearGhostArchive,
+            ),
+            SwitchListTile(
               key: const Key('suppress-typing-toggle'),
               title: const I18nText('Не изпращай „пише…“'),
               subtitle: const I18nText('Изключва заявките sendChatAction от този '
@@ -874,6 +899,24 @@ class _ChatScreenState extends State<ChatScreen> {
                     onPressed: widget.controller.loadOlder,
                     child: const I18nText('Зареди по-стари съобщения'),
                   ),
+                  if (widget.controller.ghostJournal
+                      .entriesForChat(widget.chatId).isNotEmpty)
+                    ExpansionTile(
+                      key: const Key('ghost-journal-history'),
+                      title: const I18nText('🗃️ Изтрити и редактирани текстове'),
+                      children: [
+                        for (final entry in widget.controller.ghostJournal
+                            .entriesForChat(widget.chatId).take(10))
+                          ListTile(
+                            dense: true,
+                            title: Text(CommunityFeatures.visibleMessage(
+                                entry.text, widget.controller.streamerMask)),
+                            subtitle: Text(
+                              '${entry.kind == 'deleted' ? AppLanguage.t('Изтрито') : AppLanguage.t('Редактирано')} · ${entry.savedAt.toLocal()}',
+                            ),
+                          ),
+                      ],
+                    ),
                   Expanded(
                     child: ListView.builder(
                       reverse: true,
