@@ -16,7 +16,7 @@ Verified against the [exDesktop repository](https://github.com/metawka/exDesktop
 2. On **Android/iPhone Flutter**, open **Плъгини → Провери .plugin / .elyx / .eaf** after `getMe` has confirmed the logged-in account.
 3. The inspector rejects invalid/oversized archives, checks metadata, computes a SHA-256 hash, then stores **only a quarantined copy** in that account's private application directory. It displays a **КАРАНТИНА** status and explicitly says **execution prohibited**.
 4. List and remove entries using the plugin manager. Changing Telegram account or production/test network must not surface the previous account's entries.
-5. Existing manually inserted JSON templates remain the **only** supported user-imported plugin effect. They do not inherit foreign-plugin permissions.
+5. Existing manually inserted JSON templates and separately consented **restricted desktop Python text transforms** are independent capabilities. Quarantined exDesktop packages never inherit Python permissions and are **never executed**. See [PYTHON_PLUGINS.md](PYTHON_PLUGINS.md).
 
 No background send, file/network grants, Python module import, plugin hook registration, third-party Java UI integration, or native process spawning is permitted. No archive entry is extracted or executed.
 
