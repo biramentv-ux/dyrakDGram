@@ -532,7 +532,7 @@ class _MobileHomeState extends State<MobileHome> {
               TextButton(
                 key: const Key('global-search-more-mobile'),
                 onPressed: widget.controller.globalSearchLoading
-                    ? null : widget.controller.loadMoreGlobalMessages,
+                    ? null : () => widget.controller.loadMoreGlobalMessages(),
                 child: const I18nText('Зареди още резултати'),
               ),
           ],
