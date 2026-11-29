@@ -84,8 +84,8 @@ class PythonTextPluginTests(unittest.TestCase):
 
     def test_no_host_execution_or_python_import_of_untrusted_file(self):
         script = WORKER.read_text()
-        self.assertNotIn("exec(", script)
-        self.assertNotIn("eval(", script)
+        import re
+        self.assertIsNone(re.search(r"\b(?:exec|eval)\s*\(", script))
         self.assertNotIn("ast.literal_eval", script)
         self.assertIn("ast.parse(", script)
 
