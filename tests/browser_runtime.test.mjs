@@ -120,3 +120,34 @@ test("TDWeb accepts only bounded global search and excludes secret-chat methods"
     }),/Неподдържана/);
   }
 });
+
+test("official QR login request is bounded and allowed only while waiting for phone",async()=>{
+  const qr={"@type":"requestQrCodeAuthentication",other_user_ids:[],"@extra":"qr-login"};
+  assert.equal(validateBrowserRequest(qr),true);
+  for(const invalid of [
+    {...qr,other_user_ids:[123]},
+    {...qr,other_user_ids:"[]"},
+    {...qr,other_user_ids:[],"webhook":"https://attacker.test"},
+    {...qr,"@extra":"x".repeat(65)},
+    {"@type":"requestQrCodeAuthentication"}
+  ])assert.throws(()=>validateBrowserRequest(invalid),/QR/);
+  const runtime=ready();
+  await assert.rejects(runtime.tauri.invoke("telegram_send",{request:qr}),/QR login/);
+  FakeTdClient.last.emit({"@type":"updateAuthorizationState",
+    authorization_state:{"@type":"authorizationStateWaitPhoneNumber"}});
+  await runtime.tauri.invoke("telegram_send",{request:qr});
+  assert.equal(FakeTdClient.last.sent.at(-1)["@type"],"requestQrCodeAuthentication");
+  assert.deepEqual(FakeTdClient.last.sent.at(-1).other_user_ids,[]);
+  const secret="tg://login?token="+"z".repeat(48);
+  const events=[];
+  await runtime.event.listen("telegram:event",event=>events.push(event.payload));
+  FakeTdClient.last.emit({"@type":"updateAuthorizationState",authorization_state:{
+    "@type":"authorizationStateWaitOtherDeviceConfirmation",link:secret
+  }});
+  assert.equal(events.at(-1).authorization_state.link,secret,
+    "Token forwarded from Telegram to the local UI, not sent to a QR service");
+  await assert.rejects(runtime.tauri.invoke("telegram_send",{request:qr}),/QR login/);
+  FakeTdClient.last.emit({"@type":"updateAuthorizationState",
+    authorization_state:{"@type":"authorizationStateReady"}});
+  await assert.rejects(runtime.tauri.invoke("telegram_send",{request:qr}),/QR login/);
+});
