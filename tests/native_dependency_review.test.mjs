@@ -88,6 +88,8 @@ test('automated vulnerability checks do not waive independent review',()=>{
   assert.match(flow,/actions\/dependency-review-action@v5/);
   assert.match(flow,/cargo install cargo-audit --version 0\.23\.0 --locked/);
   assert.match(flow,/cargo audit --json/);
+  assert.match(flow,/cargo generate-lockfile/);
+  assert.match(flow,/PROVISIONAL: generated Cargo.lock/);
   assert.match(flow,/npm audit --prefix web\/browser --omit=dev --audit-level=high/);
   assert.match(flow,/npm install --prefix web\/browser --package-lock-only/);
   assert.match(flow,/NOT production provenance/);
