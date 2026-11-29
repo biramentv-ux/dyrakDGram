@@ -38,7 +38,9 @@ test('six separate trusted Ed25519 reports are required for dependency approval'
 
 test('tampering, wrong SHA, revoked key and untrusted reviewer fail closed',()=>{
   const {trust,reviews,signPlatform}=approvedFixture();
-  reviews.reviews[0].platform='ios';
+  // Sign the duplicate platform with a valid signature so duplicate detection
+  // is tested independently of Ed25519 tamper detection.
+  reviews.reviews[0]=signPlatform('ios');
   assert.throws(()=>verifyDependencyReviewReceipts(reviews,trust,sha,{hashFile:()=>hash}),/duplicate/i);
   reviews.reviews[0]=signPlatform('windows');
   reviews.reviews[0].report_sha256='f'.repeat(64);
@@ -86,6 +88,8 @@ test('automated vulnerability checks do not waive independent review',()=>{
   assert.match(flow,/actions\/dependency-review-action@v5/);
   assert.match(flow,/cargo install cargo-audit --version 0\.23\.0 --locked/);
   assert.match(flow,/cargo audit --json/);
+  assert.match(flow,/cargo generate-lockfile/);
+  assert.match(flow,/PROVISIONAL: generated Cargo.lock/);
   assert.match(flow,/npm audit --prefix web\/browser --omit=dev --audit-level=high/);
   assert.match(flow,/npm install --prefix web\/browser --package-lock-only/);
   assert.match(flow,/NOT production provenance/);

@@ -24,10 +24,22 @@ def check_symbols(output: str) -> None:
 
 
 def check_dependencies(output: str) -> None:
-    for line in output.splitlines()[1:]:
-        dependency = line.strip().split(" (", 1)[0]
-        if not dependency:
+    # On a universal/fat Mach-O, otool -L repeats the library heading for
+    # EVERY architecture, not just the first line. Those absolute file paths
+    # describe the file being inspected, not a dylib it depends upon.
+    # Do not skip actual absolute dependency lines with compatibility versions.
+    headers = re.compile(r"^.+\.dylib(?: \(architecture [A-Za-z0-9_-]+\))?:$")
+    saw_header = False
+    for line in output.splitlines():
+        stripped = line.strip()
+        if headers.fullmatch(stripped):
+            saw_header = True
             continue
+        if not stripped:
+            continue
+        if not saw_header:
+            raise ValueError("Invalid otool -L output: missing Mach-O library header")
+        dependency = stripped.split(" (", 1)[0]
         if dependency.startswith(("/usr/local/", "/opt/homebrew/", "/private/",
                                   "/Users/", "/tmp/", "/var/", "/opt/", "/Library/")):
             raise ValueError("Unbundled third-party dylib path: " + dependency)

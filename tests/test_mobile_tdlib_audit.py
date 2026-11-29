@@ -41,6 +41,24 @@ class AuditTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "Missing required ABI"):
                 audit.audit_android(pathlib.Path(folder), self.lock)
 
+    def test_real_readelf_needed_libraries_are_parsed_not_silently_skipped(self):
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        listing = (
+            "Dynamic section at offset 0x10 contains 3 entries:\n"
+            "  0x0000000000000001 (NEEDED) Shared library: [libc.so]\n"
+            "  0x0000000000000001 (NEEDED) Shared library: [libcrypto.so]\n"
+            "  0x0000000000000001 (NEEDED) Shared library: [libm.so]\n"
+        )
+        process = SimpleNamespace(returncode=0, stdout=listing, stderr="")
+        with patch.object(audit.shutil, "which", return_value="/usr/bin/readelf"), \
+             patch.object(audit.subprocess, "run", return_value=process):
+            names = audit.required_shared_libraries(pathlib.Path("/tmp/test-lib.so"))
+        self.assertEqual(names, {"libc.so", "libcrypto.so", "libm.so"})
+        # libc.so/libm.so are system libraries, but unexpected libcrypto.so
+        # must still block production unless independently bundled.
+        self.assertEqual(names - audit.SYSTEM_ANDROID_SONAMES, {"libcrypto.so"})
+
     def test_provisional_sbom_marks_external_dependencies_unverified(self):
         data = audit.spdx(self.lock, [{
             "path": "arm64-v8a/libtdjson.so", "sha256": "a" * 64, "size": 24

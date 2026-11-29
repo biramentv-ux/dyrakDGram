@@ -44,6 +44,28 @@ class AppleNativeSafetyTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "Unbundled"):
                 audit.check_dependencies("libtdjson.dylib:\n\t"+invalid+" (compatibility version 1.0.0)\n")
 
+    def test_universal_ios_otool_headers_are_not_false_dependencies(self):
+        # Real Xcode otool -L output repeats the absolute inspected filename
+        # for each ARM64 / x86_64 slice. It is NOT a linked third-party dylib.
+        valid = (
+            "/Users/runner/ios-simulator/libtdjson.dylib (architecture arm64):\n"
+            "\t@rpath/libtdjson.dylib (compatibility version 1.0.0)\n"
+            "\t/usr/lib/libc++.1.dylib (compatibility version 1.0.0)\n"
+            "/Users/runner/ios-simulator/libtdjson.dylib (architecture x86_64):\n"
+            "\t@rpath/libtdjson.dylib (compatibility version 1.0.0)\n"
+            "\t/System/Library/Frameworks/Security.framework/Versions/A/Security "
+            "(compatibility version 1.0.0)\n"
+        )
+        audit.check_dependencies(valid)
+        unsafe = valid.replace(
+            "\t/System/Library/Frameworks/Security.framework/Versions/A/Security ",
+            "\t/opt/homebrew/lib/libcrypto.3.dylib "
+        )
+        with self.assertRaisesRegex(ValueError, "Unbundled"):
+            audit.check_dependencies(unsafe)
+        with self.assertRaisesRegex(ValueError, "missing Mach-O"):
+            audit.check_dependencies("@rpath/libtdjson.dylib (compatibility version 1.0.0)\n")
+
     def fixture(self, root: Path):
         source = root / "source"
         for folder in ("ios-device", "ios-simulator"):

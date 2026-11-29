@@ -40,8 +40,16 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test -s Cargo.lock
           mkdir -p dependency-scan-reports
+          if [ ! -s Cargo.lock ]; then
+            # This repository has not committed a Cargo.lock. This is NOT a
+            # reproducible, production-approved Rust dependency graph.
+            echo "::warning::Missing committed Cargo.lock: generate a temporary Cargo.lock for preliminary vulnerability screening; independent production audit still blocked."
+            cargo generate-lockfile
+            echo "PROVISIONAL: generated Cargo.lock is not committed or independently reviewed" > dependency-scan-reports/LOCKFILE_PROVENANCE_WARNING.txt
+          fi
+          test -s Cargo.lock
+          # Do NOT mask RustSec's nonzero advisory status. Preserve JSON report.
           cargo audit --json > dependency-scan-reports/rustsec-cargo-audit.json
       - uses: actions/upload-artifact@v4
         if: always()
