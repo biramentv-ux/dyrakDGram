@@ -1,6 +1,6 @@
 // First-party local Stars payment SECURITY LAB. No TDLib, network, or
 // Telegram Bot API imports. Never grants a real Stars entitlement.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class StarsPaymentSecurityLab {
   static const id = 'stars-payment-security-lab';
