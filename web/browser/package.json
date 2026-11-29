@@ -1,0 +1,10 @@
+{
+  "name": "dyrakdgram-browser-runtime",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Static browser build with official MIT-licensed TDWeb WASM, no web backend",
+  "license": "MIT",
+  "dependencies": {
+    "tdweb": "1.8.0"
+  }
+}
