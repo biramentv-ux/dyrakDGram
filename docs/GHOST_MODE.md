@@ -41,6 +41,11 @@ universal invisibility are specifically out of scope.
   timer is needed. Manual **Изчисти запазеното** purges all retained records.
   Turning opt-in off clears everything immediately. Logout/account/profile
   change clears and disables the journal.
+- **TDLib deletion semantics:** only `updateDeleteMessages` events with
+  `is_permanent: true` and not `from_cache: true` produce a retained
+  deletion. Cache-only evictions do not mean the sender deleted a message.
+  If `updateChatHasProtectedContent` enables protection, the stored copies
+  for that chat are immediately purged.
 - **Text only:** no downloaded images, audio, attachments or caption archiving.
   Secret chats, protected content (`has_protected_content` or
   `can_be_saved: false`), messages marked secret, TTL/self-destructing
