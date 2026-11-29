@@ -21,6 +21,9 @@ on:
       - "scripts/release_gate.mjs"
       - "tests/plugin_security.test.mjs"
       - "tests/release_gate.test.mjs"
+      - "scripts/six_client_candidate.py"
+      - "tests/test_six_client_candidate.py"
+      - ".github/workflows/six-client-candidate.yml"
       - ".github/workflows/mobile.yml"
   workflow_dispatch:
 
@@ -50,6 +53,8 @@ jobs:
           node-version: '22'
       - name: Validate signed plugin and release evidence gate tests
         run: node --test tests/plugin_security.test.mjs tests/release_gate.test.mjs
+      - name: Check fail-closed exact-main candidate archive and hashes
+        run: python3 -m unittest discover -s tests -p "test_six_client_candidate.py"
       - name: Validate all six TDLib/TDWeb target runtimes and native source pins
         run: python3 -m unittest discover -s tests -p "test_multiplatform_native.py"
       - name: Check native Android TDLib staging and provenance denylist
