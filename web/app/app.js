@@ -968,24 +968,29 @@ async function searchCurrentChat(event) {
     toast(tr("Въведи текст за търсене от 1 до 200 символа."));
     return;
   }
-  const marker = "search:" + activeChat + ":" + (++searchSequence);
+  const secret=chats.get(activeChat)?.type?.["@type"]==="chatTypeSecret";
+  const marker=(secret?"search-secret:":"search:") + activeChat + ":" + (++searchSequence);
   $("search-results").hidden = false;
   $("search-results").replaceChildren();
   const p = document.createElement("p");
   p.textContent = tr("Търсене в Telegram…");
   $("search-results").append(p);
   try {
-    await request("searchChatMessages", {
-      chat_id: activeChat,
-      query, from_message_id: 0, offset: 0,
-      limit: 40,
-    }, marker);
+    if(secret){
+      await request("searchSecretMessages",{
+        chat_id:activeChat,query,offset:"",limit:40
+      },marker);
+    }else{
+      await request("searchChatMessages",{
+        chat_id:activeChat,query,from_message_id:0,offset:0,limit:40
+      },marker);
+    }
   } catch (error) { toast(error); }
 }
 
 function renderSearchResults(found, extra) {
   if (streamerMode) return;
-  const match = /^search:(-?\d+):(\d+)$/.exec(extra);
+  const match = /^search(?:-secret)?:(-?\d+):(\d+)$/.exec(extra);
   if (!match) return;
   const chatId = Number(match[1]);
   const sequence = Number(match[2]);
@@ -1222,7 +1227,20 @@ function eventReceived(event) {
     }
   } else if (type === "chat" || type === "updateNewChat") {
     const chat = type === "chat" ? event : event.chat;
-    if (chat) { chats.set(chat.id, chat); renderChats(); }
+    if (chat) {
+      chats.set(chat.id,chat);
+      renderChats();
+      if(extra==="global-open:"+globalSearchEpoch+":"+chat.id &&
+         pendingGlobalOpen?.epoch===globalSearchEpoch &&
+         pendingGlobalOpen.message.chat_id===chat.id){
+        const message=pendingGlobalOpen.message;
+        pendingGlobalOpen=null;
+        openGlobalSearchResult(message);
+      }else if(extra.startsWith("secret-create:") &&
+          chat.type?.["@type"]==="chatTypeSecret"){
+        openChat(chat);
+      }
+    }
   } else if (type === "updateChatTitle") {
     const chat = chats.get(event.chat_id);
     if (chat) { chat.title = event.title; renderChats(); }
@@ -1259,6 +1277,9 @@ function eventReceived(event) {
     }
   } else if (type === "updateChatAddedToList" || type === "updateChatRemovedFromList") {
     request("getChat", { chat_id: event.chat_id }, "chat:" + event.chat_id).catch(toast);
+  } else if (type === "foundMessages") {
+    if(extra.startsWith("global-search:"))renderGlobalSearchResults(event,extra);
+    else if(extra.startsWith("search-secret:"))renderSearchResults(event,extra);
   } else if (type === "foundChatMessages") {
     renderSearchResults(event, extra);
   } else if (type === "messages") {
@@ -1333,6 +1354,13 @@ function eventReceived(event) {
   } else if (type === "file" || type === "updateFile") {
     updateFile(type === "file" ? event : event.file);
   } else if (type === "error") {
+    const global=/^global-search:(\d+)$/.exec(extra);
+    if(global && Number(global[1])===globalSearchEpoch){
+      globalSearchPending=false;
+      $("global-search-status").textContent=tr("Общото търсене не успя.");
+      $("global-search-more").disabled=!globalSearchCursor;
+      return;
+    }
     const match = /^history:(-?\d+):/.exec(extra);
     if (match) {
       const state = history.get(Number(match[1]));
@@ -1555,6 +1583,12 @@ async function boot() {
   $("refresh").addEventListener("click", refresh);
   $("register").addEventListener("submit", register);
   $("message-search").addEventListener("submit", searchCurrentChat);
+  $("global-message-search").addEventListener("submit", startGlobalSearch);
+  $("global-search-more").addEventListener("click",()=>fetchGlobalSearchPage(false));
+  $("global-search-query").addEventListener("input",()=>{
+    if($("global-search-query").value.trim()!==globalSearchQuery)resetGlobalSearch();
+  });
+  $("new-secret-chat").addEventListener("click",createNativeSecretChat);
   $("search-clear").addEventListener("click", clearMessageSearch);
   $("cancel-reply").addEventListener("click", () => { replyTo = null; showReply(); });
   $("forward-confirm").addEventListener("click", submitForward);
@@ -1581,6 +1615,7 @@ async function boot() {
   $("logout").addEventListener("click", () => {
     if (confirm(tr("Да излезеш от Telegram на това устройство?"))) {
       purgeGhostJournal();
+      resetGlobalSearch(true);
       window.DyrakSignedPlugins?.reset();
       request("logOut").catch(toast);
     }
