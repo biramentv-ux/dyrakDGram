@@ -150,3 +150,9 @@ body:has(.browser-notice) main{height:calc(100dvh - 140px)}
 #qr-login-canvas[hidden]{display:none}
 .qr-login-status{font-size:13px;line-height:1.5;color:#cde0f5;overflow-wrap:anywhere}
 @media(max-width:430px){.qr-login-frame{padding:7px}.qr-login-panel{padding-top:9px}}
+
+/* Telegram-controlled code delivery. The UI never claims SMS when TDLib chose another channel. */
+.auth-code-delivery{margin-top:12px;padding:12px 14px;border:1px solid #456482;border-radius:12px;background:#10273e}
+.auth-code-delivery p{margin:3px 0 9px;overflow-wrap:anywhere}
+.auth-code-delivery button{width:100%;margin-top:5px;background:#23688e}
+.auth-code-delivery button:disabled{opacity:.58}
