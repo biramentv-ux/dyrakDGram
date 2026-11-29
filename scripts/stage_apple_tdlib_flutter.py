@@ -43,7 +43,7 @@ def stage(source: pathlib.Path, mobile: pathlib.Path, plugin: pathlib.Path) -> N
     shutil.copytree(framework, target, symlinks=False)
     pubspec = mobile / "pubspec.yaml"
     original = pubspec.read_text(encoding="utf8")
-    if original.count("dependencies:\n") != 1 or "dyrak_tdlib_native" in original:
+    if original.splitlines().count("dependencies:") != 1 or "dyrak_tdlib_native" in original:
         raise ValueError("Cannot safely add local linker plugin to mobile/pubspec.yaml")
     pubspec.write_text(
         original.replace(
