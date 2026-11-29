@@ -33,6 +33,9 @@ jobs:
           sudo apt-get install -y libwebkit2gtk-4.0-dev libayatana-appindicator3-dev librsvg2-dev patchelf
       - name: Verify six-client official TDLib/TDWeb matrix and pinned toolchains
         run: python -m unittest discover -s tests -p "test_multiplatform_native.py"
+      - name: Test authorized platform signing scripts without owner secrets
+        if: runner.os != 'Windows'
+        run: python3 -m unittest discover -s tests -p "test_owner_signing_scripts.py"
       - name: Validate pinned native TDLib audit and Android staging refusal tests
         run: |
           python -m unittest discover -s tests -p "test_signed_native_mobile.py"
