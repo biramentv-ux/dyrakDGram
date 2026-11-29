@@ -1,14 +1,15 @@
-name: Publish TDWeb browser alpha to GitHub Pages (manual, replaces site)
+name: Publish audited TDWeb to GitHub Pages (owner opt-in)
 on:
   workflow_dispatch:
     inputs:
       confirm_replace_site:
-        description: "Type PUBLISH_TDWEB_ALPHA to explicitly replace GitHub Pages site contents"
+        description: "Type PUBLISH_TDWEB_ALPHA. This replaces this repository's existing Pages site."
         required: true
         type: string
 
 permissions:
   contents: read
+  actions: read
   pages: write
   id-token: write
 
@@ -19,32 +20,82 @@ concurrency:
 jobs:
   publish:
     if: ${{ inputs.confirm_replace_site == 'PUBLISH_TDWEB_ALPHA' }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Verify audited browser source tests
-        run: node --test tests/browser_runtime.test.mjs tests/browser_build.test.mjs
-      - name: Install TDWeb and build static app locally
-        run: |
-          npm install --prefix web/browser --ignore-scripts --no-audit --no-fund
-          node scripts/build_browser.mjs
-      - name: Stage standalone browser landing and application
+      - name: REFUSE to replace an existing custom-domain Pages site
+        env:
+          GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
-          mkdir -p pages/app
-          cp -R web/browser-dist/. pages/app/
-          printf '%s\n' '<!doctype html><html lang="bg"><meta charset="utf-8"><meta http-equiv="refresh" content="0; url=app/"><title>dyrakDGram Web</title><a href="app/">Отвори dyrakDGram Web</a></html>' > pages/index.html
-          touch pages/.nojekyll
+          set -euo pipefail
+          if [[ -e CNAME ]]; then
+            echo "::error::Root CNAME is present. The Pages site may serve dyrakarmy.eu."
+            echo "::error::Do not replace the existing custom-domain site. Remove CNAME only after a deliberate domain-migration decision."
+            exit 1
+          fi
+          # Inspect actual Pages configuration, not just repo homepage metadata.
+          PAGES="$(gh api "repos/${GITHUB_REPOSITORY}/pages")" || {
+            echo "::error::Unable to inspect Pages configuration. Fail closed."
+            exit 1
+          }
+          DOMAIN="$(jq -r '.cname // empty' <<<"$PAGES")"
+          BUILD_TYPE="$(jq -r '.build_type // empty' <<<"$PAGES")"
+          if [[ -n "$DOMAIN" ]]; then
+            echo "::error::Pages custom domain is active ($DOMAIN). Publishing would replace it. No deployment."
+            exit 1
+          fi
+          if [[ "$BUILD_TYPE" != "workflow" ]]; then
+            echo "::error::GitHub Settings > Pages > Source must be GitHub Actions, not a branch. No deployment."
+            exit 1
+          fi
+      - name: Require exact main commit and completed independent CI
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          SHA="$(git rev-parse HEAD)"
+          MAIN="$(gh api "repos/${GITHUB_REPOSITORY}/branches/main" --jq '.commit.sha')"
+          if [[ "$SHA" != "$MAIN" ]]; then
+            echo "::error::Only current reviewed main HEAD can be published"
+            exit 1
+          fi
+          gh api "repos/${GITHUB_REPOSITORY}/actions/runs?head_sha=$SHA&per_page=100" > "$RUNNER_TEMP/ci-runs.json"
+          node scripts/release_gate.mjs --ci-snapshot "$RUNNER_TEMP/ci-runs.json" --commit "$SHA"
+      - name: Verify TDWeb security, UI, localization and GitHub Pages isolation
+        run: |
+          python3 scripts/generate_i18n.py --check
+          node --test tests/browser_runtime.test.mjs tests/browser_build.test.mjs tests/signed_wasm_web.test.mjs tests/ghost_journal.test.mjs tests/encrypted_ghost_archive.test.mjs tests/spotify_links.test.mjs tests/i18n_browser.test.mjs tests/github_pages_publish.test.mjs web/app/app.test.mjs
+      - name: Install upstream TDWeb (no package lifecycle scripts)
+        run: npm install --prefix web/browser --ignore-scripts --no-audit --no-fund
+      - name: Build verified TDWeb and WebAssembly as a standalone project-root site
+        run: |
+          node scripts/build_browser.mjs
+          node scripts/stage_github_pages.mjs
+          test -s web/pages-dist/index.html
+          test -s web/pages-dist/tdweb.js
+          test -s web/pages-dist/browser_bootstrap.js
+          test -f web/pages-dist/.nojekyll
+          test ! -e web/pages-dist/CNAME
+          find web/pages-dist -maxdepth 1 -name '*.wasm' -size +0c | grep -q .
+      - name: Headless Chromium must initialize TDWeb WASM with staged Pages CSP
+        env:
+          CHROMIUM_EXECUTABLE: /usr/bin/google-chrome
+        run: node --test tests/github_pages_chromium.test.mjs
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: pages
-      - name: Deploy only after explicit repository-owner action
+          path: web/pages-dist
+      - name: Deploy ONLY after owner confirmation and no custom-domain conflict
         id: deployment
         uses: actions/deploy-pages@v4
