@@ -31,7 +31,7 @@ function leb(bytes, cursor, end) {
 // Enforce a bounded *declared* linear memory before compiling untrusted bytes.
 export function validateWasm(bytes) {
   if (!(bytes instanceof Uint8Array) || bytes.length < 8 ||
-      bytes.length > MAX_WASM || bytes.subarray(0, 8).toString('hex') !==
+      bytes.length > MAX_WASM || Buffer.from(bytes.subarray(0, 8)).toString('hex') !==
       '0061736d01000000') fail('Invalid WASM v1 binary or size');
   const cursor = {pos: 8};
   let foundMemory = false;
