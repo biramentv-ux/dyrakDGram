@@ -41,6 +41,10 @@ test("QR login enforces official tg://login?token=base64url format without token
     "tg://login?token="+"x".repeat(64)+"&redirect=https://evil.test",
     "tg://login?token="+"x".repeat(64)+"#fragment",
     "tg://login?token="+"x".repeat(64)+"\n",
+    "tg://login?token="+"x".repeat(64)+String.fromCharCode(10),
+    "tg://login?token="+"x".repeat(64)+String.fromCharCode(13),
+    "tg://login?token="+"x".repeat(64)+String.fromCharCode(0),
+    "tg://login?token="+"x".repeat(64)+String.fromCharCode(0x2028),
     "tg://login?token="+"x".repeat(30)+"/evil",
     "tg://login?token="+"x".repeat(30)+"?evil=true",
   ])assert.equal(helper.validLink(link),false,JSON.stringify(link));
