@@ -1,0 +1,137 @@
+name: Six-client exact-SHA native developer candidate (unsigned)
+
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows:
+      - "Official native TDLib Windows and Android builds (developer only)"
+      - "Pinned official TDLib Linux native ABI + executable preview"
+      - "Official pinned TDLib Apple ABI and native developer previews"
+      - "Telegram Browser TDWeb checks"
+    types: [completed]
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: six-client-candidate-${{ github.event.workflow_run.head_sha || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  collect-verified-candidate:
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - name: Checkout current main, never PR or unverified code
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Reject incomplete exact-main CI and select all successful native workflows
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          sha="$(git rev-parse HEAD)"
+          main="$(gh api "repos/$GITHUB_REPOSITORY/branches/main" --jq '.commit.sha')"
+          test "$sha" = "$main" || {
+            echo "::error::Release candidate must use current main commit, not detached/stale source"
+            exit 1
+          }
+          if [ "${GITHUB_EVENT_NAME}" = "workflow_run" ]; then
+            triggered="$(jq -r .workflow_run.head_sha "$GITHUB_EVENT_PATH")"
+            test "$triggered" = "$sha" || {
+              echo "::error::Old workflow_run cannot produce latest-main candidate"
+              exit 1
+            }
+          fi
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$sha&per_page=100" > native-run-snapshot.json
+          # Even a native green CI is not sufficient when browser, desktop,
+          # mobile source, or CodeQL failed on the same exact merge SHA.
+          node scripts/release_gate.mjs --ci-snapshot native-run-snapshot.json --commit "$sha"
+          python3 -m unittest discover -s tests -p 'test_six_client_candidate.py'
+          python3 scripts/six_client_candidate.py --snapshot native-run-snapshot.json \
+            --selection native-run-selection.json --commit "$sha"
+          echo "EXACT_SHA=$sha" >> "$GITHUB_ENV"
+          echo "::notice::Four real native/browser workflows passed exact-main CI; still NOT signed or real-account tested."
+      - name: Download verified native Windows, Linux, macOS, Android and iOS artifacts
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p staged-native/{windows,linux,macos,android,ios,web}
+          for target in windows linux macos android ios; do
+            case "$target" in
+              windows)
+                key=windows_android
+                artifact="windows-x64-official-TDLib-unsigned-$EXACT_SHA"
+                ;;
+              android)
+                key=windows_android
+                artifact="android-official-TDLib-3abi-debug-$EXACT_SHA"
+                ;;
+              linux)
+                key=linux
+                artifact="native-official-tdlib-linux-x64-$EXACT_SHA"
+                ;;
+              macos)
+                key=apple
+                artifact="macos-official-tdlib-unsigned-$EXACT_SHA"
+                ;;
+              ios)
+                key=apple
+                artifact="ios-official-tdlib-unsigned-$EXACT_SHA"
+                ;;
+            esac
+            runid="$(python3 -c 'import json,sys; print(json.load(open("native-run-selection.json"))[sys.argv[1]])' "$key")"
+            echo "Downloading verified native platform: $target / $artifact"
+            gh run download "$runid" --repo "$GITHUB_REPOSITORY" \
+              --name "$artifact" --dir "staged-native/$target"
+          done
+      - name: Rebuild source-pinned TDWeb WebAssembly/Worker from exact SHA
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install --prefix web/browser --ignore-scripts --no-audit --no-fund
+          node --test tests/browser_runtime.test.mjs tests/browser_build.test.mjs
+          node scripts/build_browser.mjs
+          CHROMIUM_EXECUTABLE=/usr/bin/google-chrome node --test tests/browser_chromium.test.mjs
+          test -s web/browser-dist/index.html
+          test -s web/browser-dist/tdweb.js
+          find web/browser-dist -maxdepth 1 -type f -name '*.wasm' -size +0c | grep -q .
+          short="${EXACT_SHA:0:12}"
+          (cd web/browser-dist && zip -qr "$GITHUB_WORKSPACE/staged-native/web/dyrakDGram-web-TDWeb-$short.zip" .)
+      - name: Validate six exact-source clients and package one review-only candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p six-client-review
+          short="${EXACT_SHA:0:12}"
+          archive="six-client-review/dyrakDGram-six-clients-$short-UNSIGNED-DEV-CANDIDATE.zip"
+          python3 scripts/six_client_candidate.py --stage staged-native \
+            --output "$archive" --commit "$EXACT_SHA"
+          unzip -tq "$archive"
+          (cd six-client-review && sha256sum *.zip > SHA256SUMS && sha256sum -c SHA256SUMS)
+          cat > six-client-review/README.txt <<'NOTICE'
+          Six-client build REVIEW archive, not a public production release:
+          Windows / macOS / Linux / Android / iOS use actual source-built TDLib
+          and Web uses bundled TDWeb/Worker/WASM.
+          No independently verified publisher signing, notarization, store IPA,
+          real Telegram login, two-account delivery or physical-device QA.
+          Do not promote or distribute as signed/approved production software.
+          NOTICE
+          echo "::notice::Artifact contains six developer builds and exact-SHA checksums. Production release remains blocked."
+      - name: Upload unified six-client UNSIGNED review archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: six-client-unsigned-candidate-${{ github.sha }}
+          path: six-client-review/
+          if-no-files-found: error
+          retention-days: 14
