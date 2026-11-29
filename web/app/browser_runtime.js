@@ -103,16 +103,22 @@ function credentialsFromForm(args) {
       !/^[a-f0-9]{32}$/i.test(args.apiHash||"")) {
     throw new Error("Невалидни Telegram API ID и API hash.");
   }
+  // The pinned tdweb@1.8.0 worker requires query.parameters and injects its
+  // virtual filesystem paths there. Modern *native* TDLib accepts flat
+  // setTdlibParameters instead; do not reuse this browser-only legacy shape
+  // in the Tauri/Flutter clients. Missing "parameters" crashed on iOS Safari.
   return {
     "@type":"setTdlibParameters",
-    api_id:args.apiId, api_hash:args.apiHash,
-    use_test_dc:args.useTestDc===true,
-    database_directory:"", files_directory:"",
-    database_encryption_key:"",
-    use_file_database:false, use_chat_info_database:false,
-    use_message_database:false, use_secret_chats:false,
-    system_language_code:"bg", device_model:"dyrakDGram Web",
-    system_version:"Browser", application_version:"0.4.0-web-alpha"
+    parameters:{
+      api_id:args.apiId, api_hash:args.apiHash,
+      use_test_dc:args.useTestDc===true,
+      database_directory:"", files_directory:"",
+      database_encryption_key:"",
+      use_file_database:false, use_chat_info_database:false,
+      use_message_database:false, use_secret_chats:false,
+      system_language_code:"bg", device_model:"dyrakDGram Web",
+      system_version:"Browser", application_version:"0.4.0-web-alpha"
+    }
   };
 }
 export function createBrowserRuntime({TdClient}) {
