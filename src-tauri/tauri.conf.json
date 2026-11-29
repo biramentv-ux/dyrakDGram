@@ -1,0 +1,56 @@
+{
+  "$schema": "https://schema.tauri.app/config/1",
+  "package": {
+    "productName": "dyrakDGram",
+    "version": "0.5.0-alpha.1"
+  },
+  "build": {
+    "distDir": "../web/app",
+    "devPath": "../web/app"
+  },
+  "tauri": {
+    "windows": [
+      {
+        "title": "dyrakDGram | Telegram Client",
+        "width": 1200,
+        "height": 760,
+        "minWidth": 800,
+        "minHeight": 540,
+        "resizable": true
+      }
+    ],
+    "bundle": {
+      "active": true,
+      "identifier": "eu.dyrakarmy.dyrakdgram",
+      "resources": [
+        "resources/tdlib/*"
+      ],
+      "icon": [
+        "icons/icon.png",
+        "icons/icon.ico"
+      ],
+      "category": "SocialNetworking",
+      "shortDescription": "DyrakDGram Telegram desktop client",
+      "longDescription": "Telegram desktop client using the official TDLib API. Requires an official TDLib native library.",
+      "windows": {
+        "webviewInstallMode": {
+          "type": "downloadBootstrapper"
+        }
+      }
+    },
+    "allowlist": {
+      "all": false,
+      "dialog": {
+        "open": true,
+        "save": false
+      },
+      "process": {
+        "relaunch": true,
+        "exit": false
+      }
+    },
+    "security": {
+      "csp": "default-src 'self'; img-src 'self' data:; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; object-src 'none'; base-uri 'none'; style-src 'self'; connect-src ipc: http://ipc.localhost"
+    }
+  }
+}

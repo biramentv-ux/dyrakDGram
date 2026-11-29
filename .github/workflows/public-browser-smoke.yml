@@ -1,0 +1,34 @@
+name: Public dyrakDGram HTTPS Chromium smoke
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/public-browser-smoke.yml"
+      - "tests/browser_public_chromium.test.mjs"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: public-dyrakdgram-web-smoke
+  cancel-in-progress: true
+
+jobs:
+  real-public-origin:
+    name: Public Vercel HTTPS, real TDWeb WASM startup and BG/EN/RU
+    runs-on: ubuntu-22.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install local Playwright API (use the GitHub-hosted Chrome binary)
+        run: npm install --prefix web/browser --ignore-scripts --no-audit --no-fund
+      - name: Check actual public production URL with real Chromium, without any Telegram credentials
+        env:
+          CHROMIUM_EXECUTABLE: /usr/bin/google-chrome
+        run: node --test tests/browser_public_chromium.test.mjs

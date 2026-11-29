@@ -1,0 +1,110 @@
+name: Telegram Desktop checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Rust and frontend
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.99.1'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Linux Tauri v1 dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.0-dev libayatana-appindicator3-dev librsvg2-dev patchelf
+      - name: Validate pinned native TDLib audit and Android staging refusal tests
+        run: |
+          python -m unittest discover -s tests -p "test_signed_native_mobile.py"
+          python -m unittest discover -s tests -p "test_stage_android_tdlib.py"
+          python -m unittest discover -s tests -p "test_mobile_tdlib_audit.py"
+          python -m unittest discover -s tests -p "test_tdlib_native_smoke.py"
+      - name: Test restricted user Python text plugins and reject unsafe AST code
+        run: |
+          python -m py_compile scripts/python_plugin_worker.py
+          python -m unittest discover -s tests -p "test_python_text_plugins.py"
+      - name: Verify complete BG/EN/RU language packs on WebView and Flutter
+        run: |
+          python scripts/generate_i18n.py --check
+          python -m unittest discover -s tests -p "test_i18n.py"
+          node --check web/app/i18n_packs.js
+          node --check web/app/i18n.js
+          node --test tests/i18n_browser.test.mjs
+      - name: Validate six-target release package fail-closed checks
+        run: python -m unittest discover -s tests -p "test_release_manifest.py"
+      - name: Test signed executable WASM plugins, isolated process and revocation
+        run: node --test tests/plugin_security.test.mjs tests/signed_wasm_runtime.test.mjs tests/release_gate.test.mjs
+      - name: Verify WASM runner and signer syntax
+        run: |
+          node --check scripts/signed_wasm_runtime.mjs
+          node --check scripts/wasm_plugin_worker.mjs
+          node --check scripts/sign_wasm_plugin.mjs
+          node --check scripts/run_signed_wasm_plugin.mjs
+      - name: Test signed WebView WASM plugin permissions and revocation
+        run: node --test tests/signed_wasm_web.test.mjs
+      - name: Verify signed Worker, WebCrypto and consent UI syntax
+        run: |
+          node --check web/app/signed_wasm_extensions.js
+          node --check web/app/signed_wasm_worker.js
+          node --check web/app/signed_plugins_ui.js
+      - name: Check frontend and isolated Stars Lab syntax
+        run: |
+          node --check web/app/app.js
+          node --check web/app/stars_lab.js
+          node --check web/app/community_features.js
+          node --check web/app/ghost_journal.js
+          node --check web/app/encrypted_archive.js
+          node --check web/app/message_schedule.js
+          node --check web/app/sensitive_text_guard.js
+      - name: Test community privacy, unread filter and character-count primitives
+        run: node --test tests/community_features.test.mjs tests/ghost_journal.test.mjs tests/encrypted_ghost_archive.test.mjs
+      - name: Test local credential warning and shared JS patterns
+        run: node --test tests/sensitive_text_guard.test.mjs
+      - name: Test one-time TDLib scheduling contract and boundary conditions
+        run: node --test tests/message_schedule.test.mjs
+      - name: Test offline Stars payment safety model
+        run: node --test tests/stars_lab.test.mjs
+      - name: Exercise authentication and messaging UI with mock TDLib events
+        run: node --test web/app/app.test.mjs
+      - name: Test native entitlement and privacy manifest policy
+        run: python -m unittest discover -s tests -p "test_mobile_platform_audit.py"
+      - name: Validate AyuGram and exDesktop feature parity ledger
+        run: python -m unittest discover -s tests -p "test_community_feature_scope.py"
+      - name: Validate canonical feature scope without double counting
+        run: python -m unittest discover -s tests -p "test_plugin_scope.py"
+      - name: Validate truthful 105-plugin inventory
+        run: python -m unittest discover -s tests -p "test_plugin_catalog.py"
+      - name: Validate native TDLib smoke-test parser (no Telegram account)
+        run: python -m unittest discover -s tests -p "test_tdlib_*.py"
+      - name: Parse Windows signing and packaging script
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $errors = $null
+          $null = [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path 'scripts/Package-Windows.ps1').Path, [ref]$null, [ref]$errors)
+          if ($errors.Count -gt 0) {
+            $errors | ForEach-Object { Write-Error $_ }
+            throw 'PowerShell package script has syntax errors'
+          }
+      - name: Check Rust code
+        run: cargo check --workspace
+      - name: Run Rust tests
+        run: cargo test --workspace -- --test-threads=1

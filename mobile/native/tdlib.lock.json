@@ -1,0 +1,56 @@
+{
+  "schema": 1,
+  "source": {
+    "name": "TDLib",
+    "repository": "https://github.com/tdlib/td.git",
+    "revision": "fb93d53452290a7d3baa471e0e527e2a81e3411d",
+    "git_tree": "a68892e64aee52e4722f6921489bfb880af827dd",
+    "version": "1.8.71",
+    "license": "BSL-1.0",
+    "upstream_commit": "https://github.com/tdlib/td/commit/fb93d53452290a7d3baa471e0e527e2a81e3411d"
+  },
+  "interfaces": [
+    "td_create_client_id",
+    "td_send",
+    "td_receive"
+  ],
+  "android": {
+    "abis": [
+      "arm64-v8a",
+      "armeabi-v7a",
+      "x86_64"
+    ],
+    "soname": "libtdjson.so",
+    "min_api": 24
+  },
+  "ios": {
+    "required_target": "arm64",
+    "binary_type": "Mach-O",
+    "ffi_loading": "DynamicLibrary.process()"
+  },
+  "external_dependencies": [
+    {
+      "name": "OpenSSL",
+      "version": "UNRESOLVED",
+      "sha256": null
+    },
+    {
+      "name": "zlib",
+      "version": "UNRESOLVED",
+      "sha256": null
+    },
+    {
+      "name": "SQLite",
+      "version": "UNRESOLVED",
+      "sha256": null
+    },
+    {
+      "name": "C++ runtime",
+      "version": "UNRESOLVED",
+      "sha256": null
+    }
+  ],
+  "status": "source-pinned-only",
+  "binary_hashes": {},
+  "audit_approved": false
+}

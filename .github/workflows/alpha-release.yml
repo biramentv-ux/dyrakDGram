@@ -1,0 +1,298 @@
+name: Alpha Developer Preview
+
+on:
+  workflow_run:
+    workflows: ["Telegram Desktop checks", "iOS and Android mobile source checks", "CodeQL Advanced", "Telegram Browser TDWeb checks"]
+    types: [completed]
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: dyrakdgram-v0.5.0-alpha.1-omnibus
+  cancel-in-progress: false
+
+env:
+  RELEASE_TAG: v0.5.0-alpha.1
+
+jobs:
+  verify:
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main'
+    runs-on: ubuntu-latest
+    outputs:
+      publish: ${{ steps.gate.outputs.publish }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify version, latest main, exact-SHA Desktop/Mobile/Browser/CodeQL
+        id: gate
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VALIDATED_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          echo "publish=false" >> "$GITHUB_OUTPUT"
+          actual_version="$(awk -F '"' '/^version = "/ {print $2; exit}' src-tauri/Cargo.toml)"
+          test "$actual_version" = "${RELEASE_TAG#v}" || {
+            echo "Validated version is $actual_version, expected ${RELEASE_TAG#v}: skip"
+            exit 0
+          }
+          main_sha="$(gh api "repos/$GITHUB_REPOSITORY/branches/main" --jq '.commit.sha')"
+          test "$VALIDATED_SHA" = "$main_sha" || {
+            echo "::notice::Only exact latest main can be packaged, got $VALIDATED_SHA vs $main_sha"
+            exit 0
+          }
+          if gh release view "$RELEASE_TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "::notice::Omnibus release is already published; never overwrite an immutable tag."
+            exit 0
+          fi
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$VALIDATED_SHA&per_page=100" > "$RUNNER_TEMP/release-runs.json"
+          if ! node scripts/release_gate.mjs --ci-snapshot "$RUNNER_TEMP/release-runs.json" --commit "$VALIDATED_SHA"; then
+            echo "::notice::Not all four required workflows succeeded on the exact latest SHA."
+            exit 0
+          fi
+          python3 -m unittest discover -s tests -p 'test_release_manifest.py'
+          echo "publish=true" >> "$GITHUB_OUTPUT"
+
+  desktop:
+    needs: verify
+    if: needs.verify.outputs.publish == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            platform: windows
+          - os: ubuntu-22.04
+            platform: linux
+          - os: macos-latest
+            platform: macos
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.99.1'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Linux WebKit/Tauri v1 dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.0-dev libayatana-appindicator3-dev librsvg2-dev patchelf
+      - name: Re-test signed WASM, editor consent and native Rust
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --test tests/plugin_security.test.mjs tests/signed_wasm_runtime.test.mjs tests/signed_wasm_web.test.mjs
+          node --test web/app/app.test.mjs
+          cargo test --workspace -- --test-threads=1
+      - name: Build release-grade optimized GUI executable (NOT signed installer)
+        run: cargo build --release -p dyrak-dgram
+      - name: Package Windows x64 developer executable (native TDLib not included)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Force -Path preview,release-out | Out-Null
+          Copy-Item target/release/dyrak-dgram.exe preview/dyrak-dgram.exe
+          Copy-Item docs/RELEASE_050_ALPHA1.md preview/README.md
+          $name = "dyrakDGram-$($env:RELEASE_TAG)-windows-${{ runner.arch }}-requires-TDLib.zip"
+          Compress-Archive -Path preview/* -DestinationPath "release-out/$name" -Force
+      - name: Package macOS/Linux developer executable (native TDLib not included)
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p preview release-out
+          cp target/release/dyrak-dgram preview/
+          cp docs/RELEASE_050_ALPHA1.md preview/README.md
+          chmod +x preview/dyrak-dgram
+          tar -czf "release-out/dyrakDGram-${RELEASE_TAG}-${{ matrix.platform }}-${{ runner.arch }}-requires-TDLib.tar.gz" -C preview .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-desktop-${{ matrix.platform }}
+          path: release-out/*
+          if-no-files-found: error
+          retention-days: 30
+
+  browser:
+    needs: verify
+    if: needs.verify.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify browser TDWeb, signed WASM grants and parser
+        run: node --test tests/browser_runtime.test.mjs tests/browser_build.test.mjs tests/signed_wasm_web.test.mjs
+      - name: Build self-hosted TDWeb browser client with all WASM/Worker assets
+        run: |
+          npm install --prefix web/browser --ignore-scripts --no-audit --no-fund
+          node scripts/build_browser.mjs
+      - name: Real Chrome authorization + signed WASM execution smoke test
+        env:
+          CHROMIUM_EXECUTABLE: /usr/bin/google-chrome
+        run: node --test tests/browser_chromium.test.mjs
+      - name: Package complete standalone browser app
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s web/browser-dist/index.html
+          test -s web/browser-dist/tdweb.js
+          find web/browser-dist -maxdepth 1 -name '*.wasm' -size +0c | grep -q .
+          cp docs/RELEASE_050_ALPHA1.md web/browser-dist/DEVELOPER_PREVIEW_NOTICE.md
+          mkdir -p release-out
+          (cd web/browser-dist && zip -q -r "$GITHUB_WORKSPACE/release-out/dyrakDGram-${RELEASE_TAG}-web-TDWeb.zip" .)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-web
+          path: release-out/*.zip
+          if-no-files-found: error
+          retention-days: 30
+
+  mobile:
+    needs: verify
+    if: needs.verify.outputs.publish == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: android
+            os: ubuntu-latest
+          - platform: ios
+            os: macos-latest
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.50.1'
+          cache: true
+      - name: Generate Flutter platform skeleton and enforce security policy
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd mobile
+          flutter create --platforms=android,ios --project-name dyrakdgram_mobile --org eu.dyrakarmy .
+          cd ..
+          python3 scripts/mobile_platform_config.py --platform ${{ matrix.platform }}
+          python3 scripts/mobile_platform_audit.py --platform ${{ matrix.platform }}
+          rm -f mobile/test/widget_test.dart
+      - name: Verify source and WASM isolate tests
+        working-directory: mobile
+        run: |
+          flutter pub get
+          flutter analyze
+          flutter test test/signed_wasm_plugins_test.dart
+          flutter test
+      - name: Build Android debug app (NO native TDLib, NOT distributable Telegram client)
+        if: matrix.platform == 'android'
+        working-directory: mobile
+        run: flutter build apk --debug
+      - name: Build unsigned iOS app (NO native TDLib, NOT an IPA)
+        if: matrix.platform == 'ios'
+        working-directory: mobile
+        run: flutter build ios --debug --no-codesign
+      - name: Package Android debug APK with explicit nonproduction filename
+        if: matrix.platform == 'android'
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s mobile/build/app/outputs/flutter-apk/app-debug.apk
+          mkdir -p release-out
+          cp mobile/build/app/outputs/flutter-apk/app-debug.apk "release-out/dyrakDGram-${RELEASE_TAG}-android-debug-NO-TDLIB.apk"
+      - name: Package unsigned iOS Runner.app (not IPA, no device signature)
+        if: matrix.platform == 'ios'
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -d mobile/build/ios/iphoneos/Runner.app
+          mkdir -p release-out
+          (cd mobile/build/ios/iphoneos && zip -qry "$GITHUB_WORKSPACE/release-out/dyrakDGram-${RELEASE_TAG}-ios-unsigned-NO-TDLIB.zip" Runner.app)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-mobile-${{ matrix.platform }}
+          path: release-out/*
+          if-no-files-found: error
+          retention-days: 30
+
+  publish:
+    needs: [verify, desktop, browser, mobile]
+    if: needs.verify.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: release-*
+          path: release-files
+          merge-multiple: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Produce six-platform SHA256SUMS and fail-closed release manifest
+        shell: bash
+        env:
+          VALIDATED_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          cp docs/RELEASE_050_ALPHA1.md release-files/RELEASE_NOTES.md
+          python3 scripts/build_release_manifest.py --directory release-files --version "$RELEASE_TAG" --commit "$VALIDATED_SHA"
+          (cd release-files && sha256sum -c SHA256SUMS)
+          test "$(grep -c '^' release-files/SHA256SUMS)" -eq 6
+      - name: Recheck SHA, current main, CodeQL, Android/iOS, desktop and browser before public prerelease
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VALIDATED_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          current_main="$(gh api "repos/$GITHUB_REPOSITORY/branches/main" --jq '.commit.sha')"
+          test "$VALIDATED_SHA" = "$current_main" || {
+            echo "::error::A newer main commit appeared while building; refuse obsolete release."
+            exit 1
+          }
+          test "$(awk -F '"' '/^version = "/ {print $2; exit}' src-tauri/Cargo.toml)" = "${RELEASE_TAG#v}"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$VALIDATED_SHA&per_page=100" > "$RUNNER_TEMP/release-final-runs.json"
+          node scripts/release_gate.mjs --ci-snapshot "$RUNNER_TEMP/release-final-runs.json" --commit "$VALIDATED_SHA"
+          if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "::error::Immutable tag already exists. Do not overwrite."
+            exit 1
+          fi
+      - name: Publish exactly six developer assets, manifest, SHA256 and release notes
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VALIDATED_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          gh release create "$RELEASE_TAG" release-files/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$VALIDATED_SHA" \
+            --title "dyrakDGram v0.5.0 Alpha 1 - Windows/macOS/Linux/Web/Android/iOS developer preview" \
+            --notes-file docs/RELEASE_050_ALPHA1.md \
+            --prerelease
+          gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json url --jq '.url'

@@ -1,0 +1,67 @@
+name: Telegram Browser TDWeb checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  browser:
+    name: Static TDWeb WASM bundle + browser security tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check exact browser sources and build scripts
+        run: |
+          node --check web/app/browser_runtime.js
+          node --check web/app/browser_bootstrap.js
+          node --check web/app/ghost_journal.js
+          node --check web/app/encrypted_archive.js
+          node --check scripts/build_browser.mjs
+          node --check scripts/serve_browser.mjs
+      - name: Verify Bulgarian, English and Russian translations and browser safety
+        run: |
+          python3 scripts/generate_i18n.py --check
+          python3 -m unittest discover -s tests -p "test_i18n.py"
+          node --check web/app/i18n.js
+          node --check web/app/i18n_packs.js
+          node --test tests/i18n_browser.test.mjs
+      - name: Verify isolated public static hosting and CSP policy
+        run: node --test tests/vercel_publish.test.mjs
+      - name: Verify signed browser WASM signature/permissions/revocation and browser runtime
+        run: node --test tests/signed_wasm_web.test.mjs tests/browser_runtime.test.mjs tests/browser_build.test.mjs tests/ghost_journal.test.mjs tests/encrypted_ghost_archive.test.mjs
+      - name: Check static Worker/WebCrypto UI modules
+        run: |
+          node --check web/app/signed_wasm_extensions.js
+          node --check web/app/signed_wasm_worker.js
+          node --check web/app/signed_plugins_ui.js
+      - name: Install official MIT-licensed TDWeb package, no install scripts
+        run: npm install --prefix web/browser --ignore-scripts --no-audit --no-fund
+      - name: Build complete browser client with self-hosted TDWeb workers and WASM
+        run: node scripts/build_browser.mjs
+      - name: Assert distributable is not HTML-only
+        shell: bash
+        run: |
+          test -s web/browser-dist/index.html
+          test -s web/browser-dist/browser_bootstrap.js
+          test -s web/browser-dist/tdweb.js
+          find web/browser-dist -maxdepth 1 -name '*.wasm' -size +0c | grep -q .
+          ! grep -q 'src="app.js"' web/browser-dist/index.html
+      - name: Verify a real Chromium runs TDWeb WASM to Telegram authorization setup
+        env:
+          CHROMIUM_EXECUTABLE: /usr/bin/google-chrome
+        run: node --test tests/browser_chromium.test.mjs
+      - name: Upload browser-only source preview (NOT production release)
+        uses: actions/upload-artifact@v4
+        with:
+          name: dyrakdgram-tdweb-alpha-${{ github.sha }}
+          path: web/browser-dist/
+          if-no-files-found: error
+          retention-days: 7

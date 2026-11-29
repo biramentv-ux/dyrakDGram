@@ -1,0 +1,1508 @@
+// Real Telegram state only. No demo chats. User strings use textContent.
+const $ = (id) => document.getElementById(id);
+const tr = (value, values) => window.DyrakI18n?.t(value, values) ?? value;
+// Native Tauri and TDWeb browser mode share one controlled command contract.
+const bridge = window.__TAURI__ || window.DyrakWebRuntime;
+const invoke = bridge?.tauri?.invoke;
+const listen = bridge?.event?.listen;
+const chats = new Map();
+const messages = new Map();
+const history = new Map();
+const drafts = new Map();
+const files = new Map();
+let activeChat = null;
+let searchTerm = "";
+const serverChatIds = new Set();
+let serverChatSequence = 0;
+let replyTo = null;
+let forwardSelection = null;
+let searchSequence = 0;
+const HISTORY_SIZE = 40;
+let loginMethod = null;
+let currentState = "";
+let toastTimer = null;
+let profileSwitchPending = false;
+let streamerMode = false;
+let unreadFilter = false;
+let confirmBeforeSend = false;
+let warnSensitiveDrafts = false;
+const ghostArchive = window.DyrakEncryptedGhostArchive?.createEncryptedArchive();
+let ghostAccountId = null;
+let ghostAuthEpoch = 0;
+const ghostJournal = window.DyrakGhostJournal?.createSessionJournal({
+  onCapture(record) {
+    if (!ghostArchive?.unlocked) return;
+    ghostArchive.append(record).then(() => refreshGhostJournal()).catch(() => {
+      toast("Криптираният архив не можа да бъде записан.");
+    });
+  }
+});
+function updateGhostCapture() {
+  ghostJournal?.setEnabled($("archive-deleted").checked || ghostArchive?.unlocked === true);
+}
+function refreshEncryptedArchive() {
+  const list = $("ghost-encrypted-list");
+  list.replaceChildren();
+  const locked = !ghostArchive?.unlocked;
+  const entries = !locked && activeChat != null ? ghostArchive.list(activeChat) : [];
+  const status = document.createElement("p");
+  status.textContent = locked
+    ? "Архивът е заключен. Паролата не се запазва."
+    : "Отключен криптиран архив · " + ghostArchive.size + " текста.";
+  list.append(status);
+  for (const entry of entries) {
+    const item = document.createElement("div");
+    item.className = "ghost-journal-entry";
+    const meta = document.createElement("small");
+    meta.textContent = (entry.kind === "deleted" ? tr("Изтрито") : tr("Редактирано")) +
+      " · " + new Date(entry.savedAt).toLocaleString();
+    const body = document.createElement("div");
+    body.textContent = streamerMode ? tr("Съобщението е скрито") : entry.text;
+    item.append(meta,body);
+    list.append(item);
+  }
+  $("ghost-archive-unlock").disabled = locked === false || ghostAccountId === null;
+  $("ghost-archive-lock").disabled = locked;
+  $("ghost-archive-clear").disabled = locked || ghostArchive.size === 0;
+}
+function refreshGhostJournal() {
+  const list = $("ghost-journal-list");
+  if (!list || !ghostJournal) return;
+  list.replaceChildren();
+  const entries = activeChat == null ? [] : ghostJournal.list(activeChat);
+  if (entries.length === 0) {
+    const empty = document.createElement("p");
+    empty.textContent = tr("Няма запазени текстове в този разговор.");
+    list.append(empty);
+  }
+  for (const entry of entries) {
+    const item = document.createElement("div");
+    item.className = "ghost-journal-entry";
+    const meta = document.createElement("small");
+    meta.textContent = (entry.kind === "deleted" ? tr("Изтрито") : tr("Редактирано")) +
+      " · " + new Date(entry.savedAt).toLocaleString();
+    const body = document.createElement("div");
+    body.textContent = streamerMode ? tr("Съобщението е скрито") : entry.text;
+    item.append(meta,body);
+    list.append(item);
+  }
+  $("ghost-journal-clear").disabled = ghostJournal.size === 0;
+  refreshEncryptedArchive();
+}
+function purgeGhostJournal() {
+  ghostArchive?.lock();
+  ghostAccountId = null;
+  ghostAuthEpoch++;
+  $("ghost-archive-passphrase").value = "";
+  ghostJournal?.setEnabled(false);
+  $("archive-deleted").checked = false;
+  $("ghost-mode").checked = false;
+  $("disable-read-receipts").checked = false;
+  refreshGhostJournal();
+  clearPythonPreview();
+}
+
+function community() {
+  return window.DyrakCommunityFeatures;
+}
+function requireSensitiveDraftConsent(value) {
+  if (!warnSensitiveDrafts || !window.DyrakSensitiveTextGuard?.flagged(value)) return true;
+  return confirm(tr("Възможна парола или API ключ. Наистина ли искаш да изпратиш този текст? Не споделяй тайни с непознати."));
+}
+function updateCharacterCounter() {
+  const value = $("message").value || "";
+  const count = community()?.characterCount(value) ?? Array.from(value).length;
+  $("compose-counter").textContent = count + "/4096";
+}
+function refreshPrivacyRendering() {
+  const query = $("search-query");
+  if (streamerMode) {
+    clearPythonPreview();
+    clearMessageSearch();
+    query.disabled = $("search-submit").disabled = true;
+    $("search-clear").disabled = true;
+    $("forward-panel").hidden = true;
+  } else if (activeChat !== null) {
+    query.disabled = $("search-submit").disabled = $("search-clear").disabled = false;
+  }
+  $("message").type = streamerMode ? "password" : "text";
+  $("message").autocomplete = "off";
+  renderChats();
+  renderMessages();
+  showReply();
+  refreshGhostJournal();
+  const chat = chats.get(activeChat);
+  $("chat-title").textContent = streamerMode ? tr("Разговор (скрит)") :
+    (chat?.title || tr("Избери разговор"));
+}
+function changeStreamerMode() {
+  streamerMode = $("streamer-mode").checked === true;
+  // Mask local user profile labels too; original names are restored via backend.
+  const picker = $("profile-picker");
+  if (streamerMode) {
+    for (const option of picker.children) option.textContent = tr("Telegram акаунт");
+  } else {
+    refreshProfiles().catch(() => {});
+  }
+  refreshPrivacyRendering();
+}
+
+function toast(value) {
+  $("notice").textContent = tr(String(value));
+  $("notice").classList.add("visible");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => $("notice").classList.remove("visible"), 5000);
+}
+
+async function request(method, args = {}, extra = "") {
+  if (profileSwitchPending) throw new Error(tr("Изчакай рестартиране след смяна на Telegram профила."));
+  const payload = { "@type": method, ...args };
+  if (extra) payload["@extra"] = extra;
+  await invoke("telegram_send", { request: payload });
+}
+
+
+function renderProfiles(registry) {
+  const select = $("profile-picker");
+  select.replaceChildren();
+  const profiles = registry?.profiles || [];
+  for (const profile of profiles) {
+    if (!profile?.id || !profile?.label) continue;
+    const option = document.createElement("option");
+    option.value = String(profile.id);
+    option.textContent = streamerMode ? tr("Telegram акаунт") : String(profile.label);
+    select.append(option);
+  }
+  select.value = String(registry?.selected_id || registry?.launched_id || "primary");
+  select.disabled = profiles.length === 0;
+  $("profile-switch").disabled = profiles.length === 0;
+  $("profile-create").disabled = profiles.length >= 16;
+}
+
+async function refreshProfiles() {
+  const state = await invoke("telegram_profile_list");
+  renderProfiles(state);
+  if (state?.restart_required) {
+    purgeGhostJournal();
+    renderPythonPlugins([]);
+    window.DyrakSignedPlugins?.reset();
+    // This process is still bound to the previous TDLib session.
+    profileSwitchPending = true;
+    renderTemplates([]);
+    renderPluginManager([]);
+    renderForeignPlugins([]);
+    $("foreign-plugin-import").disabled=true;
+    $("template-import").disabled = true;
+    authorization("authorizationStateWaitTdlibParameters");
+    $("setup").hidden = true;
+    $("login").hidden = true;
+    $("status").textContent = tr("Смени профила чрез рестартиране");
+  }
+}
+
+async function activateProfile(profileId) {
+  if (!profileId) return;
+  const result = await invoke("telegram_profile_select", { profileId });
+  if (!result?.restart_required) {
+    await refreshProfiles();
+    return;
+  }
+  // The native session remains the previous account until process restart.
+  purgeGhostJournal();
+  window.DyrakSignedPlugins?.reset();
+  profileSwitchPending = true;
+  renderTemplates([]);
+  renderPluginManager([]);
+  $("template-import").disabled = true;
+  authorization("authorizationStateWaitTdlibParameters");
+  $("setup").hidden = true;
+  $("login").hidden = true;
+  $("profile-switch").disabled = true;
+  $("profile-create").disabled = true;
+  $("profile-picker").disabled = true;
+  $("status").textContent = tr("Смяна на Telegram акаунта…");
+  try {
+    if (typeof window.__TAURI__?.process?.relaunch !== "function") {
+      throw new Error("Relaunch API is unavailable");
+    }
+    await window.__TAURI__.process.relaunch();
+  } catch (error) {
+    toast(tr("Профилът е избран. Затвори и отвори приложението отново, за да завършиш превключването."));
+  }
+}
+
+async function createProfile() {
+  const input = prompt(tr("Име на нов локален Telegram профил (не се запазват пароли):"), "");
+  if (input == null) return;
+  const label = input.trim();
+  if (!label || [...label].length > 48) {
+    toast(tr("Въведи име от 1 до 48 символа."));
+    return;
+  }
+  try {
+    const profile = await invoke("telegram_profile_create", { label });
+    await refreshProfiles();
+    await activateProfile(profile.id);
+  } catch (error) { toast(tr("Профил: ") + String(error)); }
+}
+
+
+let templateExtensions = [];
+const pluginRegistry = new Map();
+
+
+/* A genuine .plugin/.elyx/.eaf inspector, NOT a Python executor.
+ * Quarantined bytes are never exposed to Telegram/TDLib or loaded as code. */
+const foreignRegistry=new Map();
+function renderForeignPlugins(entries){
+  foreignRegistry.clear();
+  const selector=$("foreign-plugin-choice");
+  selector.replaceChildren();
+  for(const item of Array.isArray(entries)?entries:[]){
+    if(!item?.sha256 || item.execution_permitted!==false ||
+       item.status!=="quarantined") continue;
+    foreignRegistry.set(String(item.sha256),item);
+    const option=document.createElement("option");
+    option.value=String(item.sha256);
+    option.textContent=String(item.name||item.id)+" (."+String(item.format||"unknown")+")";
+    selector.append(option);
+  }
+  selector.disabled=foreignRegistry.size===0||profileSwitchPending;
+  if(foreignRegistry.size) selector.value=foreignRegistry.keys().next().value;
+  updateForeignSelected();
+}
+function updateForeignSelected(){
+  const entry=foreignRegistry.get($("foreign-plugin-choice").value);
+  $("foreign-plugin-remove").disabled=!entry||profileSwitchPending;
+  $("foreign-plugin-details").textContent=entry
+    ? String(entry.id)+" · v"+String(entry.version)+" · SHA256: "+String(entry.sha256)+
+      tr(" · КАРАНТИНА, изпълнение: ЗАБРАНЕНО")
+    : tr("Няма импортирани изпълними пакети.");
+}
+async function refreshForeignPlugins(){
+  if(profileSwitchPending||!window.__TAURI__?.tauri?.invoke) return;
+  const entries=await invoke("telegram_foreign_plugin_list");
+  renderForeignPlugins(entries);
+}
+async function removeForeignPlugin(){
+  if(profileSwitchPending) return;
+  const target=foreignRegistry.get($("foreign-plugin-choice").value);
+  if(!target || !confirm(tr("Да изтрия този карантинен пакет без изпълнение?"))) return;
+  try{
+    await invoke("telegram_foreign_plugin_remove",{sha256:target.sha256});
+    await refreshForeignPlugins();
+  }catch(err){toast(tr("Карантина: ")+String(err));}
+}
+
+// Native-only, user-authored restricted Python AST plugins.
+// No Telegram credentials or history are passed. No automatic sending.
+const pythonPlugins = new Map();
+let pythonDraftPreview = null;
+let pythonRequestEpoch = 0;
+function clearPythonPreview() {
+  pythonRequestEpoch++;
+  pythonDraftPreview = null;
+  $("python-plugin-preview").value = "";
+  $("python-plugin-insert").disabled = true;
+}
+function selectedPythonPlugin() {
+  return pythonPlugins.get($("python-plugin-choice").value);
+}
+function updatePythonSelected() {
+  const plugin = selectedPythonPlugin();
+  const available = !!plugin && !profileSwitchPending &&
+    currentState === "authorizationStateReady" && !!window.__TAURI__?.tauri?.invoke;
+  $("python-plugin-grant").disabled = !available;
+  $("python-plugin-run").disabled = !available || !plugin?.enabled ||
+    streamerMode || activeChat == null;
+  $("python-plugin-remove").disabled = !available;
+  $("python-plugin-grant").textContent = plugin?.enabled
+    ? tr("Отнеми правото за обработка") : tr("Разреши локална обработка на текст");
+  $("python-plugin-details").textContent = plugin
+    ? plugin.name + " · " + plugin.id + " · v" + plugin.version +
+      " · SHA-256: " + plugin.sha256 +
+      " · " + (plugin.enabled ? tr("Разрешен") : tr("Забранен"))
+    : tr("Няма инсталирани Python плъгини.");
+}
+function renderPythonPlugins(items) {
+  pythonPlugins.clear();
+  const choice = $("python-plugin-choice");
+  choice.replaceChildren();
+  for (const p of Array.isArray(items) ? items : []) {
+    if (!/^[0-9a-f]{64}$/.test(p?.sha256 || "") ||
+      p.capability !== "text.transform_local" ||
+      p.runtime !== "restricted_python_ast") continue;
+    const plugin = { sha256:p.sha256, id:String(p.id), name:String(p.name),
+      version:String(p.version), enabled:p.enabled === true };
+    pythonPlugins.set(plugin.sha256,plugin);
+    const option=document.createElement("option");
+    option.value=plugin.sha256;
+    option.textContent=(plugin.enabled?"✓ ":"⏸ ")+plugin.name;
+    choice.append(option);
+  }
+  choice.disabled = pythonPlugins.size === 0;
+  if (pythonPlugins.size) choice.value = pythonPlugins.keys().next().value;
+  clearPythonPreview();
+  updatePythonSelected();
+}
+async function refreshPythonPlugins() {
+  if (profileSwitchPending || !window.__TAURI__?.tauri?.invoke) return;
+  const records = await invoke("telegram_python_plugin_list");
+  renderPythonPlugins(records);
+}
+async function grantPythonPlugin() {
+  const plugin=selectedPythonPlugin();
+  if (!plugin || profileSwitchPending || currentState !== "authorizationStateReady") return;
+  const enable = !plugin.enabled;
+  if (enable && !confirm(tr(
+    "Разрешаваш само ръчно стартирана локална текстова обработка. Плъгинът ще получава избраната чернова, но не Telegram API. Продължи?"
+  ))) return;
+  clearPythonPreview();
+  try {
+    await invoke("telegram_python_plugin_grant",{sha256:plugin.sha256,enabled:enable});
+    await refreshPythonPlugins();
+    $("python-plugin-status").textContent = enable
+      ? tr("Python плъгинът е разрешен за локален текст.")
+      : tr("Разрешението за Python плъгина е отнето.");
+  } catch (_) { $("python-plugin-status").textContent = tr("Грешка при промяна на разрешението."); }
+}
+async function removePythonPlugin() {
+  const plugin=selectedPythonPlugin();
+  if (!plugin || profileSwitchPending ||
+    !confirm(tr("Да изтрия този Python плъгин и разрешението му?"))) return;
+  clearPythonPreview();
+  try {
+    await invoke("telegram_python_plugin_remove",{sha256:plugin.sha256});
+    await refreshPythonPlugins();
+    $("python-plugin-status").textContent = tr("Python плъгинът е премахнат.");
+  } catch (_) { $("python-plugin-status").textContent = tr("Неуспешно премахване на Python плъгина."); }
+}
+async function runPythonPlugin() {
+  const plugin=selectedPythonPlugin();
+  if (!plugin?.enabled || streamerMode || activeChat == null || profileSwitchPending ||
+    currentState !== "authorizationStateReady") return;
+  const input=$("message").value;
+  if (!input.trim() || Array.from(input).length>1024 || new TextEncoder().encode(input).length>4096) {
+    $("python-plugin-status").textContent = tr("Въведи чернова от 1 до 1024 символа.");
+    return;
+  }
+  if (!confirm(tr(
+    "Избраният Python плъгин ще обработи само текущата чернова. Резултатът няма да се изпрати автоматично. Продължи?"
+  ))) return;
+  clearPythonPreview();
+  const epoch=pythonRequestEpoch, selectedChat=activeChat;
+  $("python-plugin-run").disabled=true;
+  try {
+    const result=await invoke("telegram_python_plugin_run",{sha256:plugin.sha256,text:input});
+    if (epoch!==pythonRequestEpoch || selectedChat!==activeChat || profileSwitchPending ||
+      currentState!=="authorizationStateReady" || streamerMode ||
+      !selectedPythonPlugin()?.enabled || selectedPythonPlugin()?.sha256!==plugin.sha256) return;
+    if (result?.sha256!==plugin.sha256 || typeof result.text!=="string" ||
+        Array.from(result.text).length>4096) throw Error("Unexpected plugin response");
+    pythonDraftPreview={text:result.text,input,chatId:selectedChat,hash:plugin.sha256};
+    $("python-plugin-preview").value=result.text;
+    $("python-plugin-insert").disabled=false;
+    $("python-plugin-status").textContent=tr("Провери резултата преди да го вмъкнеш. Изпращането е ръчно.");
+  } catch (_) {
+    $("python-plugin-status").textContent=tr("Python плъгинът отказа обработката.");
+  } finally { updatePythonSelected(); }
+}
+function insertPythonPreview() {
+  const item=pythonDraftPreview;
+  if (!item || activeChat!==item.chatId || streamerMode || profileSwitchPending ||
+    currentState!=="authorizationStateReady" || $("message").value!==item.input ||
+    !selectedPythonPlugin()?.enabled || selectedPythonPlugin()?.sha256!==item.hash) {
+    clearPythonPreview();
+    return;
+  }
+  $("message").value=item.text;
+  drafts.set(activeChat,item.text);
+  updateCharacterCounter();
+  clearPythonPreview();
+}
+
+function renderPluginManager(entries) {
+  pluginRegistry.clear();
+  const choice = $("plugin-manager-choice");
+  choice.replaceChildren();
+  for (const plugin of Array.isArray(entries) ? entries : []) {
+    if (!plugin?.id || !plugin?.name) continue;
+    const info = { id: String(plugin.id), name: String(plugin.name), enabled: plugin.enabled === true };
+    pluginRegistry.set(info.id, info);
+    const option = document.createElement("option");
+    option.value = info.id;
+    option.textContent = (info.enabled ? "✓ " : "⏸ ") + info.name;
+    choice.append(option);
+  }
+  choice.disabled = pluginRegistry.size === 0 || profileSwitchPending;
+  if (pluginRegistry.size) choice.value = pluginRegistry.keys().next().value;
+  updatePluginToggle();
+}
+
+function updatePluginToggle() {
+  const info = pluginRegistry.get($("plugin-manager-choice").value);
+  $("plugin-toggle").disabled = !info || profileSwitchPending;
+  $("plugin-toggle").textContent = info?.enabled ? tr("Изключи плъгина") : tr("Включи плъгина");
+}
+
+async function togglePlugin() {
+  if (profileSwitchPending) return;
+  const plugin = pluginRegistry.get($("plugin-manager-choice").value);
+  if (!plugin) return;
+  $("plugin-toggle").disabled = true;
+  try {
+    await invoke("telegram_set_template_extension_enabled", {
+      pluginId: plugin.id,
+      enabled: !plugin.enabled
+    });
+    await refreshTemplates();
+  } catch (error) {
+    toast(tr("Плъгин: ") + String(error));
+    updatePluginToggle();
+  }
+}
+
+
+function renderTemplates(entries) {
+  templateExtensions = Array.isArray(entries) ? entries : [];
+  const dropdown = $("template-choice");
+  dropdown.replaceChildren();
+  for (let i = 0; i < templateExtensions.length; i++) {
+    const template = templateExtensions[i];
+    const option = document.createElement("option");
+    option.value = String(i);
+    option.textContent = String(template.plugin_name || tr("Шаблони")) + ": " + String(template.label || tr("Съобщение"));
+    dropdown.append(option);
+  }
+  dropdown.disabled = templateExtensions.length === 0;
+  $("template-insert").disabled = templateExtensions.length === 0;
+  if (templateExtensions.length) dropdown.value = "0";
+}
+
+async function refreshTemplates() {
+  if (profileSwitchPending) return;
+  const response = await invoke("telegram_template_extensions");
+  if (!profileSwitchPending) {
+    renderTemplates(response?.templates || []);
+    renderPluginManager(response?.plugins || []);
+  }
+}
+
+function insertTemplate() {
+  if (profileSwitchPending) return;
+  if (activeChat === null) {
+    toast(tr("Избери разговор, преди да използваш шаблон."));
+    return;
+  }
+  const index = Number($("template-choice").value);
+  if (!Number.isSafeInteger(index) || index < 0 || index >= templateExtensions.length) return;
+  const template = templateExtensions[index];
+  if (typeof template.text !== "string" || template.text.length > 4096) {
+    toast(tr("Невалиден шаблон."));
+    return;
+  }
+  // This is inert text, not HTML and not an automatic Telegram send.
+  $("message").value = template.text;
+  updateCharacterCounter();
+  drafts.set(activeChat, template.text);
+  $("message").focus?.();
+  toast(tr("Шаблонът е вмъкнат. Провери го преди изпращане."));
+}
+
+
+/* First-party offline-only security laboratory. Never routes synthetic events
+ * to telegram_send, TDLib, a real bot or any imported extension code. */
+let starsLab = null;
+function showStarsLab() {
+  const provider = window.DyrakStarsLab;
+  if (!provider || typeof provider.createLab !== "function") {
+    toast(tr("Локалната платежна лаборатория не е заредена."));
+    return;
+  }
+  starsLab = provider.createLab();
+  $("stars-lab-panel").hidden = false;
+  renderStarsLab();
+}
+function renderStarsLab() {
+  if (!starsLab) return;
+  const snapshot = starsLab.snapshot();
+  $("stars-lab-status").textContent = snapshot.simulated_content_unlocked
+    ? tr("САМО ТЕСТ: локално съдържание отключено след синтетично successful_payment.")
+    : tr("САМО ТЕСТ: съдържанието остава заключено. Клиентският резултат не е плащане.");
+  $("stars-lab-count").textContent =
+    tr("Изпълнени тестови доставки: ") + snapshot.simulated_deliveries;
+  const log = $("stars-lab-log");
+  log.replaceChildren();
+  for (const record of snapshot.log) {
+    const item = document.createElement("li");
+    item.textContent = record.event + ": " + record.detail;
+    log.append(item);
+  }
+}
+function starsLabScenario(key) {
+  if (!starsLab) return;
+  const event = window.DyrakStarsLab?.scenarios?.[key];
+  if (typeof event !== "string") return;
+  starsLab.dispatch(event);
+  renderStarsLab();
+}
+
+function runtimeStatus(value) {
+  $("status").textContent = value === "ready" ? tr("TDLib е зареден") : value;
+  if (value.startsWith("error:")) {
+    $("welcome").hidden = false;
+    $("messenger").hidden = true;
+    $("error").hidden = false;
+    $("error").textContent = value.slice(6);
+  }
+}
+
+const formStates = {
+  authorizationStateWaitPhoneNumber: [tr("Телефон"), tr("Въведи номер с международен код."), tr("Телефонен номер"), "tel", "setAuthenticationPhoneNumber"],
+  authorizationStateWaitCode: [tr("Потвърждение"), tr("Въведи Telegram кода."), tr("Код"), "text", "checkAuthenticationCode"],
+  authorizationStateWaitPassword: [tr("Двустепенна защита"), tr("Въведи Telegram 2FA паролата."), tr("Парола"), "password", "checkAuthenticationPassword"],
+  authorizationStateWaitEmailAddress: [tr("Имейл"), tr("Въведи имейла, поискан от Telegram."), tr("Имейл"), "email", "setAuthenticationEmailAddress"],
+  authorizationStateWaitEmailCode: [tr("Имейл код"), tr("Въведи кода от имейла."), tr("Код"), "text", "checkAuthenticationEmailCode"]
+};
+
+function authorization(state) {
+  if (currentState === "authorizationStateReady" && state !== "authorizationStateReady") {
+    purgeGhostJournal();
+    window.DyrakSignedPlugins?.reset();
+    // Never display conversations from a previous logged-out account.
+    chats.clear(); messages.clear(); history.clear(); files.clear(); drafts.clear();
+    serverChatIds.clear();
+    serverChatSequence += 1;
+    $("known-chat-hint").textContent = "";
+    activeChat = null;
+    replyTo = null;
+    closeForward();
+    showReply();
+    clearMessageSearch();
+    $("chats").replaceChildren(); $("messages").replaceChildren();
+    $("message").disabled = $("send").disabled = $("attach").disabled = true;
+    $("chat-title").textContent = tr("Избери разговор");
+  }
+  currentState = state;
+  updatePythonSelected();
+  if (state === "authorizationStateReady") {
+    $("register").hidden = true;
+    $("welcome").hidden = true;
+    $("messenger").hidden = false;
+    refresh();
+    const epoch = ++ghostAuthEpoch;
+    request("getMe", {}, "ghost-account:" + epoch).catch(() => {});
+    return;
+  }
+  $("welcome").hidden = false;
+  $("messenger").hidden = true;
+  $("setup").hidden = state !== "authorizationStateWaitTdlibParameters";
+  const form = formStates[state];
+  $("login").hidden = !form;
+  $("register").hidden = state !== "authorizationStateWaitRegistration";
+  if (form) {
+    $("auth-title").textContent = form[0];
+    $("auth-hint").textContent = form[1];
+    $("auth-label").textContent = form[2];
+    $("auth-value").type = form[3];
+    $("auth-value").value = "";
+    loginMethod = form[4];
+  }
+  if (state === "authorizationStateWaitPremiumPurchase") {
+    toast(tr("Telegram изисква официален Premium абонамент за този вход. Заобикаляне не се поддържа."));
+  }
+}
+
+async function configure(event) {
+  event.preventDefault();
+  try {
+    await invoke("telegram_configure", {
+      apiId: Number($("api-id").value),
+      apiHash: $("api-hash").value.trim(),
+      databasePassphrase: $("database-passphrase").value,
+      useTestDc: $("test-dc").checked === true
+    });
+    $("api-hash").value = "";
+    $("database-passphrase").value = "";
+    toast(tr("Telegram конфигурацията е изпратена."));
+  } catch (error) { toast(error); }
+}
+
+async function login(event) {
+  event.preventDefault();
+  const value = $("auth-value").value.trim();
+  const argumentsByMethod = {
+    setAuthenticationPhoneNumber: { phone_number: value },
+    checkAuthenticationCode: { code: value },
+    checkAuthenticationPassword: { password: value },
+    setAuthenticationEmailAddress: { email_address: value },
+    checkAuthenticationEmailCode: { code: { "@type": "emailAddressAuthenticationCode", code: value } }
+  };
+  try {
+    await request(loginMethod, argumentsByMethod[loginMethod], "login");
+    $("auth-value").value = "";
+  } catch (error) { toast(error); }
+}
+
+async function register(event) {
+  event.preventDefault();
+  const firstName = $("first-name").value.trim();
+  const lastName = $("last-name").value.trim();
+  if (!firstName) return;
+  try {
+    await request("registerUser", { first_name: firstName, last_name: lastName }, "register");
+    $("first-name").value = "";
+    $("last-name").value = "";
+  } catch (error) { toast(error); }
+}
+
+function refresh() {
+  request("loadChats", { chat_list: { "@type": "chatListMain" }, limit: 50 }, "load")
+    .then(() => request("getChats", { chat_list: { "@type": "chatListMain" }, limit: 50 }, "list"))
+    .catch(toast);
+}
+
+async function searchKnownChatsOnServer() {
+  const query = $("chat-search").value.trim();
+  if (query.length < 2 || [...query].length > 200) {
+    toast(tr("Въведи поне 2 и най-много 200 символа за търсене в Telegram."));
+    return;
+  }
+  searchTerm = query.toLocaleLowerCase("bg-BG");
+  const seq = ++serverChatSequence;
+  serverChatIds.clear();
+  renderChats();
+  $("known-chat-hint").textContent = tr("Търсене в известните на Telegram разговори…");
+  try {
+    await request("searchChatsOnServer", { query, limit: 50 }, "known-chat-search:" + seq);
+  } catch (error) {
+    if (seq === serverChatSequence) $("known-chat-hint").textContent = tr("Търсенето не успя.");
+    toast(error);
+  }
+}
+
+function showOlder() {
+  const state = history.get(activeChat);
+  const button = $("older");
+  button.hidden = !state || state.exhausted;
+  button.disabled = !state || state.loading;
+  button.textContent = state?.loading ? tr("Зареждане…") : tr("Зареди по-стари съобщения");
+}
+
+function loadHistory(chatId, older = false) {
+  if (chatId === null || chatId === undefined) return;
+  const state = history.get(chatId) || { loading: false, exhausted: false, cursor: 0 };
+  if (state.loading || (older && state.exhausted)) return;
+  state.loading = true;
+  history.set(chatId, state);
+  if (activeChat === chatId) showOlder();
+  const cursor = older ? state.cursor : 0;
+  request("getChatHistory", {
+    chat_id: chatId, from_message_id: cursor, offset: older ? 1 : 0,
+    limit: HISTORY_SIZE, only_local: false
+  }, "history:" + chatId + ":" + cursor).catch((error) => {
+    state.loading = false;
+    showOlder();
+    toast(error);
+  });
+}
+
+function markRead(chatId) {
+  if (chatId !== activeChat || $("disable-read-receipts").checked) return;
+  const chatMessages = [...(messages.get(chatId)?.values() || [])];
+  const ids = chatMessages.filter((msg) => !msg.is_outgoing).sort((a,b) => b.date-a.date).slice(0, 100).map((msg) => msg.id);
+  if (ids.length) request("viewMessages", {
+    chat_id: chatId, message_ids: ids, source: { "@type": "messageSourceChatHistory" }, force_read: true
+  }, "read").catch(toast);
+}
+
+function readText(message) {
+  const content = message?.content;
+  if (content?.["@type"] === "messageText") return content.text?.text || "";
+  const captions = {
+    messagePhoto: tr("🖼 Снимка"), messageVideo: tr("🎬 Видео"), messageDocument: tr("📄 Документ"),
+    messageAudio: tr("🎵 Аудио"), messageVoiceNote: tr("🎤 Гласово съобщение"),
+    messageAnimation: "🎞 GIF", messageSticker: tr("🎟 Стикер"),
+  };
+  const label = captions[content?.["@type"]] || (content?.["@type"] ? "[" + content["@type"] + "]" : "");
+  const caption = content?.caption?.text || "";
+  return caption ? label + ": " + caption : label;
+}
+
+function renderChats() {
+  const target = $("chats");
+  target.replaceChildren();
+  const order = (chat) => {
+    const value = (chat.positions || []).find((p) => p.list?.["@type"] === "chatListMain")?.order || 0;
+    try { return BigInt(value); } catch { return 0n; }
+  };
+  const ordered = [...chats.values()].filter((chat) => order(chat) > 0n || serverChatIds.has(chat.id))
+    .sort((a, b) => order(a) === order(b) ? a.id - b.id : order(a) > order(b) ? -1 : 1);
+  for (const chat of ordered) {
+    if (!community().visibleChat(chat.unread_count, unreadFilter)) continue;
+    if (!String(chat.title || "").toLocaleLowerCase("bg-BG").includes(searchTerm)) continue;
+    const btn = document.createElement("button");
+    btn.className = "chat" + (chat.id === activeChat ? " active" : "");
+    const title = document.createElement("strong");
+    title.textContent = community().visibleTitle(chat.title || String(chat.id), streamerMode);
+    const preview = document.createElement("span");
+    preview.className = "preview";
+    preview.textContent = community().visibleMessage(readText(chat.last_message), streamerMode);
+    const titleLine = document.createElement("span");
+    titleLine.className = "title-line";
+    titleLine.append(title);
+    if (chat.unread_count > 0) {
+      const badge = document.createElement("span");
+      badge.className = "unread";
+      badge.textContent = String(chat.unread_count > 99 ? "99+" : chat.unread_count);
+      titleLine.append(badge);
+    }
+    btn.append(titleLine, preview);
+    btn.addEventListener("click", () => {
+      if (activeChat !== null) drafts.set(activeChat, $("message").value);
+      window.DyrakSignedPlugins?.noteChatSwitch();
+      clearPythonPreview();
+      activeChat = chat.id;
+      updatePythonSelected();
+      replyTo = null;
+      closeForward();
+      showReply();
+      clearMessageSearch();
+      $("search-query").disabled = $("search-submit").disabled = $("search-clear").disabled = streamerMode;
+      $("message").value = drafts.get(chat.id) || "";
+      updateCharacterCounter();
+      $("chat-title").textContent = community().visibleTitle(chat.title || tr("Разговор"), streamerMode);
+      $("message").disabled = $("send").disabled = $("attach").disabled = false;
+      if (!messages.has(chat.id)) messages.set(chat.id, new Map());
+      renderMessages();
+      if (!history.has(chat.id)) loadHistory(chat.id);
+      else showOlder();
+      markRead(chat.id);
+      renderChats();
+    });
+    target.append(btn);
+  }
+}
+
+function addMessage(msg) {
+  if (!msg || msg.chat_id == null || msg.id == null) return;
+  if (!messages.has(msg.chat_id)) messages.set(msg.chat_id, new Map());
+  messages.get(msg.chat_id).set(msg.id, msg);
+}
+
+function downloadable(message) {
+  const content = message?.content || {};
+  const type = content["@type"];
+  if (type === "messageDocument") return content.document?.document;
+  if (type === "messageAudio") return content.audio?.audio;
+  if (type === "messageVideo") return content.video?.video;
+  if (type === "messageVoiceNote") return content.voice_note?.voice;
+  if (type === "messageAnimation") return content.animation?.animation;
+  if (type === "messagePhoto") return content.photo?.sizes?.at(-1)?.photo;
+  return null;
+}
+
+function updateFile(file) {
+  if (file?.id == null) return;
+  files.set(file.id, file);
+  if (activeChat !== null) renderMessages();
+}
+
+function showReply() {
+  const panel = $("reply-preview");
+  panel.hidden = !replyTo;
+  $("reply-label").textContent = replyTo ? tr("Отговор на: ") + (streamerMode ? tr("скрито съобщение") : replyTo.summary) : "";
+}
+
+function clearMessageSearch() {
+  $("search-results").hidden = true;
+  $("search-results").replaceChildren();
+  $("search-query").value = "";
+  searchSequence += 1;
+}
+
+async function searchCurrentChat(event) {
+  event.preventDefault();
+  if (activeChat === null || streamerMode) return;
+  const query = $("search-query").value.trim();
+  if (!query || query.length > 200) {
+    toast(tr("Въведи текст за търсене от 1 до 200 символа."));
+    return;
+  }
+  const marker = "search:" + activeChat + ":" + (++searchSequence);
+  $("search-results").hidden = false;
+  $("search-results").replaceChildren();
+  const p = document.createElement("p");
+  p.textContent = tr("Търсене в Telegram…");
+  $("search-results").append(p);
+  try {
+    await request("searchChatMessages", {
+      chat_id: activeChat,
+      query, from_message_id: 0, offset: 0,
+      limit: 40,
+    }, marker);
+  } catch (error) { toast(error); }
+}
+
+function renderSearchResults(found, extra) {
+  if (streamerMode) return;
+  const match = /^search:(-?\d+):(\d+)$/.exec(extra);
+  if (!match) return;
+  const chatId = Number(match[1]);
+  const sequence = Number(match[2]);
+  if (chatId !== activeChat || sequence !== searchSequence) return;
+  const target = $("search-results");
+  target.hidden = false;
+  target.replaceChildren();
+  const results = found.messages || [];
+  if (!results.length) {
+    const p = document.createElement("p");
+    p.textContent = tr("Няма резултати.");
+    target.append(p);
+    return;
+  }
+  for (const message of results) {
+    if (message.chat_id !== chatId) continue;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = readText(message) || tr("[друг тип съдържание]");
+    button.addEventListener("click", () => {
+      addMessage(message);
+      renderMessages();
+      toast(tr("Съобщението е добавено към историята на разговора."));
+    });
+    target.append(button);
+  }
+}
+
+function buildAction(label, onClick) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.textContent = label;
+  button.addEventListener("click", onClick);
+  return button;
+}
+
+function editTextMessage(message) {
+  if (!message.is_outgoing || message.content?.["@type"] !== "messageText") return;
+  const updated = prompt(tr("Редактиране на изпратеното съобщение:"), readText(message));
+  if (updated == null) return;
+  if (!updated.trim() || [...updated].length > 4096) {
+    toast(tr("Въведи между 1 и 4096 символа."));
+    return;
+  }
+  request("editMessageText", {
+    chat_id: message.chat_id,
+    message_id: message.id,
+    input_message_content: {
+      "@type": "inputMessageText",
+      text: { "@type": "formattedText", text: updated, entities: [] }
+    }
+  }, "edit:" + message.chat_id + ":" + message.id).catch(toast);
+}
+
+function deleteTextMessage(message) {
+  if (!message.is_outgoing) return;
+  if (!confirm(tr("Изтриване за всички участници, ако Telegram позволява?"))) return;
+  request("deleteMessages", {
+    chat_id: message.chat_id,
+    message_ids: [message.id],
+    revoke: true
+  }, "delete:" + message.chat_id + ":" + message.id).catch(toast);
+}
+
+function closeForward() {
+  forwardSelection = null;
+  $("forward-panel").hidden = true;
+  $("forward-target").replaceChildren();
+  $("forward-target").value = "";
+}
+
+function chooseForward(message) {
+  if (!message || message.id == null || message.chat_id == null) return;
+  const destinations = [...chats.values()]
+    .filter((chat) => (chat.positions || []).some((pos) => pos.list?.["@type"] === "chatListMain" && BigInt(pos.order || 0) > 0n))
+    .sort((a, b) => String(a.title || "").localeCompare(String(b.title || ""), "bg-BG"));
+  if (!destinations.length) {
+    toast(tr("Зареди разговорите, преди да препратиш съобщение."));
+    return;
+  }
+  forwardSelection = { chatId: message.chat_id, messageId: message.id };
+  const target = $("forward-target");
+  target.replaceChildren();
+  for (const chat of destinations) {
+    const option = document.createElement("option");
+    option.value = String(chat.id);
+    option.textContent = chat.title || String(chat.id);
+    target.append(option);
+  }
+  target.value = String(destinations[0].id);
+  $("forward-label").textContent = tr("Препращане на: ") + (readText(message).slice(0, 70) || tr("съобщение"));
+  $("forward-panel").hidden = false;
+}
+
+async function submitForward() {
+  const selected = forwardSelection;
+  const destination = Number($("forward-target").value);
+  if (!selected || !Number.isSafeInteger(destination) || !chats.has(destination)) {
+    toast(tr("Избери действителен разговор от списъка."));
+    return;
+  }
+  try {
+    await request("forwardMessages", {
+      chat_id: destination,
+      from_chat_id: selected.chatId,
+      message_ids: [selected.messageId],
+      options: null,
+      topic_id: null,
+      send_copy: false,
+      remove_caption: false
+    }, "forward:" + selected.chatId + ":" + selected.messageId);
+    closeForward();
+    toast(tr("Заявката за препращане е изпратена към Telegram."));
+  } catch (error) { toast(error); }
+}
+
+function changeReaction(message, emoji) {
+  const reactions = message.interaction_info?.reactions?.reactions || [];
+  const chosen = reactions.some((entry) => entry.type?.["@type"] === "reactionTypeEmoji"
+    && entry.type.emoji === emoji && entry.is_chosen === true);
+  const kind = chosen ? "removeMessageReaction" : "addMessageReaction";
+  const args = {
+    chat_id: message.chat_id,
+    message_id: message.id,
+    reaction_type: { "@type": "reactionTypeEmoji", emoji }
+  };
+  if (!chosen) {
+    args.is_big = false;
+    args.update_recent_reactions = true;
+  }
+  request(kind, args, "reaction:" + message.chat_id + ":" + message.id).catch(toast);
+}
+
+function renderMessages() {
+  const target = $("messages");
+  target.replaceChildren();
+  const items = [...(messages.get(activeChat)?.values() || [])].sort((a, b) => a.date - b.date || a.id - b.id);
+  for (const msg of items) {
+    const item = document.createElement("div");
+    item.className = "bubble" + (msg.is_outgoing ? " mine" : "");
+    const body = document.createElement("div");
+    body.textContent = community().visibleMessage(readText(msg), streamerMode);
+    const time = document.createElement("small");
+    time.textContent = !streamerMode && msg.date ? new Date(msg.date * 1000).toLocaleTimeString("bg-BG", { hour: "2-digit", minute: "2-digit" }) : "";
+    item.append(body, time);
+    const actions = document.createElement("div");
+    actions.className = "actions";
+    actions.append(buildAction(tr("↩ Отговор"), () => {
+      replyTo = { chatId: msg.chat_id, messageId: msg.id, summary: streamerMode ? tr("скрито съобщение") : readText(msg).slice(0, 80) || tr("съобщение") };
+      showReply();
+      $("message").focus?.();
+    }));
+    if (msg.is_outgoing && msg.content?.["@type"] === "messageText") {
+      if (!streamerMode) actions.append(buildAction(tr("Редактирай"), () => editTextMessage(msg)));
+    }
+    if (msg.is_outgoing) {
+      actions.append(buildAction(tr("Изтрий"), () => deleteTextMessage(msg)));
+    }
+    if (!streamerMode) actions.append(buildAction(tr("Препрати"), () => chooseForward(msg)));
+    for (const emoji of ["👍", "❤️", "😂", "🔥"]) {
+      const reactions = msg.interaction_info?.reactions?.reactions || [];
+      const reaction = reactions.find((entry) => entry.type?.["@type"] === "reactionTypeEmoji" && entry.type.emoji === emoji);
+      const label = reaction ? emoji + " " + reaction.total_count : emoji;
+      actions.append(buildAction(label, () => changeReaction(msg, emoji)));
+    }
+    item.append(actions);
+    if (msg.sending_state?.["@type"] === "messageSendingStateFailed") item.classList.add("failed");
+    if (msg.sending_state?.["@type"] === "messageSendingStatePending") item.classList.add("pending");
+    const original = downloadable(msg);
+    if (original?.id != null) {
+      const saved = files.get(original.id) || original;
+      if (saved?.local?.is_downloading_completed) {
+        const info = document.createElement("div");
+        info.className = "download-note";
+        info.textContent = streamerMode ? tr("Файлът е скрит") : tr("Файл: ") + (saved.local.path || tr("изтеглен"));
+        item.append(info);
+      } else {
+        const download = document.createElement("button");
+        download.type = "button";
+        download.className = "attachment";
+        download.textContent = saved?.local?.is_downloading_active ? tr("Изтегляне…") : tr("Изтегли файла");
+        download.disabled = !!saved?.local?.is_downloading_active;
+        download.addEventListener("click", () => {
+          request("downloadFile", { file_id: original.id, priority: 16, offset: 0, limit: 0, synchronous: false }, "download:" + original.id).catch(toast);
+        });
+        item.append(download);
+      }
+    }
+    target.append(item);
+  }
+  target.scrollTop = target.scrollHeight;
+  refreshGhostJournal();
+}
+
+function eventReceived(event) {
+  if (profileSwitchPending) return;
+  const type = event?.["@type"];
+  const extra = String(event?.["@extra"] || "");
+  if (type === "updateAuthorizationState") {
+    authorization(event.authorization_state?.["@type"] || "");
+  } else if (type?.startsWith("authorizationState")) {
+    authorization(type);
+  } else if (type === "updateConnectionState") {
+    const statuses = {
+      connectionStateWaitingForNetwork: tr("Чакане на интернет…"),
+      connectionStateConnecting: tr("Свързване към Telegram…"),
+      connectionStateConnectingToProxy: tr("Свързване чрез прокси…"),
+      connectionStateUpdating: tr("Синхронизиране…"),
+      connectionStateReady: tr("Свързан")
+    };
+    $("connection").textContent = statuses[event.state?.["@type"]] || "";
+  } else if (type === "user" && extra === "ghost-account:" + ghostAuthEpoch) {
+    const id = String(event.id || "");
+    if (currentState === "authorizationStateReady" && /^[1-9][0-9]{0,18}$/.test(id)) {
+      ghostAccountId = id;
+      refreshGhostJournal();
+    }
+  } else if (type === "chats") {
+    if (extra.startsWith("known-chat-search:")) {
+      const seq = Number(extra.slice("known-chat-search:".length));
+      if (seq !== serverChatSequence) return;
+      serverChatIds.clear();
+      for (const id of event.chat_ids || []) {
+        if (!Number.isSafeInteger(id)) continue;
+        serverChatIds.add(id);
+        request("getChat", { chat_id: id }, "known-chat:" + seq + ":" + id).catch(toast);
+      }
+      $("known-chat-hint").textContent = serverChatIds.size
+        ? tr("Намерени разговори: ") + serverChatIds.size
+        : tr("Няма намерени разговори.");
+      renderChats();
+    } else {
+      for (const id of event.chat_ids || []) request("getChat", { chat_id: id }, "chat:" + id).catch(toast);
+    }
+  } else if (type === "chat" || type === "updateNewChat") {
+    const chat = type === "chat" ? event : event.chat;
+    if (chat) { chats.set(chat.id, chat); renderChats(); }
+  } else if (type === "updateChatTitle") {
+    const chat = chats.get(event.chat_id);
+    if (chat) { chat.title = event.title; renderChats(); }
+  } else if (type === "updateChatHasProtectedContent") {
+    const chat = chats.get(event.chat_id);
+    if (chat) chat.has_protected_content = event.has_protected_content === true;
+    if (event.has_protected_content === true) {
+      ghostJournal?.clearChat(event.chat_id);
+      if (ghostArchive?.unlocked) ghostArchive.clearChat(event.chat_id)
+        .then(refreshGhostJournal).catch(() => toast("Архивът не можа да бъде изчистен."));
+    }
+    if (event.chat_id === activeChat) refreshGhostJournal();
+  } else if (type === "updateChatLastMessage") {
+    const chat = chats.get(event.chat_id);
+    if (chat) {
+      chat.last_message = event.last_message;
+      chat.positions = event.positions || chat.positions;
+      renderChats();
+    }
+  } else if (type === "updateChatPosition") {
+    const chat = chats.get(event.chat_id);
+    if (chat) {
+       const listId = JSON.stringify(event.position?.list || {});
+      chat.positions = (chat.positions || []).filter((p) => JSON.stringify(p.list || {}) !== listId);
+      if (event.position && Number(event.position.order || 0) !== 0) chat.positions.push(event.position);
+      renderChats();
+    }
+  } else if (type === "updateChatReadInbox") {
+    const chat = chats.get(event.chat_id);
+    if (chat) {
+      chat.unread_count = event.unread_count;
+      chat.last_read_inbox_message_id = event.last_read_inbox_message_id;
+      renderChats();
+    }
+  } else if (type === "updateChatAddedToList" || type === "updateChatRemovedFromList") {
+    request("getChat", { chat_id: event.chat_id }, "chat:" + event.chat_id).catch(toast);
+  } else if (type === "foundChatMessages") {
+    renderSearchResults(event, extra);
+  } else if (type === "messages") {
+    // TDLib forwardMessages also returns a "messages" object. Never treat
+    // its result as a history page and corrupt the pagination cursor.
+    if (extra.startsWith("forward:")) {
+      for (const message of event.messages || []) addMessage(message);
+      if ((event.messages || []).some((message) => message?.chat_id === activeChat)) {
+        renderMessages();
+      }
+      return;
+    }
+    const match = /^history:(-?\d+):(\d+)$/.exec(extra);
+    if (!match) return;
+    const chatId = Number(match[1]);
+    const page = (event.messages || []).filter((msg) => msg?.id != null && msg.chat_id === chatId);
+    for (const msg of page) addMessage(msg);
+    if (chatId != null) {
+      const state = history.get(chatId) || { loading: false, exhausted: false, cursor: 0 };
+      state.loading = false;
+      if (!page.length) {
+        state.exhausted = true;
+      } else {
+        const oldest = page.reduce((min, msg) => Math.min(min, Number(msg.id)), Infinity);
+        if (state.cursor !== 0 && oldest >= state.cursor) state.exhausted = true;
+        else if (Number.isFinite(oldest)) state.cursor = oldest;
+      }
+      history.set(chatId, state);
+      if (chatId === activeChat) {
+        showOlder();
+        renderMessages();
+        markRead(chatId);
+      }
+    }
+  } else if (type === "message" || type === "updateNewMessage") {
+    const msg = type === "message" ? event : event.message;
+    addMessage(msg);
+    if (msg?.chat_id === activeChat) { renderMessages(); markRead(activeChat); }
+  } else if (type === "updateMessageSendSucceeded" || type === "updateMessageSendFailed") {
+    const msg = event.message;
+    if (msg?.chat_id != null) {
+      messages.get(msg.chat_id)?.delete(event.old_message_id);
+      addMessage(msg);
+      if (msg.chat_id === activeChat) renderMessages();
+      if (type === "updateMessageSendFailed") toast(tr("Съобщението не е изпратено: ") + (event.error?.message || tr("Грешка")));
+    }
+  } else if (type === "updateMessageContent") {
+    const msg = messages.get(event.chat_id)?.get(event.message_id);
+    if (msg) {
+      const previous = readText(msg);
+      const next = event.new_content?.["@type"] === "messageText" ? event.new_content.text?.text : null;
+      if (typeof next === "string" && next !== previous) ghostJournal?.captureEdited(msg,chats.get(event.chat_id));
+      msg.content = event.new_content;
+      if (event.chat_id === activeChat) renderMessages();
+    }
+  } else if (type === "updateMessageInteractionInfo") {
+    const msg = messages.get(event.chat_id)?.get(event.message_id);
+    if (msg) {
+      msg.interaction_info = event.interaction_info;
+      if (event.chat_id === activeChat) renderMessages();
+    }
+  } else if (type === "updateMessageEdited") {
+    const msg = messages.get(event.chat_id)?.get(event.message_id);
+    if (msg) { msg.edit_date = event.edit_date; if (event.chat_id === activeChat) renderMessages(); }
+  } else if (type === "updateDeleteMessages") {
+    const collection = messages.get(event.chat_id);
+    if (event.is_permanent === true && event.from_cache !== true) {
+      ghostJournal?.captureDeleted(event.chat_id,event.message_ids || [],collection,chats.get(event.chat_id));
+    }
+    for (const id of event.message_ids || []) collection?.delete(id);
+    if (event.chat_id === activeChat) renderMessages();
+  } else if (type === "file" || type === "updateFile") {
+    updateFile(type === "file" ? event : event.file);
+  } else if (type === "error") {
+    const match = /^history:(-?\d+):/.exec(extra);
+    if (match) {
+      const state = history.get(Number(match[1]));
+      if (state) state.loading = false;
+      showOlder();
+    }
+    toast("Telegram: " + (event.message || tr("Грешка")));
+  }
+}
+
+// The user must click Schedule and explicitly confirm; TDLib, not a
+// background timer, handles one-time delivery. No anonymity is promised.
+async function scheduleMessage() {
+  if (profileSwitchPending || activeChat === null) return;
+  const chatId=activeChat;
+  const text=$("message").value.trim();
+  if (!text || Array.from(text).length>4096) {
+    toast(tr("Напиши съобщение до 4096 символа."));
+    return;
+  }
+  let options;
+  try {
+    options=window.DyrakSchedule.parseLocal($("schedule-date").value);
+  } catch (error) {
+    toast(String(error));
+    return;
+  }
+  if (!requireSensitiveDraftConsent(text)) return;
+  if (!confirm(tr("Да планирам еднократно изпращане чрез Telegram на избраната дата?"))) return;
+  const reply=replyTo?.chatId===chatId?replyTo:null;
+  try {
+    await request("sendMessage",{
+      chat_id:chatId,
+      options,
+      ...(reply?{reply_to:{"@type":"inputMessageReplyToMessage",message_id:reply.messageId,checklist_task_id:0}}:{}),
+      input_message_content:{"@type":"inputMessageText",text:{"@type":"formattedText",text,entities:[]}}
+    },"scheduled:"+chatId);
+    if (activeChat===chatId && $("message").value.trim()===text) {
+      $("message").value="";
+      $("schedule-date").value="";
+      drafts.delete(chatId);
+      replyTo=null;
+      showReply();
+      updateCharacterCounter();
+    }
+    toast(tr("Заявката за планиране е изпратена към TDLib. Изчакай потвърждение от Telegram."));
+  } catch (error) {
+    toast(tr("Планиране: ")+String(error));
+  }
+}
+
+async function compose(event) {
+  event.preventDefault();
+  if (activeChat === null) return;
+  const chatId = activeChat;
+  const text = $("message").value.trim();
+  if (!text) return;
+  if (!requireSensitiveDraftConsent(text)) return;
+  if (confirmBeforeSend && !confirm(tr("Да изпратя това съобщение?"))) return;
+  const reply = replyTo?.chatId === chatId ? replyTo : null;
+  $("message").value = "";
+  updateCharacterCounter();
+  replyTo = null;
+  showReply();
+  drafts.delete(activeChat);
+  try {
+    await request("sendMessage", {
+      chat_id: chatId,
+      ...(reply ? { reply_to: { "@type": "inputMessageReplyToMessage", message_id: reply.messageId, checklist_task_id: 0 } } : {}),
+      input_message_content: {
+        "@type": "inputMessageText",
+        text: { "@type": "formattedText", text, entities: [] }
+      }
+    }, "sent");
+  } catch (error) {
+    if (activeChat === chatId) {
+      $("message").value = text;
+      updateCharacterCounter();
+      replyTo = reply;
+      showReply();
+    }
+    drafts.set(chatId, text);
+    toast(error);
+  }
+}
+
+async function boot() {
+  $("stars-lab-open").addEventListener("click", showStarsLab);
+  $("stars-lab-close").addEventListener("click", () => {
+    $("stars-lab-panel").hidden = true;
+    starsLab = null;
+  });
+  $("stars-lab-reset").addEventListener("click", () => {
+    starsLab = window.DyrakStarsLab.createLab();
+    renderStarsLab();
+  });
+  const starsButtons = {
+    "stars-lab-checkout": "checkout",
+    "stars-lab-client-result": "client_result",
+    "stars-lab-receipt": "receipt",
+    "stars-lab-wrong-amount": "wrong_amount",
+    "stars-lab-wrong-payload": "wrong_payload",
+    "stars-lab-cancelled": "cancelled",
+    "stars-lab-duplicate": "duplicate"
+  };
+  for (const [id, scenario] of Object.entries(starsButtons)) {
+    $(id).addEventListener("click", () => starsLabScenario(scenario));
+  }
+  $("streamer-mode").addEventListener("change", changeStreamerMode);
+  $("ghost-mode").addEventListener("change", () => {
+    // No typing IPC is issued by this renderer. This only suppresses our
+    // explicit viewMessages. Online status depends on Telegram and other clients.
+    $("disable-read-receipts").checked = $("ghost-mode").checked;
+  });
+  $("disable-read-receipts").addEventListener("change", () => {
+    $("ghost-mode").checked = $("disable-read-receipts").checked;
+  });
+  $("archive-deleted").addEventListener("change", () => {
+    updateGhostCapture();
+    refreshGhostJournal();
+  });
+  $("ghost-journal-clear").addEventListener("click", () => {
+    ghostJournal?.clear();
+    refreshGhostJournal();
+  });
+  $("ghost-archive-unlock").addEventListener("click", async () => {
+    if (!ghostArchive || !ghostAccountId || currentState !== "authorizationStateReady") return;
+    const field = $("ghost-archive-passphrase");
+    const password = field.value;
+    field.value = "";
+    try {
+      await ghostArchive.unlock(ghostAccountId,password);
+      updateGhostCapture();
+      refreshGhostJournal();
+    } catch (_) { toast("Архивът не се отключи. Провери паролата и защитеното хранилище."); }
+  });
+  $("ghost-archive-lock").addEventListener("click", () => {
+    ghostArchive?.lock();
+    updateGhostCapture();
+    refreshGhostJournal();
+  });
+  $("ghost-archive-clear").addEventListener("click", async () => {
+    if (!ghostArchive?.unlocked || !confirm("Да изтрия всички записи от криптирания архив на този акаунт?")) return;
+    try { await ghostArchive.clear(); refreshGhostJournal(); }
+    catch (_) { toast("Архивът не можа да бъде изчистен."); }
+  });
+  $("ghost-story-stealth").addEventListener("click", async () => {
+    if (currentState !== "authorizationStateReady") return;
+    try {
+      await request("activateStoryStealthMode");
+      toast("Заявката за Story Stealth Mode е изпратена. Изисква Telegram Premium и потвърждение от Telegram.");
+    } catch (_) { toast("Telegram отказа Story Stealth Mode. Провери Premium статуса."); }
+  });
+  for (const [id,online] of [["ghost-presence-offline",false],["ghost-presence-online",true]]) {
+    $(id).addEventListener("click", async () => {
+      if (currentState !== "authorizationStateReady") return;
+      try {
+        await request("setOption", {name:"online",value:{"@type":"optionValueBoolean",value:online}});
+        toast(online ? "Изпратена е заявка за онлайн статус." :
+          "Изпратена е заявка за офлайн статус. Другите устройства и Telegram може да показват активност.");
+      } catch (_) { toast("Telegram отказа промяната на присъствието."); }
+    });
+  }
+  $("unread-filter").addEventListener("change", () => {
+    unreadFilter = $("unread-filter").checked === true;
+    renderChats();
+  });
+  $("schedule-send").addEventListener("click", scheduleMessage);
+  $("warn-secrets").addEventListener("change", () => {
+    warnSensitiveDrafts = $("warn-secrets").checked === true;
+  });
+  $("message").addEventListener("paste", (event) => {
+    if (!warnSensitiveDrafts) return;
+    const text = event?.clipboardData?.getData?.("text/plain");
+    if (typeof text === "string" && text.length <= 32768 &&
+        !requireSensitiveDraftConsent(text)) {
+      event.preventDefault?.();
+    }
+  });
+  $("confirm-send").addEventListener("change", () => {
+    confirmBeforeSend = $("confirm-send").checked === true;
+  });
+  $("template-insert").addEventListener("click", insertTemplate);
+  $("plugin-toggle").addEventListener("click", togglePlugin);
+  $("foreign-plugin-choice").addEventListener("change",updateForeignSelected);
+  $("python-plugin-choice").addEventListener("change",()=>{clearPythonPreview();updatePythonSelected();});
+  $("message").addEventListener("input",()=>{
+    if (pythonDraftPreview && $("message").value !== pythonDraftPreview.input) clearPythonPreview();
+  });
+  $("python-plugin-grant").addEventListener("click",grantPythonPlugin);
+  $("python-plugin-remove").addEventListener("click",removePythonPlugin);
+  $("python-plugin-run").addEventListener("click",runPythonPlugin);
+  $("python-plugin-insert").addEventListener("click",insertPythonPreview);
+  $("python-plugin-import").addEventListener("click",async()=>{
+    if(profileSwitchPending || currentState!=="authorizationStateReady")return;
+    try { await invoke("telegram_python_plugin_import"); }
+    catch (_) { $("python-plugin-status").textContent=tr("Неуспешен импорт на Python плъгин."); }
+  });
+  if (!window.__TAURI__?.tauri?.invoke) $("python-plugin-manager").hidden=true;
+  $("foreign-plugin-remove").addEventListener("click",removeForeignPlugin);
+  $("foreign-plugin-import").addEventListener("click",async()=>{
+    if(profileSwitchPending)return;
+    try{await invoke("telegram_foreign_plugin_import");}
+    catch(err){toast(tr("Карантина: ")+String(err));}
+  });
+  $("plugin-manager-choice").addEventListener("change", updatePluginToggle);
+  $("template-import").addEventListener("click", async () => {
+    if (profileSwitchPending) return;
+    try { await invoke("telegram_import_template_extension"); }
+    catch (error) { toast(tr("Импорт на шаблон: ") + String(error)); }
+  });
+  $("profile-create").addEventListener("click", createProfile);
+  $("profile-switch").addEventListener("click", async () => {
+    try { await activateProfile($("profile-picker").value); }
+    catch (error) { toast(tr("Профил: ") + String(error)); }
+  });
+  $("setup").addEventListener("submit", configure);
+  $("login").addEventListener("submit", login);
+  $("compose").addEventListener("submit", compose);
+  $("refresh").addEventListener("click", refresh);
+  $("register").addEventListener("submit", register);
+  $("message-search").addEventListener("submit", searchCurrentChat);
+  $("search-clear").addEventListener("click", clearMessageSearch);
+  $("cancel-reply").addEventListener("click", () => { replyTo = null; showReply(); });
+  $("forward-confirm").addEventListener("click", submitForward);
+  $("forward-cancel").addEventListener("click", closeForward);
+  $("message").addEventListener("input", () => { updateCharacterCounter(); if (activeChat !== null) drafts.set(activeChat, $("message").value); });
+  $("older").addEventListener("click", () => loadHistory(activeChat, true));
+  $("attach").addEventListener("click", async () => {
+    if (activeChat === null) return;
+    try {
+      await invoke("telegram_pick_attachment", {
+        chatId: activeChat, kind: $("attachment-kind").value || "document"
+      });
+    }
+    catch (error) { toast(tr("Файл: ") + error); }
+  });
+  $("chat-search-server").addEventListener("click", searchKnownChatsOnServer);
+  $("chat-search").addEventListener("input", () => {
+    searchTerm = $("chat-search").value.toLocaleLowerCase("bg-BG").trim();
+    serverChatSequence += 1;
+    serverChatIds.clear();
+    $("known-chat-hint").textContent = "";
+    renderChats();
+  });
+  $("logout").addEventListener("click", () => {
+    if (confirm(tr("Да излезеш от Telegram на това устройство?"))) {
+      purgeGhostJournal();
+      window.DyrakSignedPlugins?.reset();
+      request("logOut").catch(toast);
+    }
+  });
+  updateCharacterCounter();
+  refreshGhostJournal();
+  if (!invoke || !listen) {
+    runtimeStatus(tr("error: Няма защитена връзка с TDLib. Използвай Tauri или браузърния TDWeb пакет."));
+    return;
+  }
+  await listen("telegram:event", (event) => eventReceived(event.payload));
+  await listen("telegram:file-error", (event) => toast(tr("Файл: ") + String(event.payload)));
+  await listen("telegram:foreign-plugin",(event)=>{
+    if(profileSwitchPending)return;
+    if(event.payload?.ok){
+      toast(tr("Пакетът е поставен в карантина. Кодът НЕ се изпълнява."));
+      refreshForeignPlugins().catch(error=>toast(tr("Карантина: ")+error));
+    }else{
+      toast(tr("Отказан чужд плъгин: ")+String(event.payload?.error||tr("Невалиден пакет")));
+    }
+  });
+  await listen("telegram:python-plugin", (event) => {
+    if (profileSwitchPending) return;
+    $("python-plugin-status").textContent = event.payload?.ok
+      ? tr("Python плъгинът е проверен и инсталиран, но остава забранен.")
+      : tr("Отказан Python плъгин: ") + String(event.payload?.error || tr("Невалиден код"));
+    if (event.payload?.ok) refreshPythonPlugins().catch(()=>{});
+  });
+  await listen("telegram:template-extension", (event) => {
+    if (profileSwitchPending) return;
+    if (event.payload?.ok) {
+      toast(tr("Импортирани локални шаблони."));
+      refreshTemplates().catch((error) => toast(tr("Шаблони: ") + String(error)));
+    } else {
+      toast(tr("Шаблони: ") + String(event.payload?.error || tr("Невалиден JSON")));
+    }
+  });
+  await listen("telegram:status", (event) => {
+    runtimeStatus(String(event.payload));
+    if (event.payload === "ready") request("getAuthorizationState").catch(toast);
+  });
+  try {
+    await refreshProfiles();
+    try { await refreshTemplates(); }
+    catch (error) { toast(tr("Шаблони: ") + String(error)); }
+    try { await refreshForeignPlugins(); }
+    catch (error) { toast(tr("Карантина: ")+String(error)); }
+    try { await refreshPythonPlugins(); }
+    catch (_) { $("python-plugin-status").textContent=tr("Python плъгините не са достъпни."); }
+    const status = await invoke("telegram_status");
+    runtimeStatus(status);
+    if (status === "ready") await request("getAuthorizationState");
+    if (status === "starting") {
+      setTimeout(async () => {
+        try {
+          const next = await invoke("telegram_status");
+          runtimeStatus(next);
+          if (next === "ready") await request("getAuthorizationState");
+        } catch (error) { toast(error); }
+      }, 750);
+    }
+  } catch (error) { runtimeStatus("error: " + String(error)); }
+}
+boot();

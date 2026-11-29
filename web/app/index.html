@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="bg">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>dyrakDGram | Telegram</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="i18n_packs.js"></script>
+<script defer src="i18n.js"></script>
+<script defer src="stars_lab.js"></script>
+<script defer src="community_features.js"></script>
+<script defer src="ghost_journal.js"></script>
+<script defer src="encrypted_archive.js"></script>
+<script defer src="message_schedule.js"></script>
+<script defer src="sensitive_text_guard.js"></script>
+<script type="module" src="signed_plugins_ui.js"></script>
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<header><strong>✦ dyrakDGram</strong><small>TDLib • експериментална версия</small>
+<label class="app-language-choice" for="language-picker"><span>🌐 <span data-i18n-ui>Език</span></span>
+<select id="language-picker" aria-label="Избор на език">
+<option value="bg" lang="bg">Български</option>
+<option value="en" lang="en">English</option>
+<option value="ru" lang="ru">Русский</option>
+</select></label>
+<button id="stars-lab-open" type="button" class="stars-lab-trigger" title="Локална лаборатория без реални плащания">⭐ Stars Lab</button>
+<div class="profile-switcher" aria-label="Локални Telegram акаунти">
+<select id="profile-picker" aria-label="Активен Telegram профил" disabled></select>
+<button id="profile-switch" type="button" disabled>Смени</button>
+<button id="profile-create" type="button" disabled>+ Акаунт</button>
+</div>
+<span id="status">Свързване…</span></header>
+<main>
+<section id="welcome" class="panel">
+<h1>Telegram клиент</h1>
+<p>Реална TDLib интеграция. Няма симулирани Premium, Stars или плащания.</p>
+<p id="error" class="error" hidden></p>
+<form id="setup" hidden>
+<h2>Telegram API ключове</h2><p>Използвай собствените си API ID и hash от <a href="https://my.telegram.org">my.telegram.org</a>.</p>
+<label>API ID <input id="api-id" type="number" min="1" required></label>
+<label>API hash <input id="api-hash" type="password" minlength="32" maxlength="32" required autocomplete="off"></label>
+<label>Парола за локалната база <input id="database-passphrase" type="password" minlength="12" required autocomplete="new-password"></label>
+<label class="test-dc-choice"><input id="test-dc" type="checkbox"> Telegram тестова мрежа (отделна база)</label>
+<p class="hint">Тестовите сървъри не са продукционният Telegram и не съдържат личните ти разговори. Създава се независима сесия. Не въвеждай реални лични данни.</p>
+<p class="hint">Нужна е при всяко стартиране. Не я губи: без нея локалните съобщения не могат да се възстановят.</p>
+<button>Започни</button>
+</form>
+<form id="login" hidden>
+<h2 id="auth-title">Вход</h2><p id="auth-hint"></p>
+<label id="auth-label" for="auth-value">Стойност</label>
+<input id="auth-value" type="text" required autocomplete="off">
+<button>Продължи</button>
+</form>
+<form id="register" hidden><h2>Регистрация</h2><p>Telegram изисква данни за новия акаунт.</p><label>Име <input id="first-name" required maxlength="64"></label><label>Фамилия <input id="last-name" maxlength="64"></label><button>Създай акаунт</button></form>
+</section>
+<section id="messenger" hidden>
+<aside>
+<div class="chat-header"><h2>Разговори</h2><button id="refresh" type="button">↻</button></div>
+<label class="search-label">Търси в разговорите<input id="chat-search" type="search" maxlength="200" placeholder="Име на разговор…"></label>
+<button id="chat-search-server" type="button" class="server-search-button">Търси и в Telegram</button>
+<p id="known-chat-hint" role="status" class="search-hint"></p>
+<div class="community-settings" aria-label="AyuGram и exDesktop настройки">
+<label class="privacy-toggle"><input id="streamer-mode" type="checkbox"> 🕶️ Скрий съдържанието в интерфейса <small>Локално замъгляване на имена, текстове и полето за писане. Не защитава от запис на екрана на ниво ОС.</small></label>
+<label class="privacy-toggle"><input id="unread-filter" type="checkbox"> Само непрочетени разговори</label>
+<label class="privacy-toggle"><input id="warn-secrets" type="checkbox"> 🛡️ Предупреждавай за пароли и API ключове <small>Проверява само локалния текст. Възможни са пропуски и неточни предупреждения.</small></label>
+<label class="privacy-toggle"><input id="confirm-send" type="checkbox"> Потвърждение преди изпращане</label>
+</div>
+<label class="privacy-toggle"><input id="ghost-mode" type="checkbox"> 👻 Ghost Mode <small>Не маркира прочетено и не изпраща „пише…“ от този клиент. Не гарантира невидимо онлайн присъствие.</small></label>
+<label class="privacy-toggle"><input id="disable-read-receipts" type="checkbox"> Не маркирай съобщенията като прочетени <small>Само спира заявките за прочитане от този клиент. Не скрива онлайн статуса.</small></label>
+<label class="privacy-toggle"><input id="archive-deleted" type="checkbox"> Запазвай изтритите текстови съобщения <small>Само предварително получени текстове, в паметта на тази сесия до 24 часа. Без тайни и самоунищожаващи се съобщения. Изключването ги изчиства.</small></label>
+<details id="ghost-journal-panel" class="ghost-journal-panel">
+<summary>🗃️ Изтрити и редактирани текстове</summary>
+<p>Локален архив само в текущата сесия. Не се изпраща към сървър. След затваряне или изход не може да се възстанови.</p>
+<div id="ghost-journal-list" class="ghost-journal-list" data-i18n-ignore="true" aria-live="polite"></div>
+<button id="ghost-journal-clear" type="button">Изчисти запазеното</button>
+</details>
+<details id="ghost-encrypted-panel" class="ghost-journal-panel">
+<summary>🔐 Постоянен криптиран архив</summary>
+<p>Само с изрично отключване. AES-256-GCM, отделен архив за Telegram акаунта, до 500 текста за 30 дни. Съхранява се локално в този браузър или профил. Без облачно копие; не включва тайни, защитени или самоунищожаващи се съобщения. Паролата не се запазва.</p>
+<label for="ghost-archive-passphrase">Парола за криптирания архив (поне 12 символа)</label>
+<input id="ghost-archive-passphrase" type="password" minlength="12" maxlength="1024" autocomplete="new-password">
+<div class="ghost-archive-actions">
+<button id="ghost-archive-unlock" type="button" disabled>Създай / отключи архива</button>
+<button id="ghost-archive-lock" type="button" disabled>Заключи</button>
+<button id="ghost-archive-clear" type="button" disabled>Изтрий архивираните текстове</button>
+</div>
+<div id="ghost-encrypted-list" class="ghost-journal-list" data-i18n-ignore="true" aria-live="polite"></div>
+</details>
+<details class="ghost-journal-panel">
+<summary>👁️ Истории и присъствие</summary>
+<p>Telegram Premium е необходим за официалния Story Stealth Mode. Скриването на статус чрез TDLib не гарантира анонимност: други устройства, чат действия и настройките на Telegram могат да разкрият активност.</p>
+<button id="ghost-story-stealth" type="button">Активирай Story Stealth Mode (Premium)</button>
+<div class="ghost-archive-actions">
+<button id="ghost-presence-offline" type="button">Заяви офлайн статус</button>
+<button id="ghost-presence-online" type="button">Възстанови онлайн статус</button>
+</div>
+<p>Не се подменят сървърни отчети за гледания или потвърждения. Всяка операция зависи от официалния Telegram API.</p>
+</details>
+<details class="foreign-manager" id="foreign-plugin-manager">
+<summary>📦 exDesktop пакети (.plugin / .elyx / .eaf)</summary>
+<p><strong>Само проверка и карантина.</strong> Python код и Telegram hook-ове не се стартират.</p>
+<button id="foreign-plugin-import" type="button">Импортирай пакет за проверка</button>
+<label for="foreign-plugin-choice">Карантинни пакети</label>
+<select id="foreign-plugin-choice" aria-label="Импортирани exDesktop пакети" disabled></select>
+<p id="foreign-plugin-details" role="status">Няма заредени пакети.</p>
+<button id="foreign-plugin-remove" type="button" disabled>Изтрий пакета</button>
+</details>
+<details class="foreign-manager" id="python-plugin-manager">
+<summary>🐍 Потребителски Python плъгини (настолно приложение)</summary>
+<p>Изпълняват се само ограничени текстови преобразувания в отделен Python 3 процес. Няма импорти, файлов достъп, Telegram API, мрежа или автоматично изпращане. Това не е пълна Python среда или OS sandbox.</p>
+<button id="python-plugin-import" type="button">Импортирай .py плъгин</button>
+<label for="python-plugin-choice">Моите Python плъгини</label>
+<select id="python-plugin-choice" aria-label="Потребителски Python плъгин" disabled></select>
+<p id="python-plugin-details" role="status" data-i18n-ignore="true">Няма инсталирани Python плъгини.</p>
+<div class="signed-wasm-actions">
+<button id="python-plugin-grant" type="button" disabled>Разреши локална обработка на текст</button>
+<button id="python-plugin-remove" type="button" disabled>Премахни плъгина</button>
+</div>
+<p>Избран плъгин обработва само текущата чернова след потвърждение. Резултатът се преглежда, а изпращането остава ръчно.</p>
+<button id="python-plugin-run" type="button" disabled>▶ Обработи черновата</button>
+<label for="python-plugin-preview">Резултат за преглед</label>
+<textarea id="python-plugin-preview" rows="3" readonly></textarea>
+<button id="python-plugin-insert" type="button" disabled>Вмъкни в черновата</button>
+<p id="python-plugin-status" role="status" aria-live="polite">Плъгините са забранени по подразбиране.</p>
+</details>
+<details class="signed-wasm-manager" id="signed-wasm-manager">
+<summary>🧩 Изпълними подписани WASM плъгини</summary>
+<p><strong>Само локална обработка на текст.</strong> Без Telegram разрешения, без автоматично изпращане и без импорти към ОС/мрежа. Изпълнява се в прекратим Worker, не в системен sandbox. Разрешенията важат само за тази сесия.</p>
+<label for="signed-plugin-manifest">Подписан манифест (.json)
+<input id="signed-plugin-manifest" type="file" accept=".json,application/json"></label>
+<label for="signed-plugin-wasm">WASM модул (.wasm)
+<input id="signed-plugin-wasm" type="file" accept=".wasm,application/wasm"></label>
+<label for="signed-plugin-spki">Публичен Ed25519 ключ на издателя (SPKI DER, base64)
+<textarea id="signed-plugin-spki" rows="2" placeholder="Ключът се проверява криптографски; сравни отпечатъка от независим източник" spellcheck="false"></textarea></label>
+<label class="signed-wasm-check"><input id="signed-plugin-trust" type="checkbox"> Доверявам се на този издател само за текущата сесия.</label>
+<label class="signed-wasm-check"><input id="signed-plugin-grant" type="checkbox"> Давам единствено право <code>text.transform_local</code> за тази версия.</label>
+<button id="signed-plugin-install" type="button">Провери подписа и инсталирай</button>
+<label for="signed-plugin-choice">Инсталирани пакети
+<select id="signed-plugin-choice" aria-label="Подписан изпълним WASM плъгин" disabled></select></label>
+<p id="signed-plugin-details">Няма изпълними плъгини.</p>
+<div class="signed-wasm-actions">
+<button id="signed-plugin-revoke" type="button" disabled>Отнеми разрешението</button>
+<button id="signed-plugin-revoke-signer" type="button" disabled>Блокирай издателя</button>
+<button id="signed-plugin-remove" type="button" disabled>Премахни</button>
+</div>
+<p>При избран разговор натисни „Изпълни“, за да обработиш текущия текст (до 1024 UTF-8 байта). Резултатът се преглежда и се вмъква отделно.</p>
+<button id="signed-plugin-run" type="button" disabled>▶ Изпълни върху текста</button>
+<label for="signed-plugin-preview">Резултат за преглед
+<textarea id="signed-plugin-preview" rows="3" readonly></textarea></label>
+<button id="signed-plugin-insert" type="button" disabled>Вмъкни след преглед</button>
+<p id="signed-plugin-status" role="status" aria-live="polite">Плъгините са изключени по подразбиране.</p>
+</details>
+<div id="chats"></div><button class="logout" id="logout">Изход</button>
+</aside>
+<div class="conversation">
+<h2 id="chat-title">Избери разговор</h2>
+<div id="connection" role="status"></div>
+<form id="message-search" class="message-search" role="search">
+<input id="search-query" type="search" maxlength="200" placeholder="Търси съобщения в разговора" aria-label="Търси съобщения" disabled>
+<button id="search-submit" type="submit" disabled>Търси</button>
+<button id="search-clear" type="button" disabled>Затвори</button>
+</form>
+<div id="search-results" class="search-results" hidden aria-label="Резултати от търсенето"></div>
+<button id="older" type="button" hidden>Зареди по-стари съобщения</button>
+<div id="messages"></div>
+<div id="forward-panel" class="forward-panel" hidden>
+<strong id="forward-label">Препращане</strong>
+<label for="forward-target">Към разговор</label>
+<select id="forward-target" aria-label="Избери получател за препращане"></select>
+<button id="forward-confirm" type="button">Препрати</button>
+<button id="forward-cancel" type="button">Откажи</button>
+</div>
+<div id="reply-preview" class="reply-preview" hidden><span id="reply-label"></span><button id="cancel-reply" type="button" aria-label="Откажи отговора">✕</button></div>
+<form id="compose">
+<label class="attachment-kind-label" for="attachment-kind">Файл
+<select id="attachment-kind" aria-label="Тип прикачен файл">
+<option value="document">Документ</option>
+<option value="photo">Снимка</option>
+<option value="video">Видео</option>
+<option value="audio">Аудио</option>
+<option value="animation">GIF</option>
+</select>
+</label><button id="attach" type="button" title="Избери файл за изпращане" disabled>📎</button>
+<label class="template-picker-label" for="template-choice">Шаблон
+<select id="template-choice" aria-label="Шаблон за съобщение" disabled></select></label>
+<button id="template-insert" type="button" disabled>Вмъкни</button>
+<button id="template-import" type="button" title="Импортирай локален JSON шаблон">+Шаблон</button>
+<label class="template-picker-label" for="plugin-manager-choice">Плъгини
+<select id="plugin-manager-choice" aria-label="Управление на JSON плъгин" disabled></select></label>
+<button id="plugin-toggle" type="button" disabled>Включи плъгина</button>
+<input id="message" placeholder="Напиши съобщение…" maxlength="4096" required disabled><output id="compose-counter" for="message" aria-live="off">0/4096</output><label class="schedule-label" for="schedule-date">Планирай <input id="schedule-date" type="datetime-local" aria-label="Местна дата и час за изпращане"></label><button id="schedule-send" type="button" title="Потвърдено еднократно планиране през Telegram">🗓️ Планирай</button><button id="send" disabled>Изпрати</button></form>
+</div>
+</section>
+</main>
+<section id="stars-lab-panel" class="stars-lab-overlay" role="dialog" aria-modal="true" aria-labelledby="stars-lab-title" hidden>
+  <div class="stars-lab-card">
+    <div class="stars-lab-heading">
+      <h2 id="stars-lab-title">⭐ Stars Payment Security Lab</h2>
+      <button id="stars-lab-close" type="button" aria-label="Затвори лабораторията">✕</button>
+    </div>
+    <p class="stars-lab-warning"><strong>САМО ЛОКАЛНА СИМУЛАЦИЯ.</strong> Не изпраща платежни заявки, не изпълнява код от чужди плъгини и не отключва Telegram съдържание.</p>
+    <p>Поръчка: <code>lab-order-001</code> · Валутен код: <code>XTR</code> · 30 Stars (фиктивни)</p>
+    <div class="stars-lab-controls">
+      <button id="stars-lab-reset" type="button">Нулирай</button>
+      <button id="stars-lab-checkout" type="button">1. pre_checkout_query</button>
+      <button id="stars-lab-client-result" type="button">2. Фалшив локален резултат</button>
+      <button id="stars-lab-receipt" type="button">3. successful_payment (тест)</button>
+      <button id="stars-lab-wrong-amount" type="button">Грешна сума</button>
+      <button id="stars-lab-wrong-payload" type="button">Грешна поръчка</button>
+      <button id="stars-lab-cancelled" type="button">Отказано плащане</button>
+      <button id="stars-lab-duplicate" type="button">Повторен резултат</button>
+    </div>
+    <p id="stars-lab-status" role="status">Лабораторията е готова.</p>
+    <p id="stars-lab-count" role="status">Изпълнени тестови доставки: 0</p>
+    <ol id="stars-lab-log" aria-label="Дневник на локалната симулация"></ol>
+  </div>
+</section><div id="notice" role="status"></div>
+</body></html>

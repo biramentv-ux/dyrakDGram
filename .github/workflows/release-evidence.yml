@@ -1,0 +1,42 @@
+name: Release evidence gate
+on:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: "Require full signed device QA, 105/105 plugins and signed installable artifacts"
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  evidence:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check main SHA and retrieve exact-commit workflow results
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          SHA="$(git rev-parse HEAD)"
+          MAIN="$(gh api "repos/$GITHUB_REPOSITORY/branches/main" --jq '.commit.sha')"
+          test "$SHA" = "$MAIN" || { echo "::error::Gate must inspect current main HEAD"; exit 1; }
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$SHA&per_page=100" > "$RUNNER_TEMP/ci-runs.json"
+          if [ "${{ inputs.release }}" = "true" ]; then
+            node scripts/release_gate.mjs --ci-snapshot "$RUNNER_TEMP/ci-runs.json" --commit "$SHA" --release
+          else
+            node scripts/release_gate.mjs --ci-snapshot "$RUNNER_TEMP/ci-runs.json" --commit "$SHA"
+          fi
+      - name: Print explicit non-release status
+        if: ${{ !inputs.release }}
+        run: echo "Exact SHA is CI-green. This is NOT a mobile device certification or release authorization."

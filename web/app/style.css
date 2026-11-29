@@ -1,0 +1,130 @@
+[hidden]{display:none!important}
+:root{font:15px system-ui,-apple-system,Segoe UI,sans-serif;color:#e9f2fc;background:#0c1523}*{box-sizing:border-box}body{margin:0}header{display:flex;align-items:center;gap:15px;background:#101f32;border-bottom:1px solid #314058;padding:19px 25px}header strong{font-size:21px}header small{color:#7ba8d1}header #status{margin-left:auto;color:#9eb0cc;font-size:12px}main{height:calc(100vh - 70px);display:flex}h1{margin-top:0}h2{font-size:18px}.panel{margin:auto;background:#15243a;border:1px solid #364a68;border-radius:16px;padding:34px;width:min(520px,90%)}.panel p{color:#bbcee3;line-height:1.6}.error{background:#622332;border:1px solid #b34a60;border-radius:9px;padding:15px;overflow-wrap:anywhere}form label{display:block;color:#d4e5f7;margin-top:18px}input{padding:12px;border-radius:9px;border:1px solid #3b5270;background:#0c1b30;color:white;font:inherit}label input{display:block;width:100%;margin-top:6px}button{margin-top:16px;padding:12px 18px;background:#2495ea;border:0;border-radius:9px;color:white;font-weight:bold;cursor:pointer}button:disabled,input:disabled{opacity:.5;cursor:default}button:hover:not(:disabled){filter:brightness(1.14)}#messenger{display:grid;grid-template-columns:310px minmax(0,1fr);width:100%;min-height:0}aside{display:flex;flex-direction:column;background:#111f33;border-right:1px solid #314058;min-height:0}aside #chats{overflow-y:auto;flex:1}.chat-header{display:flex;align-items:center;justify-content:space-between;padding:0 18px}.chat-header button{margin:4px 0;background:#284364}.chat{display:block;width:100%;text-align:left;margin:0;background:transparent;border-radius:0;border-top:1px solid #2b3b52;padding:15px 18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.chat.active{background:#254363}.chat .preview{display:block;font-size:12px;color:#9caec7;overflow:hidden;text-overflow:ellipsis}.logout{background:#2c425d;margin:10px}.conversation{min-height:0;min-width:0;display:flex;flex-direction:column}.conversation h2{margin:0;padding:19px 23px;background:#101f32;border-bottom:1px solid #314058}#messages{flex:1;padding:22px;overflow-y:auto;display:flex;flex-direction:column;gap:9px}.bubble{background:#1c3049;border-radius:12px;padding:11px 15px;max-width:85%;width:fit-content;white-space:pre-wrap;overflow-wrap:anywhere}.bubble.mine{align-self:flex-end;background:#185570}.bubble small{display:block;margin-top:7px;text-align:right;color:#a0c2d8}#compose{display:flex;gap:10px;padding:13px;background:#101f32}#compose input{flex:1;min-width:0}#compose button{margin:0}#notice{position:fixed;bottom:90px;right:25px;background:#384866;border-radius:10px;padding:10px 15px;max-width:460px;opacity:0;transition:opacity .2s;pointer-events:none}#notice.visible{opacity:1}
+
+.hint{font-size:12px;color:#8dadd1!important}.search-label{padding:0 15px 10px;margin:0;font-size:11px;color:#9bb5d0}.search-label input{width:100%;display:block;margin-top:5px}.chat .title-line{display:flex;justify-content:space-between;gap:6px;align-items:center}.chat .unread{background:#279ddd;color:#fff;border-radius:13px;min-width:22px;text-align:center;font-size:11px;padding:2px 5px}.chat .pin{color:#a5bbd1;font-size:12px}.chat .preview{margin-top:5px}#older{align-self:center;margin:7px auto;background:#274968;padding:8px 16px;font-size:12px}#connection{font-size:12px;color:#a6bbd3;padding:5px 20px;border-bottom:1px solid #27344a}#connection:empty{display:none}.bubble.failed{border:1px solid #ed6f82}.bubble.pending{opacity:.75}.attachment{display:block;font-size:12px;margin-top:7px;border:1px solid #425a76;border-radius:8px;background:#263d5a;padding:6px 9px}.download-note{font-size:11px;color:#9cbeda;margin-top:5px}.empty-chats{padding:16px;color:#92a9c7}
+
+.privacy-toggle{display:flex;align-items:start;flex-wrap:wrap;gap:7px;padding:8px 14px;margin:0;font-size:12px;color:#cad7e8;cursor:pointer}.privacy-toggle input{display:inline-block;width:auto;margin:2px 4px 0 0}.privacy-toggle small{display:block;margin-left:27px;line-height:1.35;font-size:11px;color:#869db9}
+
+.message-search{display:flex;padding:10px 14px;gap:8px;background:#111f33;border-bottom:1px solid #30445f}
+.message-search input{flex:1;min-width:0}.message-search button{margin:0;padding:9px 12px}
+.search-results{padding:9px 15px;max-height:190px;overflow-y:auto;background:#15283e;border-bottom:1px solid #30445f}
+.search-results button{display:block;width:100%;margin:3px 0;padding:8px 11px;background:#2c445f;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.search-results p{color:#b5cce2;margin:6px}.bubble .actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
+.bubble .actions button{font-size:11px;padding:5px 9px;margin:0;background:#294963}
+.reply-preview{padding:8px 16px;background:#214460;border-left:4px solid #289ce9;display:flex;justify-content:space-between;align-items:center;font-size:13px}
+.reply-preview button{margin:0;padding:6px 10px;background:#375a76}
+
+.test-dc-choice{display:flex;align-items:center;gap:9px;padding:8px 0;font-size:13px;color:#c7dbeb}
+.test-dc-choice input{width:auto;margin:0}
+
+/* Message forwarding and native attachment categories. */
+.forward-panel{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px;border-top:1px solid #31415a;background:#12263a;color:#f1f6fc}
+.forward-panel[hidden]{display:none}
+.forward-panel strong{flex-basis:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.forward-panel select,.attachment-kind-label select{background:#182b40;color:#f1f6fc;border:1px solid #476078;border-radius:6px;padding:7px;max-width:180px}
+.attachment-kind-label{display:flex;align-items:center;gap:6px;font-size:12px;color:#c1d7e8}
+
+.server-search-button{margin:5px 12px 2px;border:1px solid #557690;border-radius:6px;padding:7px;color:#d7efff;background:#18324d}
+.search-hint{padding:0 12px;font-size:12px;min-height:14px;color:#aecadd}
+
+/* Only one TDLib instance is active at a time; switching relaunches the process. */
+.profile-switcher{display:flex;align-items:center;gap:6px;margin-left:auto;min-width:0}
+.profile-switcher select{color:#e6f3ff;background:#172d46;border:1px solid #46637f;padding:8px;border-radius:7px;max-width:180px;min-width:105px}
+.profile-switcher button{margin:0;padding:8px 10px;font-size:12px;white-space:nowrap}
+header #status{margin-left:0}
+@media(max-width:850px){header{padding:12px;flex-wrap:wrap;gap:8px}header strong{font-size:17px}.profile-switcher{order:3;width:100%;margin:0}.profile-switcher select{max-width:none;flex:1}header #status{margin-left:auto}}
+
+/* Declarative data-only message template extensions, never executed as JS. */
+.template-picker-label{display:flex;align-items:center;gap:5px;color:#9eb9d4;font-size:11px}
+.template-picker-label select{background:#122b45;color:#ecf7ff;border:1px solid #476078;border-radius:5px;padding:6px;max-width:150px}
+#template-insert,#template-import{font-size:11px;background:#304b69;padding:6px 8px}
+@media(max-width:1100px){#compose{flex-wrap:wrap}.template-picker-label{order:-1}.template-picker-label select{max-width:100px}#compose input{flex-basis:35%}}
+
+/* Restrictive data-only plugin management. Disabled manifests remain inert. */
+#plugin-toggle{font-size:11px;background:#304b69;padding:6px 8px}
+#plugin-manager-choice{max-width:140px}
+
+/* Built-in offline payment security lab. No live payment controls. */
+.stars-lab-trigger{background:#293b62;color:#fff;padding:8px 12px;border:1px solid #5270a2;border-radius:8px;white-space:nowrap}
+.stars-lab-overlay[hidden]{display:none}
+.stars-lab-overlay{position:fixed;z-index:90;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(5,12,24,.88);padding:12px}
+.stars-lab-card{width:min(760px,98vw);max-height:90vh;overflow-y:auto;border-radius:16px;border:1px solid #547098;background:#122339;padding:20px;box-shadow:0 16px 55px #0008;color:#e8f5ff}
+.stars-lab-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.stars-lab-heading h2{margin:0;font-size:20px}
+.stars-lab-warning{border-left:4px solid #e3b34d;background:#39332b;padding:10px 12px;line-height:1.5}
+.stars-lab-controls{display:flex;gap:8px;flex-wrap:wrap}
+.stars-lab-controls button{font-size:12px;background:#244769;padding:9px 12px;border-radius:7px}
+#stars-lab-status,#stars-lab-count{padding:8px;color:#d4f2e6}
+#stars-lab-log{max-height:190px;overflow:auto;border:1px solid #38516b;border-radius:8px;padding:12px 12px 12px 34px;line-height:1.6}
+
+/* Original lightweight privacy settings inspired by AyuGram/exDesktop; no OS capture hook. */
+.community-settings{border-top:1px solid #334f68;border-bottom:1px solid #334f68;margin:8px 10px;padding:6px 2px}
+.community-settings .privacy-toggle{margin:4px 0;padding:5px}
+#compose-counter{font-size:11px;color:#abc7dc;white-space:nowrap;padding:6px 4px}
+@media(max-width:800px){#compose-counter{order:2}}
+
+/* Manual, one-time server-side TDLib scheduling. */
+.schedule-label{display:flex;align-items:center;gap:5px;font-size:11px;color:#9db6d2}
+.schedule-label input{width:180px;max-width:42vw;padding:5px;background:#142940;border:1px solid #55718c;color:#fff;border-radius:6px}
+#schedule-send{padding:7px 9px;font-size:11px;background:#28577a}
+
+/* Static browser TDWeb mode, responsive without extra JavaScript frameworks. */
+.browser-notice{margin:0;padding:10px 24px;background:#12334d;border-bottom:1px solid #397da5;color:#d6eeff;line-height:1.45;font-size:12px}
+body:has(.browser-notice) main{height:calc(100dvh - 140px)}
+@media(max-width:850px){
+ body:has(.browser-notice) header{gap:8px;padding:10px 14px;flex-wrap:wrap}
+ body:has(.browser-notice) header #status{margin-left:0}
+ body:has(.browser-notice) main{height:auto;min-height:calc(100dvh - 140px)}
+ body:has(.browser-notice) #messenger{grid-template-columns:minmax(200px,36%) minmax(0,1fr)}
+ body:has(.browser-notice) #compose{flex-wrap:wrap}
+}
+@media(max-width:570px){
+ body:has(.browser-notice) #messenger{display:flex;flex-direction:column;min-height:75dvh}
+ body:has(.browser-notice) #messenger aside{max-height:38dvh;border-bottom:1px solid #314058}
+ body:has(.browser-notice) #messenger .conversation{min-height:55dvh}
+ body:has(.browser-notice) #messages{min-height:30dvh}
+}
+
+.foreign-manager{margin:5px 10px;padding:10px 12px;border:1px solid #405b7c;
+  border-radius:12px;background:#192b42;font-size:12px}
+.foreign-manager summary{cursor:pointer;font-weight:700;color:#e0edff}
+.foreign-manager p{line-height:1.5;color:#ccddee;overflow-wrap:anywhere}
+.foreign-manager label{display:block;margin:8px 0;color:#b7cde7}
+.foreign-manager select{display:block;max-width:100%;width:100%;background:#15253d;
+ color:#f0f6fe;padding:8px;border:1px solid #49698e;border-radius:8px}
+.foreign-manager button{padding:8px;margin:8px 0}
+
+/* Session-only signed WASM extension manager, not a privileged Telegram plugin API. */
+.signed-wasm-manager{margin:8px 10px;padding:10px 12px;border:1px solid #477b88;
+  border-radius:12px;background:#173041;font-size:12px;color:#e9f5fd}
+.signed-wasm-manager summary{cursor:pointer;font-weight:700;color:#a7edda}
+.signed-wasm-manager p{line-height:1.5;color:#cfe5ef;overflow-wrap:anywhere}
+.signed-wasm-manager label{display:block;margin:8px 0;color:#d1ebf4}
+.signed-wasm-manager .signed-wasm-check{display:flex;gap:8px;align-items:flex-start;line-height:1.4}
+.signed-wasm-manager input[type=file],.signed-wasm-manager select,
+.signed-wasm-manager textarea{display:block;width:100%;max-width:100%;min-width:0;
+  margin-top:4px;padding:8px;background:#112738;border:1px solid #527b92;
+  color:#fff;border-radius:7px;overflow-wrap:anywhere}
+.signed-wasm-manager .signed-wasm-check input{flex:none}
+.signed-wasm-manager button{margin:5px 5px 5px 0;padding:8px;
+  border-radius:7px;background:#215c6d;color:#fff;max-width:100%;white-space:normal}
+.signed-wasm-manager button:disabled{opacity:.5;cursor:not-allowed}
+.signed-wasm-actions{display:flex;flex-wrap:wrap;gap:3px}
+#signed-plugin-details{font-family:monospace;font-size:10px;overflow-wrap:anywhere}
+#signed-plugin-preview{min-height:80px;resize:vertical}
+#signed-plugin-status{border-left:3px solid #67b49f;padding:8px;background:#132838;min-height:3em}
+
+/* Accessible, persistent locale control, shared between desktop WebView and TDWeb. */
+.app-language-choice { display:inline-flex; align-items:center; gap:.5rem; margin-inline:.5rem; font-size:.86rem; white-space:nowrap; }
+.app-language-choice select { width:auto; min-width:8rem; max-width:12rem; border:1px solid #7287ac; border-radius:.55rem; background:#101f32; color:#fff; padding:.38rem; font:inherit; }
+.app-language-choice select:focus-visible { outline:3px solid #9dbdff; outline-offset:2px; }
+@media (max-width:690px) { .app-language-choice { margin-inline:0; } .app-language-choice select { min-width:6rem; } }
+
+/* Opt-in session-only Ghost Mode text journal (no persistent storage). */
+.ghost-journal-panel{border-top:1px solid #314058;padding:7px 14px;color:#c9dbea;font-size:12px}
+.ghost-journal-panel summary{cursor:pointer;padding:6px 0}
+.ghost-journal-panel p{font-size:11px;line-height:1.45;color:#8fa7c3}
+.ghost-journal-list{max-height:180px;overflow-y:auto;overflow-wrap:anywhere}
+.ghost-journal-entry{border:1px solid #405572;border-radius:8px;padding:8px;margin:5px 0;white-space:pre-wrap}
+.ghost-journal-entry small{display:block;color:#b2c9df;margin-bottom:4px}
+.ghost-journal-panel button{margin:5px 0;padding:6px 10px;background:#344b64;font-size:12px}
