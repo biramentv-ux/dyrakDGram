@@ -88,9 +88,27 @@ class _MobileHomeState extends State<MobileHome> {
   final _globalQuery = TextEditingController();
   final _ghostPassphrase = TextEditingController();
   bool _testDc = false;
+  late String _lastAuthorizationState;
+
+  @override
+  void initState() {
+    super.initState();
+    _lastAuthorizationState = widget.controller.authorizationState;
+    widget.controller.addListener(_clearAuthInputOnTransition);
+  }
+
+  void _clearAuthInputOnTransition() {
+    final next = widget.controller.authorizationState;
+    if (next == _lastAuthorizationState) return;
+    _lastAuthorizationState = next;
+    // The one-time code must never outlive the current authorization state.
+    _authValue.clear();
+    _lastName.clear();
+  }
 
   @override
   void dispose() {
+    widget.controller.removeListener(_clearAuthInputOnTransition);
     _apiId.dispose();
     _apiHash.dispose();
     _authValue.dispose();
@@ -379,10 +397,32 @@ class _MobileHomeState extends State<MobileHome> {
       children: [
         const I18nText('Вход в Telegram', style: TextStyle(fontSize: 24)),
         const SizedBox(height: 24),
+        if (state == 'authorizationStateWaitPhoneNumber') ...[
+          const I18nText(
+            'Въведи номер с международен код. Telegram определя дали кодът ще пристигне чрез SMS или друг метод.',
+          ),
+          const SizedBox(height: 14),
+        ],
+        if (state == 'authorizationStateWaitCode') ...[
+          Text(widget.controller.codeDeliveryChannel == null
+            ? AppLanguage.t('Въведи кода за вход, изпратен от Telegram.')
+            : AppLanguage.t('Telegram изпрати код чрез {channel}.', {
+                'channel': AppLanguage.t(widget.controller.codeDeliveryChannel!)
+              })),
+          const SizedBox(height: 10),
+        ],
         TextField(
           controller: _authValue,
           obscureText: field.$2,
-          autofillHints: field.$2 ? null : const [],
+          keyboardType: state == 'authorizationStateWaitPhoneNumber'
+              ? TextInputType.phone
+              : state == 'authorizationStateWaitCode' &&
+                      widget.controller.codeIsNumeric
+                  ? TextInputType.number
+                  : TextInputType.text,
+          autofillHints: state == 'authorizationStateWaitCode'
+              ? const [AutofillHints.oneTimeCode]
+              : field.$2 ? null : const [],
           decoration: InputDecoration(
             labelText: AppLanguage.t(field.$1),
             border: const OutlineInputBorder(),
@@ -404,6 +444,37 @@ class _MobileHomeState extends State<MobileHome> {
           onPressed: _submitAuth,
           child: const I18nText('Продължи'),
         ),
+        if (state == 'authorizationStateWaitCode') ...[
+          const SizedBox(height: 12),
+          Text(widget.controller.nextCodeDeliveryChannel == null
+              ? AppLanguage.t('Telegram не е разрешил повторно изпращане на код.')
+              : AppLanguage.t('Следващ възможен метод: {channel}.', {
+                  'channel': AppLanguage.t(widget.controller.nextCodeDeliveryChannel!)
+                })),
+          const SizedBox(height: 6),
+          FilledButton.tonal(
+            onPressed: widget.controller.canResendAuthenticationCode
+                ? () {
+                    try {
+                      widget.controller.resendAuthenticationCode();
+                    } catch (err) {
+                      _showError(err);
+                    }
+                  }
+                : null,
+            child: Text(widget.controller.codeResendSeconds > 0 &&
+                        widget.controller.nextCodeDeliveryChannel != null
+              ? AppLanguage.t('Повторно изпращане след {seconds} сек.', {
+                  'seconds': widget.controller.codeResendSeconds
+                })
+              : AppLanguage.t('Изпрати код отново')),
+          ),
+          const SizedBox(height: 8),
+          const I18nText(
+            'Telegram определя дали кодът пристига чрез SMS, в приложението или по друг метод. SMS не може да бъде гарантиран.',
+            style: TextStyle(fontSize: 12),
+          ),
+        ],
       ],
     );
   }
