@@ -4,13 +4,22 @@ import assert from 'node:assert/strict';
 import {generateKeyPairSync, sign, createHash} from 'node:crypto';
 import {canonical} from '../scripts/plugin_security.mjs';
 import {verifyCiRuns,verifyDeviceReceipts,verifyFeatureCoverage,
-  DEVICE_TESTS,verifyScopedInventory,verifyCommunityScope} from '../scripts/release_gate.mjs';
+  verifyReleaseEvidence,DEVICE_TESTS,verifyScopedInventory,verifyCommunityScope} from '../scripts/release_gate.mjs';
 const sha='a'.repeat(40);
 function runs() {return {workflow_runs:[
   ...['Telegram Desktop checks','iOS and Android mobile source checks','CodeQL Advanced','Telegram Browser TDWeb checks']
     .map((name,i)=>({name,head_sha:sha,head_branch:'main',
       event:'push',status:'completed',conclusion:'success',id:100+i})),
 ]};}
+test('strict production gate refuses any missing independently signed dependency audit',()=>{
+  const qaTrust={schema_version:1,revoked_keys:[],trusted_keys:{}};
+  assert.throws(()=>verifyReleaseEvidence({
+    catalog:null,scope:null,matrix:null,community:null,
+    receipts:null,qaTrust,dependencyReviews:{schema_version:1,reviews:[]},
+    artifactManifest:null,commitSha:sha
+  }),/Missing independently reviewed dependencies/);
+});
+
 test('requires both CI suites + CodeQL success on the same main commit',()=>{
   assert.equal(Object.keys(verifyCiRuns(runs(),sha)).length,4);
   const bad=runs();bad.workflow_runs[1].head_sha='b'.repeat(40);
