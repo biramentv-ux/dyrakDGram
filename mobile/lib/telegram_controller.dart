@@ -181,6 +181,9 @@ class TelegramController extends ChangeNotifier {
   Completer<String>? _pendingGlobalOpen;
   String? _pendingGlobalChatId;
   TdObject? _pendingGlobalMessage;
+  Completer<String>? _pendingSecretCreate;
+  String? _pendingSecretExtra;
+  int _secretSearchEpoch=0;
   final Map<int, String> completedFiles = <int, String>{};
   String? pendingReplyMessageId;
 
@@ -333,6 +336,8 @@ class TelegramController extends ChangeNotifier {
   void selectChat(String id) {
     if (!chats.containsKey(id)) throw ArgumentError('Unknown chat');
     signedWasm.cancelActive('Chat changed');
+    _secretSearchEpoch++;
+    searchResults.clear();
     activeChatId = id;
     messages.putIfAbsent(id, () => <TdObject>[]);
     _requestHistory(id, 0);
@@ -549,18 +554,57 @@ class TelegramController extends ChangeNotifier {
     });
   }
 
+  Future<String> createSecretChatFromPrivate(String chatId) {
+    if (authorizationState != 'authorizationStateReady') {
+      throw StateError('Telegram account not ready');
+    }
+    final chat=chats[chatId], type=chat?['type'];
+    if (type is! Map || type['@type']!='chatTypePrivate') {
+      throw StateError('Secret Chats can start only from private contacts');
+    }
+    final id=type['user_id'];
+    final userId=id is int ? id : int.tryParse(id?.toString()??'');
+    if (userId==null || userId<=0 || _pendingSecretCreate!=null) {
+      throw StateError('Invalid recipient or ongoing secret chat');
+    }
+    final pending=Completer<String>();
+    _pendingSecretCreate=pending;
+    _pendingSecretExtra='mobile-secret-create:'+(++_sequence).toString();
+    transport.send({
+      '@type':'createNewSecretChat','user_id':userId,
+      '@extra':_pendingSecretExtra,
+    });
+    return pending.future.timeout(const Duration(seconds:15),onTimeout:(){
+      if (identical(_pendingSecretCreate,pending)){
+        _pendingSecretCreate=null;_pendingSecretExtra=null;
+      }
+      throw StateError('Telegram Secret Chat creation timed out');
+    });
+  }
+
   void searchChat(String query) {
     final chat = activeChatId;
     if (chat == null || query.trim().isEmpty || query.length > 200) return;
     searchResults.clear();
-    send('searchChatMessages', {
-      'chat_id': numericId(chat),
-      'query': query.trim(),
-      'sender_id': null,
-      'from_message_id': 0,
-      'offset': 0,
-      'limit': 50,
-    });
+    final secret=chats[chat]?['type'] is Map &&
+        (chats[chat]?['type'] as Map)['@type']=='chatTypeSecret';
+    if(secret){
+      final epoch=++_secretSearchEpoch;
+      transport.send({
+        '@type':'searchSecretMessages','chat_id':numericId(chat),
+        'query':query.trim(),'offset':'','limit':50,
+        '@extra':'mobile-secret-search:$epoch:$chat',
+      });
+    }else{
+      send('searchChatMessages', {
+        'chat_id': numericId(chat),
+        'query': query.trim(),
+        'sender_id': null,
+        'from_message_id': 0,
+        'offset': 0,
+        'limit': 50,
+      });
+    }
   }
 
   static int? fileIdForMessage(TdObject message) {
