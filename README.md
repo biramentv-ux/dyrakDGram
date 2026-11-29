@@ -81,6 +81,23 @@ The original 105 plugin names are audited in [the explicit platform catalogue](s
 
 The source contains initial **session-only** streamer UI redaction, unread-only chat filtering, Unicode composer counter and opt-in send confirmation on desktop and Flutter. These do not equal complete upstream feature parity or OS-level recording protection. All 64 non-duplicated upstream-inspired product capabilities, platform evidence and GPL/MIT boundaries are tracked in [the integration inventory](docs/AYUGRAM_EXDESKTOP_INTEGRATION.md).
 
+## 📱 Telegram login by QR code (browser source increment)
+
+The web TDWeb client now offers **📱 Вход с QR код** at the phone-login
+stage after configuring your own Telegram API ID and hash. It asks official
+TDLib to issue `tg://login?token=…`, renders a scannable QR code **locally**
+using pinned MIT `qrcode-generator`, and refreshes the image whenever TDLib
+rotates the link. Open Telegram on a **previously authorized phone** →
+Settings → Devices → Link Desktop Device, scan and approve. The QR token is
+never sent to a QR image service, logged, inserted into a link or saved in
+browser storage; its canvas is wiped on authorization changes.
+
+**Release gate:** source and mock/browser tests are not proof of a live
+Telegram-account login. Test real account confirmation, token expiration,
+2FA, log-out and session revocation with consenting users before calling
+this a production-ready authentication flow. See
+[QR login and browser setup](docs/BROWSER_APP.md).
+
 ## 🌐 Browser app (TDLib in WebAssembly)
 
 The same conversation UI can be packaged as a static **browser app** using the official MIT-licensed `tdweb` wrapper. It needs HTTPS (or localhost), users' own Telegram API credentials and Telegram login; no dyrakDGram server stores or relays their messages. The web mode uses a separate ephemeral browser TDLib instance, supports only the narrow signed zero-import WASM text-transform Worker after opt-in, and excludes native desktop pickers, general-purpose executable plugins and multi-profile switching. It is **not** claimed browser production-ready without network, device and dependency review.
