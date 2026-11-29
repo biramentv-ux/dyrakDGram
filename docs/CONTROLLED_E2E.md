@@ -6,7 +6,7 @@ The two probes use official td_json_client_* functions and **two different test 
 
 ## Before starting
 
-1. Build and verify the **official** TDLib shared library from https://github.com/tdlib/td; check its provenance and its native dependencies.
+1. Build and verify the **official** TDLib shared library from https://github.com/tdlib/td; check its provenance and native dependencies. Obtain its SHA-256 from an **independently reviewed build manifest or trusted release provenance**, then confirm the local binary matches it. For example, use PowerShell `(Get-FileHash -Algorithm SHA256 "C:\\TDLib\\tdjson.dll").Hash` and compare with that trusted manifest. **Hashing an untrusted binary and blindly using its own digest is not provenance verification.** Every command below requires `--library-sha256 VERIFIED_OFFICIAL_TDLIB_SHA256` and refuses a mismatch before loading any native code or prompting for credentials.
 2. Install Python 3.10+ with its standard library. Run the no-login ABI check first:
    python scripts/tdlib_native_smoke.py --library ABSOLUTE_PATH_TO_LIBTDJSON
 3. Obtain your own Telegram API ID/hash from https://my.telegram.org. Use two **different controlled test accounts**. Do not use an important personal account for this test. Telegram test data can be wiped.
@@ -19,8 +19,8 @@ Each consenting test participant must know the **other** account's numeric
 Telegram user ID. Resolve both IDs in separate state directories first:
 
 ```powershell
-python scripts/tdlib_e2e.py --mode identify --library "C:\TDLib\tdjson.dll" --data-dir "C:\TelegramTests\receiver" --api-id YOUR_API_ID
-python scripts/tdlib_e2e.py --mode identify --library "C:\TDLib\tdjson.dll" --data-dir "C:\TelegramTests\sender" --api-id YOUR_API_ID
+python scripts/tdlib_e2e.py --mode identify --library "C:\TDLib\tdjson.dll" --library-sha256 VERIFIED_OFFICIAL_TDLIB_SHA256 --data-dir "C:\TelegramTests\receiver" --api-id YOUR_API_ID
+python scripts/tdlib_e2e.py --mode identify --library "C:\TDLib\tdjson.dll" --library-sha256 VERIFIED_OFFICIAL_TDLIB_SHA256 --data-dir "C:\TelegramTests\sender" --api-id YOUR_API_ID
 ```
 
 Identity-only mode does not send anything. Its success **must never count**
@@ -42,7 +42,7 @@ or share it beyond the controlled test.
 
 With separate TDLib account state and local database passphrase:
 
-    python scripts/tdlib_e2e.py --mode receive --library "C:\TDLib\tdjson.dll" --data-dir "C:\TelegramTests\receiver" --api-id YOUR_API_ID --peer-user-id SENDER_USER_ID --marker "DGTEST-0123456789abcdef" --evidence "C:\TelegramTests\receiver-result.json"
+    python scripts/tdlib_e2e.py --mode receive --library "C:\TDLib\tdjson.dll" --library-sha256 VERIFIED_OFFICIAL_TDLIB_SHA256 --data-dir "C:\TelegramTests\receiver" --api-id YOUR_API_ID --peer-user-id SENDER_USER_ID --marker "DGTEST-0123456789abcdef" --evidence "C:\TelegramTests\receiver-result.json"
 
 It prompts locally for API hash and Telegram codes. Do not put passwords or hashes on the command line. Once authorized, it prints the controlled recipient's **numeric user ID**. The receiver accepts only a fresh incoming message with **exact** expected text and sender ID, then confirms via official TDLib that its chat is a private conversation with that peer. Forwarded copies and group chats cannot count. Received text is not printed.
 
@@ -50,7 +50,7 @@ It prompts locally for API hash and Telegram codes. Do not put passwords or hash
 
 Use a second, different account and a different local state directory:
 
-    python scripts/tdlib_e2e.py --mode send --library "C:\TDLib\tdjson.dll" --data-dir "C:\TelegramTests\sender" --api-id YOUR_API_ID --peer-user-id RECEIVER_USER_ID --marker "DGTEST-0123456789abcdef" --evidence "C:\TelegramTests\sender-result.json"
+    python scripts/tdlib_e2e.py --mode send --library "C:\TDLib\tdjson.dll" --library-sha256 VERIFIED_OFFICIAL_TDLIB_SHA256 --data-dir "C:\TelegramTests\sender" --api-id YOUR_API_ID --peer-user-id RECEIVER_USER_ID --marker "DGTEST-0123456789abcdef" --evidence "C:\TelegramTests\sender-result.json"
 
 The sender calls official createPrivateChat/sendMessage and requires the pending outgoing message ID to match updateMessageSendSucceeded.old_message_id, the exact destination chat ID and exact text. Out-of-order acknowledgments are supported; unrelated successful sends are not proof. If test data centers reject delivery, the probe fails rather than simulating it.
 
