@@ -19,7 +19,7 @@ Source-level policy and tests: `scripts/mobile_platform_audit.py`. Run after Flu
 ## Plugin privacy boundaries
 - v1 JSON templates are plain local **user text**, not arbitrary programs or a filesystem export tool. They are account-scoped and excluded from iOS cloud backup, but template files are **not independently encrypted**. Device-level at-rest encryption and app-private paths reduce risk, but may not satisfy stronger threat models.
 - Imported text is untrusted, never HTML rendered, cannot request TDLib credentials and never auto-sends.
-- Signed v2 manifests have a verifiable hash and per-version opt-in in the **offline preflight auditor only**. No code sandbox is currently available.
+- Signed v2 `wasm_pure` packages can run only in the **separate Node desktop reference subprocess**, with explicit version-bound grants, no WASM imports, bounded memory and kill-on-revoke. The desktop Tauri UI, mobile and browser do **not** expose this runner. This is not an independently audited OS/kernel sandbox; see [SIGNED_WASM_PLUGINS.md](SIGNED_WASM_PLUGINS.md).
 - Historical payment bypass, Spotify media download and unreviewed Python image-generation packages remain disabled. No Premium/Stars or music license rights can be locally forged.
 
 Source code checks cannot certify any of: runtime App Store entitlements, physical encrypted storage access, malicious app IPC, real backup restore, battery use, storage migration, proprietary license compliance, or user privacy audit. Require human security review and physical E2E QA evidence prior to publishing.

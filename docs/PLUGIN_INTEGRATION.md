@@ -2,9 +2,9 @@
 
 The original 105-plugin catalogue is a **historical product proposal**, not code that runs on Windows, macOS, Linux, Android or iOS. See the machine-readable [105-entry audit](../shared/plugins/legacy_catalog.json). Two utility entries were never named in the original list; they are clearly labeled unspecified rather than invented as finished features.
 
-## Currently supported executable surface
+## Currently supported surfaces
 
-**Only a restrictive JSON data-only message template manifest (schema v1)** is supported. The desktop app has an OS-owned import picker and an isolated, per-desktop-profile Rust validator/store. Mobile now has the same schema in source, using the OS picker, app-private files isolated by production/test Telegram environment, with explicit insertion into the composer. Real-device verification remains outstanding. Neither platform executes third-party JavaScript, Python, Rust plugins or network imports. The plugin has **no Telegram send capability**: the user must review and press Send.
+**The applications still support only restrictive JSON data-only message templates (schema v1).** A separate desktop Node.js reference runtime can now execute precisely scoped signed `wasm_pure` text-transformation modules in a child process. It is **not wired to the Tauri/Flutter/web clients**; see [SIGNED_WASM_PLUGINS.md](SIGNED_WASM_PLUGINS.md). The desktop app has an OS-owned import picker and an isolated, per-desktop-profile Rust validator/store. Mobile now has the same schema in source, using the OS picker, app-private files isolated by production/test Telegram environment, with explicit insertion into the composer. Real-device verification remains outstanding. Neither platform executes third-party JavaScript, Python, Rust plugins or network imports. The plugin has **no Telegram send capability**: the user must review and press Send.
 
 ### Runtime trust boundaries
 
@@ -15,7 +15,7 @@ The original 105-plugin catalogue is a **historical product proposal**, not code
 - Enable/disable is per profile/environment; disabled templates disappear from composer, but their inert source files can be retained.
 - No auto-send, auto-post, arbitrary file paths from rendered frontend, arbitrary native FFI, Python execution, remote model downloading, or background automation.
 - The names `FakePaymentInterceptorPlugin`, `MK_FuckPaymentsPlugin`, `UnlockStarsContentPlugin`, `LocalTelegramPremiumPlugin` are **disabled archival examples** and cannot alter Telegram server entitlements. `SpotyDown` is not a validated licensed Spotify downloader. `NSFWImageGenerator` is an unreviewed separate prototype, **not** a mobile plugin.
-- Future executable extensions require signed packages, per-capability prompts, genuine OS sandbox isolation, crash/process boundaries, strict origin policy, reviewed updates, revocation and independent penetration testing. Source-only mock tests cannot certify this.
+- Expanding executable extensions to the application UIs requires per-capability prompts, verified platform sandbox boundaries, reviewed updates, revocation and independent penetration testing. The new Node-only WASM subprocess runner meets only a narrow portion of this milestone and is not yet an OS-certified sandbox. Source-only mock tests cannot certify this.
 
 ## 100% acceptance criteria
 
