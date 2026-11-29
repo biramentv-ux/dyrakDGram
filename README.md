@@ -75,3 +75,7 @@ The source contains initial **session-only** streamer UI redaction, unread-only 
 The same conversation UI can be packaged as a static **browser app** using the official MIT-licensed `tdweb` wrapper. It needs HTTPS (or localhost), users' own Telegram API credentials and Telegram login; no dyrakDGram server stores or relays their messages. The web mode uses a separate ephemeral browser TDLib instance and intentionally excludes native desktop pickers, executable plugins and multi-profile switching. It is **not** claimed browser production-ready without network, device and dependency review.
 
 See [setup, security boundaries and opt-in GitHub Pages deployment](docs/BROWSER_APP.md). Static Pages cannot perform native Tauri IPC; the browser bundle includes TDWeb Worker/WASM assets and must not be replaced with `web/app/index.html` alone.
+
+## exDesktop .plugin / .elyx / .eaf package inspection
+
+The desktop and mobile source now support **user-initiated format inspection and per-account SHA-256 quarantine** of these real third-party packages. **They are never executed.** This is not a Python plugin runtime, native sandbox, or exDesktop-compatible hook system. See [format/quarantine integration and limits](docs/EXDESKTOP_FORMAT_QUARANTINE.md).

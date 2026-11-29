@@ -76,3 +76,7 @@ The message composer has a calendar action with native Flutter date/time selecti
 ## Opt-in credential safety warning
 
 The settings include a local-only draft check for common API token and password patterns. When enabled, flagged text requires an extra confirmation before normal or scheduled send. The displayed warning **never includes the matched secret**. No storage or telemetry is added. This is heuristic assistance, not a complete credential scanning product.
+
+## Inert third-party plugin quarantine
+
+After verified Telegram authorization, use **Плъгини → Провери .plugin / .elyx / .eaf** to inspect file structure, view account-scoped SHA-256 quarantine entries and remove them. Python and Elyx code is not executed, and no Telegram hooks are installed. See [format details](../docs/EXDESKTOP_FORMAT_QUARANTINE.md).
