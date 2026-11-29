@@ -4,7 +4,7 @@
 
 > **Development / Alpha 0.4.0-alpha.2.** This branch is not a completed Telegram Desktop replacement. It builds in CI but has not yet passed a native TDLib end-to-end login test or a security review. Please use a dedicated test account until the production release gates are met.
 
-[Alpha releases](https://github.com/biramentv-ux/dyrakDGram/releases) · [Release instructions](docs/RELEASE_ALPHA.md) · [Technical guide](docs/TELEGRAM_CLIENT.md) · [Native TDLib installation](docs/NATIVE_TDLIB.md) · [Delivery roadmap](docs/ROADMAP.md) · [Test plan](docs/TEST_PLAN.md) · [Controlled native TDLib E2E](docs/CONTROLLED_E2E.md) · [Security boundaries](docs/SECURITY_MODEL.md)
+[Browser TDWeb alpha setup](docs/BROWSER_APP.md) · [Alpha releases](https://github.com/biramentv-ux/dyrakDGram/releases) · [Release instructions](docs/RELEASE_ALPHA.md) · [Technical guide](docs/TELEGRAM_CLIENT.md) · [Native TDLib installation](docs/NATIVE_TDLIB.md) · [Delivery roadmap](docs/ROADMAP.md) · [Test plan](docs/TEST_PLAN.md) · [Controlled native TDLib E2E](docs/CONTROLLED_E2E.md) · [Security boundaries](docs/SECURITY_MODEL.md)
 
 ## Implemented
 
@@ -69,3 +69,9 @@ The original 105 plugin names are audited in [the explicit platform catalogue](s
 ## AyuGram / exDesktop-inspired independent development
 
 The source contains initial **session-only** streamer UI redaction, unread-only chat filtering, Unicode composer counter and opt-in send confirmation on desktop and Flutter. These do not equal complete upstream feature parity or OS-level recording protection. All 64 non-duplicated upstream-inspired product capabilities, platform evidence and GPL/MIT boundaries are tracked in [the integration inventory](docs/AYUGRAM_EXDESKTOP_INTEGRATION.md).
+
+## 🌐 Browser app (TDLib in WebAssembly)
+
+The same conversation UI can be packaged as a static **browser app** using the official MIT-licensed `tdweb` wrapper. It needs HTTPS (or localhost), users' own Telegram API credentials and Telegram login; no dyrakDGram server stores or relays their messages. The web mode uses a separate ephemeral browser TDLib instance and intentionally excludes native desktop pickers, executable plugins and multi-profile switching. It is **not** claimed browser production-ready without network, device and dependency review.
+
+See [setup, security boundaries and opt-in GitHub Pages deployment](docs/BROWSER_APP.md). Static Pages cannot perform native Tauri IPC; the browser bundle includes TDWeb Worker/WASM assets and must not be replaced with `web/app/index.html` alone.

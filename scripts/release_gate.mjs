@@ -8,6 +8,7 @@ export const CI_REQUIRED = [
   'Telegram Desktop checks',
   'iOS and Android mobile source checks',
   'CodeQL Advanced',
+  'Telegram Browser TDWeb checks',
 ];
 export const DEVICE_TESTS = [
   'import', 'persistence', 'wrong_schema', 'symlink_storage',
@@ -181,6 +182,22 @@ export function verifyCommunityScope(ledger, {release=false,commitSha=null}={}) 
      !Array.isArray(ledger.features) || ledger.features.length!==64) {
     throw Error('64-item community feature acceptance ledger missing');
   }
+  const web=ledger.browser_release_gate;
+  if(!web || web.schema_version!==1 ||
+     !Array.isArray(web.feature_browser_evidence)) {
+    throw Error('Independent browser release provenance ledger missing');
+  }
+  if(release) {
+    if(web.exact_commit_sha!==commitSha || !SHA64.test(web.artifact_sha256||'') ||
+       !Number.isSafeInteger(web.browser_ci_run_id) ||
+       !web.audited_tdweb_version || !/^https:\/\//.test(web.hosted_https_origin||'') ||
+       !web.chromium_real_login_verified || !web.firefox_real_login_verified ||
+       !web.safari_iphone_real_login_verified ||
+       !web.account_logout_and_storage_reviewed ||
+       !web.independent_review_approved) {
+      throw Error('Browser live-login, origin and signed artifact release checks are missing');
+    }
+  }
   const seen=new Set(),counts={};
   let eligible=0;
   for(const entry of ledger.features){
@@ -189,7 +206,8 @@ export function verifyCommunityScope(ledger, {release=false,commitSha=null}={}) 
        !entry.data_handling?.account_isolation || !entry.consent?.activation ||
        !entry.release_review || !entry.platform_behavior ||
        !RELEASE_PLATFORMS.every(p=>entry.platform_behavior[p] &&
-          entry.platforms?.[p])) {
+          entry.platforms?.[p]) ||
+       !entry.platform_behavior.web || !entry.platforms.web) {
       throw Error('Incomplete or duplicated 64-feature acceptance entry');
     }
     seen.add(entry.id);

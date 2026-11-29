@@ -67,3 +67,20 @@ header #status{margin-left:0}
 .schedule-label{display:flex;align-items:center;gap:5px;font-size:11px;color:#9db6d2}
 .schedule-label input{width:180px;max-width:42vw;padding:5px;background:#142940;border:1px solid #55718c;color:#fff;border-radius:6px}
 #schedule-send{padding:7px 9px;font-size:11px;background:#28577a}
+
+/* Static browser TDWeb mode, responsive without extra JavaScript frameworks. */
+.browser-notice{margin:0;padding:10px 24px;background:#12334d;border-bottom:1px solid #397da5;color:#d6eeff;line-height:1.45;font-size:12px}
+body:has(.browser-notice) main{height:calc(100dvh - 140px)}
+@media(max-width:850px){
+ body:has(.browser-notice) header{gap:8px;padding:10px 14px;flex-wrap:wrap}
+ body:has(.browser-notice) header #status{margin-left:0}
+ body:has(.browser-notice) main{height:auto;min-height:calc(100dvh - 140px)}
+ body:has(.browser-notice) #messenger{grid-template-columns:minmax(200px,36%) minmax(0,1fr)}
+ body:has(.browser-notice) #compose{flex-wrap:wrap}
+}
+@media(max-width:570px){
+ body:has(.browser-notice) #messenger{display:flex;flex-direction:column;min-height:75dvh}
+ body:has(.browser-notice) #messenger aside{max-height:38dvh;border-bottom:1px solid #314058}
+ body:has(.browser-notice) #messenger .conversation{min-height:55dvh}
+ body:has(.browser-notice) #messages{min-height:30dvh}
+}

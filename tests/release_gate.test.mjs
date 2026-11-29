@@ -7,12 +7,12 @@ import {verifyCiRuns,verifyDeviceReceipts,verifyFeatureCoverage,
   DEVICE_TESTS,verifyScopedInventory,verifyCommunityScope} from '../scripts/release_gate.mjs';
 const sha='a'.repeat(40);
 function runs() {return {workflow_runs:[
-  ...['Telegram Desktop checks','iOS and Android mobile source checks','CodeQL Advanced']
+  ...['Telegram Desktop checks','iOS and Android mobile source checks','CodeQL Advanced','Telegram Browser TDWeb checks']
     .map((name,i)=>({name,head_sha:sha,head_branch:'main',
       event:'push',status:'completed',conclusion:'success',id:100+i})),
 ]};}
 test('requires both CI suites + CodeQL success on the same main commit',()=>{
-  assert.equal(Object.keys(verifyCiRuns(runs(),sha)).length,3);
+  assert.equal(Object.keys(verifyCiRuns(runs(),sha)).length,4);
   const bad=runs();bad.workflow_runs[1].head_sha='b'.repeat(40);
   assert.throws(()=>verifyCiRuns(bad,sha),/Missing/);
   const stale=runs();stale.workflow_runs[0].status='in_progress';
@@ -87,7 +87,7 @@ test('64-feature release gate never confuses source acceptance with physical app
   assert.deepEqual(verifyCommunityScope(ledger),{
     community_claims:64,eligible_capabilities:62,blocked_claims:2
   });
-  assert.throws(()=>verifyCommunityScope(ledger,{release:true,commitSha:sha}),/independently approved/);
+  assert.throws(()=>verifyCommunityScope(ledger,{release:true,commitSha:sha}),/Browser live-login/);
   const clone=structuredClone(ledger);
   clone.features[0].release_review.owner_approved=true;
   clone.features[0].status='device_verified';
@@ -98,5 +98,17 @@ test('64-feature release gate never confuses source acceptance with physical app
   assert.throws(()=>verifyCommunityScope(blocked),/Blocked Telegram restrictions/);
   const incomplete=structuredClone(ledger);
   delete incomplete.features[2].acceptance.negative;
+  assert.throws(()=>verifyCommunityScope(incomplete),/Incomplete or duplicated/);
+});
+
+test('the sixth web platform cannot be certified from a static bundle alone',()=>{
+  const ledger=JSON.parse(readFileSync(new URL('../shared/community_feature_matrix.json',import.meta.url),'utf8'));
+  assert.deepEqual(verifyCommunityScope(ledger),{
+    community_claims:64,eligible_capabilities:62,blocked_claims:2
+  });
+  assert.throws(()=>verifyCommunityScope(ledger,{release:true,commitSha:sha}),
+    /Browser live-login/);
+  const incomplete=structuredClone(ledger);
+  delete incomplete.features[0].platform_behavior.web;
   assert.throws(()=>verifyCommunityScope(incomplete),/Incomplete or duplicated/);
 });

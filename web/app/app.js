@@ -1,7 +1,9 @@
 // Real Telegram state only. No demo chats. User strings use textContent.
 const $ = (id) => document.getElementById(id);
-const invoke = window.__TAURI__?.tauri?.invoke;
-const listen = window.__TAURI__?.event?.listen;
+// Native Tauri and TDWeb browser mode share one controlled command contract.
+const bridge = window.__TAURI__ || window.DyrakWebRuntime;
+const invoke = bridge?.tauri?.invoke;
+const listen = bridge?.event?.listen;
 const chats = new Map();
 const messages = new Map();
 const history = new Map();
@@ -1078,7 +1080,7 @@ async function boot() {
   });
   updateCharacterCounter();
   if (!invoke || !listen) {
-    runtimeStatus("error: Отвори приложението чрез Tauri, не като обикновена HTML страница.");
+    runtimeStatus("error: Няма защитена връзка с TDLib. Използвай Tauri или браузърния TDWeb пакет.");
     return;
   }
   await listen("telegram:event", (event) => eventReceived(event.payload));

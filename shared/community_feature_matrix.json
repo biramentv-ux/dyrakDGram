@@ -29,7 +29,8 @@
         "macos": "unverified",
         "linux": "unverified",
         "android": "unverified",
-        "ios": "unverified"
+        "ios": "unverified",
+        "web": "unverified"
       },
       "signed_build_evidence": [],
       "physical_device_evidence": [],
@@ -91,6 +92,12 @@
           "current_source": "partial_source",
           "verified_on_device": false,
           "limitation": null
+        },
+        "web": {
+          "target": "planned",
+          "current_source": "not_verified_in_browser",
+          "verified_on_device": false,
+          "limitation": "Browser parity incomplete; TDWeb and browser security/storage limits apply."
         }
       },
       "release_review": {
@@ -112,7 +119,8 @@
         "macos": "unverified",
         "linux": "unverified",
         "android": "unverified",
-        "ios": "unverified"
+        "ios": "unverified",
+        "web": "unverified"
       },
       "signed_build_evidence": [],
       "physical_device_evidence": [],
@@ -174,6 +182,12 @@
           "current_source": "not_implemented",
           "verified_on_device": false,
           "limitation": null
+        },
+        "web": {
+          "target": "planned",
+          "current_source": "not_verified_in_browser",
+          "verified_on_device": false,
+          "limitation": "Browser parity incomplete; TDWeb and browser security/storage limits apply."
         }
       },
       "release_review": {
@@ -195,7 +209,8 @@
         "macos": "unverified",
         "linux": "unverified",
         "android": "unverified",
-        "ios": "unverified"
+        "ios": "unverified",
+        "web": "unverified"
       },
       "signed_build_evidence": [],
       "physical_device_evidence": [],
@@ -257,6 +272,12 @@
           "current_source": "not_implemented",
           "verified_on_device": false,
           "limitation": "No server presence anonymity guarantee"
+        },
+        "web": {
+          "target": "planned",
+          "current_source": "not_verified_in_browser",
+          "verified_on_device": false,
+          "limitation": "Browser parity incomplete; TDWeb and browser security/storage limits apply."
         }
       },
       "release_review": {
@@ -278,7 +299,8 @@
         "macos": "unverified",
         "linux": "unverified",
         "android": "unverified",
-        "ios": "unverified"
+        "ios": "unverified",
+        "web": "unverified"
       },
       "signed_build_evidence": [],
       "physical_device_evidence": [],
@@ -340,6 +362,12 @@
           "current_source": "source_implemented",
           "verified_on_device": false,
           "limitation": null
+        },
+        "web": {
+          "target": "planned",
+          "current_source": "not_verified_in_browser",
+          "verified_on_device": false,
+          "limitation": "Browser parity incomplete; TDWeb and browser security/storage limits apply."
         }
       },
       "release_review": {
@@ -361,7 +389,8 @@
         "macos": "unverified",
         "linux": "unverified",
         "android": "unverified",
-        "ios": "unverified"
+        "ios": "unverified",
+        "web": "unverified"
       },
       "signed_build_evidence": [],
       "physical_device_evidence": [],
@@ -423,6 +452,12 @@
           "current_source": "not_implemented",
           "verified_on_device": false,
           "limitation": null
+        },
+        "web": {
+          "target": "planned",
+          "current_source": "not_verified_in_browser",
+          "verified_on_device": false,
+          "limitation": "Browser parity incomplete; TDWeb and browser security/storage limits apply."
         }
       },
       "release_review": {
@@ -444,7 +479,8 @@
         "macos": "unverified",
         "linux": "unverified",
         "android": "unverified",
-        "ios": "unverified"
+        "ios": "unverified",
+        "web": "unverified"
       },
       "signed_build_evidence": [],
       "physical_device_evidence": [],
@@ -506,6 +542,12 @@
           "current_source": "not_implemented",
           "verified_on_device": false,
           "limitation": null
+        },
+        "web": {
+          "target": "planned",
+          "current_source": "not_verified_in_browser",
+          "verified_on_device": false,
+          "limitation": "Browser parity incomplete; TDWeb and browser security/storage limits apply."
         }
       },
       "release_review": {
@@ -527,7 +569,8 @@
         "macos": "unverified",
         "linux": "unverified",
         "android": "unverified",
-        "ios": "unverified"
+        "ios": "unverified",
+        "web": "unverified"
       },
       "signed_build_evidence": [],
       "physical_device_evidence": [],
@@ -589,6 +632,12 @@
           "current_source": "not_implemented",
           "verified_on_device": false,
           "limitation": null
+        },
+        "web": {
+          "target": "planned",
+          "current_source": "not_verified_in_browser",
+          "verified_on_device": false,
+          "limitation": "Browser parity incomplete; TDWeb and browser security/storage limits apply."
         }
       },
       "release_review": {
@@ -610,7 +659,8 @@
         "macos": "unverified",
         "linux": "unverified",
         "android": "unverified",
-        "ios": "unverified"
+        "ios": "unverified",
+        "web": "unverified"
       },
       "signed_build_evidence": [],
       "physical_device_evidence": [],
@@ -672,6 +722,12 @@
           "current_source": "not_implemented",
           "verified_on_device": false,
           "limitation": null
+        },
+        "web": {
+          "target": "planned",
+          "current_source": "not_verified_in_browser",
+          "verified_on_device": false,
+          "limitation": "Browser parity incomplete; TDWeb and browser security/storage limits apply."
         }
       },
       "release_review": {
@@ -693,7 +749,8 @@
         "macos": "unverified",
         "linux": "unverified",
         "android": "unverified",
-        "ios": "unverified"
+        "ios": "unverified",
+        "web": "unverified"
       },
       "signed_build_evidence": [],
       "physical_device_evidence": [],
@@ -755,6 +812,12 @@
           "current_source": "not_implemented",
           "verified_on_device": false,
           "limitation": null
+        },
+        "web": {
+          "target": "planned",
+          "current_source": "not_verified_in_browser",
+          "verified_on_device": false,
+          "limitation": "Browser parity incomplete; TDWeb and browser security/storage limits apply."
         }
       },
       "release_review": {
@@ -776,7 +839,8 @@
         "macos": "unverified",
         "linux": "unverified",
         "android": "unverified",
-        "ios": "unverified"
+        "ios": "unverified",
+        "web": "unverified"
       },
       "signed_build_evidence": [],
       "physical_device_evidence": [],
@@ -838,6 +902,12 @@
           "current_source": "not_implemented",
           "verified_on_device": false,
           "limitation": null
+        },
+        "web": {
+          "target": "planned",
+          "current_source": "not_verified_in_browser",
+          "verified_on_device": false,
+          "limitation": "Browser parity incomplete; TDWeb and browser security/storage limits apply."
         }
       },
       "release_review": {
@@ -859,7 +929,8 @@
         "macos": "unverified",
         "linux": "unverified",
         "android": "unverified",
-        "ios": "unverified"
+        "ios": "unverified",
+        "web": "unverified"
       },
       "signed_build_evidence": [],
       "physical_device_evidence": [],
@@ -923,6 +994,12 @@
           "current_source": "not_implemented",
           "verified_on_device": false,
           "limitation": null
+        },
+        "web": {
+          "target": "planned",
+          "current_source": "not_verified_in_browser",
+          "verified_on_device": false,
+          "limitation": "Browser parity incomplete; TDWeb and browser security/storage limits apply."
         }
       },
       "release_review": {
@@ -944,7 +1021,8 @@
         "macos": "unverified",
         "linux": "unverified",
         "android": "unverified",
-        "ios": "unverified"
+        "ios": "unverified",
+        "web": "unverified"
       },
       "signed_build_evidence": [],
       "physical_device_evidence": [],
@@ -1006,6 +1084,12 @@
           "current_source": "not_implemented",
           "verified_on_device": false,
           "limitation": "OS capture prevention not implemented"
+        },
+        "web": {
+          "target": "planned",
+          "current_source": "not_verified_in_browser",
+          "verified_on_device": false,
+          "limitation": "Browser parity incomplete; TDWeb and browser security/storage limits apply."
         }
       },
       "release_review": {
@@ -1027,7 +1111,8 @@
         "macos": "unverified",
         "linux": "unverified",
         "android": "unverified",
-        "ios": "unverified"
+        "ios": "unverified",
+        "web": "unverified"
       },
       "signed_build_evidence": [],
       "physical_device_evidence": [],
@@ -1089,6 +1174,12 @@
           "current_source": "source_implemented",
           "verified_on_device": false,
           "limitation": null
+        },
+        "web": {
+          "target": "planned",
+          "current_source": "source_implemented_unverified",
+          "verified_on_device": false,
+          "limitation": "UI and browser adapter exist; controlled live Telegram E2E and Safari/Firefox tests missing."
         }
       },
       "release_review": {
@@ -1110,7 +1201,8 @@
         "macos": "unverified",
         "linux": "unverified",
         "android": "unverified",
-        "ios": "unverified"
+        "ios": "unverified",
+        "web": "unverified"
       },
       "signed_build_evidence": [],
       "physical_device_evidence": [],
@@ -1172,6 +1264,12 @@
           "current_source": "not_implemented",
           "verified_on_device": false,
           "limitation": null
+        },
+        "web": {
+          "target": "planned",
+          "current_source": "not_verified_in_browser",
+          "verified_on_device": false,
+          "limitation": "Browser parity incomplete; TDWeb and browser security/storage limits apply."
         }
       },
       "release_review": {
@@ -1193,7 +1291,8 @@
         "macos": "unverified",
         "linux": "unverified",
         "android": "unverified",
-        "ios": "unverified"
+        "ios": "unverified",
+        "web": "unverified"
       },
       "signed_build_evidence": [],
       "physical_device_evidence": [],
@@ -1255,6 +1354,12 @@
           "current_source": "not_implemented",
           "verified_on_device": false,
           "limitation": null
+        },
+        "web": {
+          "target": "planned",
+          "current_source": "not_verified_in_browser",
+          "verified_on_device": false,
+          "limitation": "Browser parity incomplete; TDWeb and browser security/storage limits apply."
         }
       },
       "release_review": {
@@ -1276,7 +1381,8 @@
         "macos": "unverified",
         "linux": "unverified",
         "android": "unverified",
-        "ios": "unverified"
+        "ios": "unverified",
+        "web": "unverified"
       },
       "signed_build_evidence": [],
       "physical_device_evidence": [],
@@ -1338,6 +1444,12 @@
           "current_source": "not_implemented",
           "verified_on_device": false,
           "limitation": null
+        },
+        "web": {
+          "target": "planned",
+          "current_source": "not_verified_in_browser",
+          "verified_on_device": false,
+          "limitation": "Browser parity incomplete; TDWeb and browser security/storage limits apply."
         }
       },
       "release_review": {
@@ -1359,7 +1471,8 @@
         "macos": "unverified",
         "linux": "unverified",
         "android": "unverified",
-        "ios": "unverified"
+        "ios": "unverified",
+        "web": "unverified"
       },
       "signed_build_evidence": [],
       "physical_device_evidence": [],
@@ -1423,6 +1536,12 @@
           "current_source": "not_implemented",
           "verified_on_device": false,
           "limitation": null
+        },
+        "web": {
+          "target": "planned",
+          "current_source": "not_verified_in_browser",
+          "verified_on_device": false,
+          "limitation": "Browser parity incomplete; TDWeb and browser security/storage limits apply."
         }
       },
       "release_review": {
@@ -1444,7 +1563,8 @@
         "macos": "unverified",
         "linux": "unverified",
         "android": "unverified",
-        "ios": "unverified"
+        "ios": "unverified",
+        "web": "unverified"
       },
       "signed_build_evidence": [],
       "physical_device_evidence": [],
@@ -1506,6 +1626,12 @@
           "current_source": "not_implemented",
           "verified_on_device": false,
           "limitation": null
+        },
+        "web": {
+          "target": "planned",
+          "current_source": "not_verified_in_browser",
+          "verified_on_device": false,
+          "limitation": "Browser parity incomplete; TDWeb and browser security/storage limits apply."
         }
       },
       "release_review": {
@@ -1527,7 +1653,8 @@
         "macos": "unverified",
         "linux": "unverified",
         "android": "unverified",
-        "ios": "unverified"
+        "ios": "unverified",
+        "web": "unverified"
       },
       "signed_build_evidence": [],
       "physical_device_evidence": [],
@@ -1589,6 +1716,12 @@
           "current_source": "not_implemented",
           "verified_on_device": false,
           "limitation": null
+        },
+        "web": {
+          "target": "planned",
+          "current_source": "not_verified_in_browser",
+          "verified_on_device": false,
+          "limitation": "Browser parity incomplete; TDWeb and browser security/storage limits apply."
         }
       },
       "release_review": {
@@ -1610,7 +1743,8 @@
         "macos": "unverified",
         "linux": "unverified",
         "android": "unverified",
-        "ios": "unverified"
+        "ios": "unverified",
+        "web": "unverified"
       },
       "signed_build_evidence": [],
       "physical_device_evidence": [],
@@ -1672,6 +1806,12 @@
           "current_source": "not_implemented",
           "verified_on_device": false,
           "limitation": null
+        },
+        "web": {
+          "target": "planned",
+          "current_source": "not_verified_in_browser",
+          "verified_on_device": false,
+          "limitation": "Browser parity incomplete; TDWeb and browser security/storage limits apply."
         }
       },
       "release_review": {
@@ -1693,7 +1833,8 @@
         "macos": "unverified",
         "linux": "unverified",
         "android": "unverified",
-        "ios": "unverified"
+        "ios": "unverified",
+        "web": "unverified"
       },
       "signed_build_evidence": [],
       "physical_device_evidence": [],
@@ -1757,6 +1898,12 @@
           "current_source": "not_implemented",
           "verified_on_device": false,
           "limitation": null
+        },
+        "web": {
+          "target": "planned",
+          "current_source": "not_verified_in_browser",
+          "verified_on_device": false,
+          "limitation": "Browser parity incomplete; TDWeb and browser security/storage limits apply."
         }
       },
       "release_review": {
@@ -1778,7 +1925,8 @@
         "macos": "unverified",
         "linux": "unverified",
         "android": "unverified",
-        "ios": "unverified"
+        "ios": "unverified",
+        "web": "unverified"
       },
       "signed_build_evidence": [],
       "physical_device_evidence": [],
@@ -1840,6 +1988,12 @@
           "current_source": "not_implemented",
           "verified_on_device": false,
           "limitation": null
+        },
+        "web": {
+          "target": "planned",
+          "current_source": "not_verified_in_browser",
+          "verified_on_device": false,
+          "limitation": "Browser parity incomplete; TDWeb and browser security/storage limits apply."
         }
       },
       "release_review": {
@@ -1861,7 +2015,8 @@
         "macos": "unverified",
         "linux": "unverified",
         "android": "unverified",
-        "ios": "unverified"
+        "ios": "unverified",
+        "web": "unverified"
       },
       "signed_build_evidence": [],
       "physical_device_evidence": [],
@@ -1923,6 +2078,12 @@
           "current_source": "not_implemented",
           "verified_on_device": false,
           "limitation": null
+        },
+        "web": {
+          "target": "planned",
+          "current_source": "not_verified_in_browser",
+          "verified_on_device": false,
+          "limitation": "Browser parity incomplete; TDWeb and browser security/storage limits apply."
         }
       },
       "release_review": {
@@ -1944,7 +2105,8 @@
         "macos": "unverified",
         "linux": "unverified",
         "android": "unverified",
-        "ios": "unverified"
+        "ios": "unverified",
+        "web": "unverified"
       },
       "signed_build_evidence": [],
       "physical_device_evidence": [],
@@ -2006,6 +2168,12 @@
           "current_source": "not_implemented",
           "verified_on_device": false,
           "limitation": null
+        },
+        "web": {
+          "target": "planned",
+          "current_source": "not_verified_in_browser",
+          "verified_on_device": false,
+          "limitation": "Browser parity incomplete; TDWeb and browser security/storage limits apply."
         }
       },
       "release_review": {
@@ -2027,7 +2195,8 @@
         "macos": "unverified",
         "linux": "unverified",
         "android": "unverified",
-        "ios": "unverified"
+        "ios": "unverified",
+        "web": "unverified"
       },
       "signed_build_evidence": [],
       "physical_device_evidence": [],
@@ -2089,6 +2258,12 @@
           "current_source": "not_implemented",
           "verified_on_device": false,
           "limitation": null
+        },
+        "web": {
+          "target": "planned",
+          "current_source": "not_verified_in_browser",
+          "verified_on_device": false,
+          "limitation": "Browser parity incomplete; TDWeb and browser security/storage limits apply."
         }
       },
       "release_review": {
@@ -2110,7 +2285,8 @@
         "macos": "unverified",
         "linux": "unverified",
         "android": "unverified",
-        "ios": "unverified"
+        "ios": "unverified",
+        "web": "unverified"
       },
       "signed_build_evidence": [],
       "physical_device_evidence": [],
@@ -2172,6 +2348,12 @@
           "current_source": "source_implemented",
           "verified_on_device": false,
           "limitation": null
+        },
+        "web": {
+          "target": "planned",
+          "current_source": "source_implemented_unverified",
+          "verified_on_device": false,
+          "limitation": "UI and browser adapter exist; controlled live Telegram E2E and Safari/Firefox tests missing."
         }
       },
       "release_review": {
@@ -2193,7 +2375,8 @@
         "macos": "unverified",
         "linux": "unverified",
         "android": "unverified",
-        "ios": "unverified"
+        "ios": "unverified",
+        "web": "unverified"
       },
       "signed_build_evidence": [],
       "physical_device_evidence": [],
@@ -2255,6 +2438,12 @@
           "current_source": "not_implemented",
           "verified_on_device": false,
           "limitation": null
+        },
+        "web": {
+          "target": "planned",
+          "current_source": "not_verified_in_browser",
+          "verified_on_device": false,
+          "limitation": "Browser parity incomplete; TDWeb and browser security/storage limits apply."
         }
       },
       "release_review": {
@@ -2276,7 +2465,8 @@
         "macos": "unverified",
         "linux": "unverified",
         "android": "unverified",
-        "ios": "unverified"
+        "ios": "unverified",
+        "web": "unverified"
       },
       "signed_build_evidence": [],
       "physical_device_evidence": [],
@@ -2338,6 +2528,12 @@
           "current_source": "partial_source",
           "verified_on_device": false,
           "limitation": null
+        },
+        "web": {
+          "target": "planned",
+          "current_source": "not_verified_in_browser",
+          "verified_on_device": false,
+          "limitation": "Browser parity incomplete; TDWeb and browser security/storage limits apply."
         }
       },
       "release_review": {
@@ -2359,7 +2555,8 @@
         "macos": "unverified",
         "linux": "unverified",
         "android": "unverified",
-        "ios": "unverified"
+        "ios": "unverified",
+        "web": "unverified"
       },
       "signed_build_evidence": [],
       "physical_device_evidence": [],
@@ -2421,6 +2618,12 @@
           "current_source": "not_implemented",
           "verified_on_device": false,
           "limitation": null
+        },
+        "web": {
+          "target": "planned",
+          "current_source": "not_verified_in_browser",
+          "verified_on_device": false,
+          "limitation": "Browser parity incomplete; TDWeb and browser security/storage limits apply."
         }
       },
       "release_review": {
@@ -2442,7 +2645,8 @@
         "macos": "unverified",
         "linux": "unverified",
         "android": "unverified",
-        "ios": "unverified"
+        "ios": "unverified",
+        "web": "unverified"
       },
       "signed_build_evidence": [],
       "physical_device_evidence": [],
@@ -2504,6 +2708,12 @@
           "current_source": "partial_source",
           "verified_on_device": false,
           "limitation": null
+        },
+        "web": {
+          "target": "planned",
+          "current_source": "not_verified_in_browser",
+          "verified_on_device": false,
+          "limitation": "Browser parity incomplete; TDWeb and browser security/storage limits apply."
         }
       },
       "release_review": {
@@ -2525,7 +2735,8 @@
         "macos": "unverified",
         "linux": "unverified",
         "android": "unverified",
-        "ios": "unverified"
+        "ios": "unverified",
+        "web": "unverified"
       },
       "signed_build_evidence": [],
       "physical_device_evidence": [],
@@ -2587,6 +2798,12 @@
           "current_source": "source_implemented",
           "verified_on_device": false,
           "limitation": null
+        },
+        "web": {
+          "target": "planned",
+          "current_source": "source_implemented_unverified",
+          "verified_on_device": false,
+          "limitation": "UI and browser adapter exist; controlled live Telegram E2E and Safari/Firefox tests missing."
         }
       },
       "release_review": {
@@ -2608,7 +2825,8 @@
         "macos": "unverified",
         "linux": "unverified",
         "android": "unverified",
-        "ios": "unverified"
+        "ios": "unverified",
+        "web": "unverified"
       },
       "signed_build_evidence": [],
       "physical_device_evidence": [],
@@ -2670,6 +2888,12 @@
           "current_source": "not_implemented",
           "verified_on_device": false,
           "limitation": null
+        },
+        "web": {
+          "target": "planned",
+          "current_source": "not_verified_in_browser",
+          "verified_on_device": false,
+          "limitation": "Browser parity incomplete; TDWeb and browser security/storage limits apply."
         }
       },
       "release_review": {
@@ -2691,7 +2915,8 @@
         "macos": "unverified",
         "linux": "unverified",
         "android": "unverified",
-        "ios": "unverified"
+        "ios": "unverified",
+        "web": "unverified"
       },
       "signed_build_evidence": [],
       "physical_device_evidence": [],
@@ -2753,6 +2978,12 @@
           "current_source": "not_implemented",
           "verified_on_device": false,
           "limitation": null
+        },
+        "web": {
+          "target": "planned",
+          "current_source": "not_verified_in_browser",
+          "verified_on_device": false,
+          "limitation": "Browser parity incomplete; TDWeb and browser security/storage limits apply."
         }
       },
       "release_review": {
@@ -2774,7 +3005,8 @@
         "macos": "unverified",
         "linux": "unverified",
         "android": "unverified",
-        "ios": "unverified"
+        "ios": "unverified",
+        "web": "unverified"
       },
       "signed_build_evidence": [],
       "physical_device_evidence": [],
@@ -2836,6 +3068,12 @@
           "current_source": "not_implemented",
           "verified_on_device": false,
           "limitation": null
+        },
+        "web": {
+          "target": "planned",
+          "current_source": "not_verified_in_browser",
+          "verified_on_device": false,
+          "limitation": "Browser parity incomplete; TDWeb and browser security/storage limits apply."
         }
       },
       "release_review": {
@@ -2857,7 +3095,8 @@
         "macos": "unverified",
         "linux": "unverified",
         "android": "unverified",
-        "ios": "unverified"
+        "ios": "unverified",
+        "web": "unverified"
       },
       "signed_build_evidence": [],
       "physical_device_evidence": [],
@@ -2919,6 +3158,12 @@
           "current_source": "not_implemented",
           "verified_on_device": false,
           "limitation": null
+        },
+        "web": {
+          "target": "planned",
+          "current_source": "not_verified_in_browser",
+          "verified_on_device": false,
+          "limitation": "Browser parity incomplete; TDWeb and browser security/storage limits apply."
         }
       },
       "release_review": {
@@ -2940,7 +3185,8 @@
         "macos": "unverified",
         "linux": "unverified",
         "android": "unverified",
-        "ios": "unverified"
+        "ios": "unverified",
+        "web": "unverified"
       },
       "signed_build_evidence": [],
       "physical_device_evidence": [],
@@ -3002,6 +3248,12 @@
           "current_source": "not_implemented",
           "verified_on_device": false,
           "limitation": null
+        },
+        "web": {
+          "target": "planned",
+          "current_source": "not_verified_in_browser",
+          "verified_on_device": false,
+          "limitation": "Browser parity incomplete; TDWeb and browser security/storage limits apply."
         }
       },
       "release_review": {
@@ -3023,7 +3275,8 @@
         "macos": "unverified",
         "linux": "unverified",
         "android": "unverified",
-        "ios": "unverified"
+        "ios": "unverified",
+        "web": "unverified"
       },
       "signed_build_evidence": [],
       "physical_device_evidence": [],
@@ -3085,6 +3338,12 @@
           "current_source": "not_implemented",
           "verified_on_device": false,
           "limitation": null
+        },
+        "web": {
+          "target": "planned",
+          "current_source": "not_verified_in_browser",
+          "verified_on_device": false,
+          "limitation": "Browser parity incomplete; TDWeb and browser security/storage limits apply."
         }
       },
       "release_review": {
@@ -3106,7 +3365,8 @@
         "macos": "unverified",
         "linux": "unverified",
         "android": "unverified",
-        "ios": "unverified"
+        "ios": "unverified",
+        "web": "unverified"
       },
       "signed_build_evidence": [],
       "physical_device_evidence": [],
@@ -3168,6 +3428,12 @@
           "current_source": "not_implemented",
           "verified_on_device": false,
           "limitation": null
+        },
+        "web": {
+          "target": "planned",
+          "current_source": "not_verified_in_browser",
+          "verified_on_device": false,
+          "limitation": "Browser parity incomplete; TDWeb and browser security/storage limits apply."
         }
       },
       "release_review": {
@@ -3189,7 +3455,8 @@
         "macos": "unverified",
         "linux": "unverified",
         "android": "unverified",
-        "ios": "unverified"
+        "ios": "unverified",
+        "web": "unverified"
       },
       "signed_build_evidence": [],
       "physical_device_evidence": [],
@@ -3251,6 +3518,12 @@
           "current_source": "source_implemented",
           "verified_on_device": false,
           "limitation": null
+        },
+        "web": {
+          "target": "planned",
+          "current_source": "source_implemented_unverified",
+          "verified_on_device": false,
+          "limitation": "UI and browser adapter exist; controlled live Telegram E2E and Safari/Firefox tests missing."
         }
       },
       "release_review": {
@@ -3272,7 +3545,8 @@
         "macos": "unverified",
         "linux": "unverified",
         "android": "unverified",
-        "ios": "unverified"
+        "ios": "unverified",
+        "web": "unverified"
       },
       "signed_build_evidence": [],
       "physical_device_evidence": [],
@@ -3334,6 +3608,12 @@
           "current_source": "not_implemented",
           "verified_on_device": false,
           "limitation": null
+        },
+        "web": {
+          "target": "planned",
+          "current_source": "not_verified_in_browser",
+          "verified_on_device": false,
+          "limitation": "Browser parity incomplete; TDWeb and browser security/storage limits apply."
         }
       },
       "release_review": {
@@ -3355,7 +3635,8 @@
         "macos": "unverified",
         "linux": "unverified",
         "android": "unverified",
-        "ios": "unverified"
+        "ios": "unverified",
+        "web": "unverified"
       },
       "signed_build_evidence": [],
       "physical_device_evidence": [],
@@ -3417,6 +3698,12 @@
           "current_source": "not_implemented",
           "verified_on_device": false,
           "limitation": null
+        },
+        "web": {
+          "target": "planned",
+          "current_source": "not_verified_in_browser",
+          "verified_on_device": false,
+          "limitation": "Browser parity incomplete; TDWeb and browser security/storage limits apply."
         }
       },
       "release_review": {
@@ -3438,7 +3725,8 @@
         "macos": "unverified",
         "linux": "unverified",
         "android": "unverified",
-        "ios": "unverified"
+        "ios": "unverified",
+        "web": "unverified"
       },
       "signed_build_evidence": [],
       "physical_device_evidence": [],
@@ -3500,6 +3788,12 @@
           "current_source": "not_implemented",
           "verified_on_device": false,
           "limitation": null
+        },
+        "web": {
+          "target": "planned",
+          "current_source": "not_verified_in_browser",
+          "verified_on_device": false,
+          "limitation": "Browser parity incomplete; TDWeb and browser security/storage limits apply."
         }
       },
       "release_review": {
@@ -3521,7 +3815,8 @@
         "macos": "unverified",
         "linux": "unverified",
         "android": "unverified",
-        "ios": "unverified"
+        "ios": "unverified",
+        "web": "unverified"
       },
       "signed_build_evidence": [],
       "physical_device_evidence": [],
@@ -3583,6 +3878,12 @@
           "current_source": "not_implemented",
           "verified_on_device": false,
           "limitation": null
+        },
+        "web": {
+          "target": "planned",
+          "current_source": "not_verified_in_browser",
+          "verified_on_device": false,
+          "limitation": "Browser parity incomplete; TDWeb and browser security/storage limits apply."
         }
       },
       "release_review": {
@@ -3604,7 +3905,8 @@
         "macos": "unverified",
         "linux": "unverified",
         "android": "unverified",
-        "ios": "unverified"
+        "ios": "unverified",
+        "web": "unverified"
       },
       "signed_build_evidence": [],
       "physical_device_evidence": [],
@@ -3666,6 +3968,12 @@
           "current_source": "not_implemented",
           "verified_on_device": false,
           "limitation": null
+        },
+        "web": {
+          "target": "planned",
+          "current_source": "not_verified_in_browser",
+          "verified_on_device": false,
+          "limitation": "Browser parity incomplete; TDWeb and browser security/storage limits apply."
         }
       },
       "release_review": {
@@ -3687,7 +3995,8 @@
         "macos": "unverified",
         "linux": "unverified",
         "android": "unverified",
-        "ios": "unverified"
+        "ios": "unverified",
+        "web": "unverified"
       },
       "signed_build_evidence": [],
       "physical_device_evidence": [],
@@ -3749,6 +4058,12 @@
           "current_source": "not_implemented",
           "verified_on_device": false,
           "limitation": null
+        },
+        "web": {
+          "target": "planned",
+          "current_source": "not_verified_in_browser",
+          "verified_on_device": false,
+          "limitation": "Browser parity incomplete; TDWeb and browser security/storage limits apply."
         }
       },
       "release_review": {
@@ -3770,7 +4085,8 @@
         "macos": "unverified",
         "linux": "unverified",
         "android": "unverified",
-        "ios": "unverified"
+        "ios": "unverified",
+        "web": "unverified"
       },
       "signed_build_evidence": [],
       "physical_device_evidence": [],
@@ -3834,6 +4150,12 @@
           "current_source": "not_implemented",
           "verified_on_device": false,
           "limitation": null
+        },
+        "web": {
+          "target": "planned",
+          "current_source": "not_verified_in_browser",
+          "verified_on_device": false,
+          "limitation": "Browser parity incomplete; TDWeb and browser security/storage limits apply."
         }
       },
       "release_review": {
@@ -3855,7 +4177,8 @@
         "macos": "unverified",
         "linux": "unverified",
         "android": "unverified",
-        "ios": "unverified"
+        "ios": "unverified",
+        "web": "unverified"
       },
       "signed_build_evidence": [],
       "physical_device_evidence": [],
@@ -3917,6 +4240,12 @@
           "current_source": "blocked_claim",
           "verified_on_device": false,
           "limitation": null
+        },
+        "web": {
+          "target": "prohibited",
+          "current_source": "blocked_claim",
+          "verified_on_device": false,
+          "limitation": "Telegram security and server restrictions are not bypassable"
         }
       },
       "release_review": {
@@ -3938,7 +4267,8 @@
         "macos": "unverified",
         "linux": "unverified",
         "android": "unverified",
-        "ios": "unverified"
+        "ios": "unverified",
+        "web": "unverified"
       },
       "signed_build_evidence": [],
       "physical_device_evidence": [],
@@ -4000,6 +4330,12 @@
           "current_source": "not_implemented",
           "verified_on_device": false,
           "limitation": null
+        },
+        "web": {
+          "target": "planned",
+          "current_source": "not_verified_in_browser",
+          "verified_on_device": false,
+          "limitation": "Browser parity incomplete; TDWeb and browser security/storage limits apply."
         }
       },
       "release_review": {
@@ -4021,7 +4357,8 @@
         "macos": "unverified",
         "linux": "unverified",
         "android": "unverified",
-        "ios": "unverified"
+        "ios": "unverified",
+        "web": "unverified"
       },
       "signed_build_evidence": [],
       "physical_device_evidence": [],
@@ -4083,6 +4420,12 @@
           "current_source": "blocked_claim",
           "verified_on_device": false,
           "limitation": null
+        },
+        "web": {
+          "target": "prohibited",
+          "current_source": "blocked_claim",
+          "verified_on_device": false,
+          "limitation": "Telegram security and server restrictions are not bypassable"
         }
       },
       "release_review": {
@@ -4104,7 +4447,8 @@
         "macos": "unverified",
         "linux": "unverified",
         "android": "unverified",
-        "ios": "unverified"
+        "ios": "unverified",
+        "web": "unverified"
       },
       "signed_build_evidence": [],
       "physical_device_evidence": [],
@@ -4166,6 +4510,12 @@
           "current_source": "not_implemented",
           "verified_on_device": false,
           "limitation": null
+        },
+        "web": {
+          "target": "planned",
+          "current_source": "source_implemented_unverified",
+          "verified_on_device": false,
+          "limitation": "UI and browser adapter exist; controlled live Telegram E2E and Safari/Firefox tests missing."
         }
       },
       "release_review": {
@@ -4187,7 +4537,8 @@
         "macos": "unverified",
         "linux": "unverified",
         "android": "unverified",
-        "ios": "unverified"
+        "ios": "unverified",
+        "web": "unverified"
       },
       "signed_build_evidence": [],
       "physical_device_evidence": [],
@@ -4249,6 +4600,12 @@
           "current_source": "not_implemented",
           "verified_on_device": false,
           "limitation": null
+        },
+        "web": {
+          "target": "planned",
+          "current_source": "not_verified_in_browser",
+          "verified_on_device": false,
+          "limitation": "Browser parity incomplete; TDWeb and browser security/storage limits apply."
         }
       },
       "release_review": {
@@ -4270,7 +4627,8 @@
         "macos": "unverified",
         "linux": "unverified",
         "android": "unverified",
-        "ios": "unverified"
+        "ios": "unverified",
+        "web": "unverified"
       },
       "signed_build_evidence": [],
       "physical_device_evidence": [],
@@ -4334,6 +4692,12 @@
           "current_source": "not_implemented",
           "verified_on_device": false,
           "limitation": null
+        },
+        "web": {
+          "target": "planned",
+          "current_source": "not_verified_in_browser",
+          "verified_on_device": false,
+          "limitation": "Browser parity incomplete; TDWeb and browser security/storage limits apply."
         }
       },
       "release_review": {
@@ -4355,7 +4719,8 @@
         "macos": "unverified",
         "linux": "unverified",
         "android": "unverified",
-        "ios": "unverified"
+        "ios": "unverified",
+        "web": "unverified"
       },
       "signed_build_evidence": [],
       "physical_device_evidence": [],
@@ -4419,6 +4784,12 @@
           "current_source": "not_implemented",
           "verified_on_device": false,
           "limitation": null
+        },
+        "web": {
+          "target": "planned",
+          "current_source": "not_verified_in_browser",
+          "verified_on_device": false,
+          "limitation": "Browser parity incomplete; TDWeb and browser security/storage limits apply."
         }
       },
       "release_review": {
@@ -4440,7 +4811,8 @@
         "macos": "unverified",
         "linux": "unverified",
         "android": "unverified",
-        "ios": "unverified"
+        "ios": "unverified",
+        "web": "unverified"
       },
       "signed_build_evidence": [],
       "physical_device_evidence": [],
@@ -4502,6 +4874,12 @@
           "current_source": "not_implemented",
           "verified_on_device": false,
           "limitation": null
+        },
+        "web": {
+          "target": "planned",
+          "current_source": "not_verified_in_browser",
+          "verified_on_device": false,
+          "limitation": "Browser parity incomplete; TDWeb and browser security/storage limits apply."
         }
       },
       "release_review": {
@@ -4523,7 +4901,8 @@
         "macos": "unverified",
         "linux": "unverified",
         "android": "unverified",
-        "ios": "unverified"
+        "ios": "unverified",
+        "web": "unverified"
       },
       "signed_build_evidence": [],
       "physical_device_evidence": [],
@@ -4587,6 +4966,12 @@
           "current_source": "not_implemented",
           "verified_on_device": false,
           "limitation": null
+        },
+        "web": {
+          "target": "planned",
+          "current_source": "not_verified_in_browser",
+          "verified_on_device": false,
+          "limitation": "Browser parity incomplete; TDWeb and browser security/storage limits apply."
         }
       },
       "release_review": {
@@ -4608,7 +4993,8 @@
         "macos": "unverified",
         "linux": "unverified",
         "android": "unverified",
-        "ios": "unverified"
+        "ios": "unverified",
+        "web": "unverified"
       },
       "signed_build_evidence": [],
       "physical_device_evidence": [],
@@ -4670,6 +5056,12 @@
           "current_source": "not_implemented",
           "verified_on_device": false,
           "limitation": null
+        },
+        "web": {
+          "target": "planned",
+          "current_source": "not_verified_in_browser",
+          "verified_on_device": false,
+          "limitation": "Browser parity incomplete; TDWeb and browser security/storage limits apply."
         }
       },
       "release_review": {
@@ -4691,7 +5083,8 @@
         "macos": "unverified",
         "linux": "unverified",
         "android": "unverified",
-        "ios": "unverified"
+        "ios": "unverified",
+        "web": "unverified"
       },
       "signed_build_evidence": [],
       "physical_device_evidence": [],
@@ -4755,6 +5148,12 @@
           "current_source": "not_implemented",
           "verified_on_device": false,
           "limitation": null
+        },
+        "web": {
+          "target": "planned",
+          "current_source": "not_verified_in_browser",
+          "verified_on_device": false,
+          "limitation": "Browser parity incomplete; TDWeb and browser security/storage limits apply."
         }
       },
       "release_review": {
@@ -4776,7 +5175,8 @@
         "macos": "unverified",
         "linux": "unverified",
         "android": "unverified",
-        "ios": "unverified"
+        "ios": "unverified",
+        "web": "unverified"
       },
       "signed_build_evidence": [],
       "physical_device_evidence": [],
@@ -4840,6 +5240,12 @@
           "current_source": "not_implemented",
           "verified_on_device": false,
           "limitation": null
+        },
+        "web": {
+          "target": "planned",
+          "current_source": "not_verified_in_browser",
+          "verified_on_device": false,
+          "limitation": "Browser parity incomplete; TDWeb and browser security/storage limits apply."
         }
       },
       "release_review": {
@@ -4861,7 +5267,8 @@
         "macos": "unverified",
         "linux": "unverified",
         "android": "unverified",
-        "ios": "unverified"
+        "ios": "unverified",
+        "web": "unverified"
       },
       "signed_build_evidence": [],
       "physical_device_evidence": [],
@@ -4925,6 +5332,12 @@
           "current_source": "not_implemented",
           "verified_on_device": false,
           "limitation": null
+        },
+        "web": {
+          "target": "planned",
+          "current_source": "not_verified_in_browser",
+          "verified_on_device": false,
+          "limitation": "Browser parity incomplete; TDWeb and browser security/storage limits apply."
         }
       },
       "release_review": {
@@ -4946,7 +5359,8 @@
         "macos": "unverified",
         "linux": "unverified",
         "android": "unverified",
-        "ios": "unverified"
+        "ios": "unverified",
+        "web": "unverified"
       },
       "signed_build_evidence": [],
       "physical_device_evidence": [],
@@ -5010,6 +5424,12 @@
           "current_source": "partial_source",
           "verified_on_device": false,
           "limitation": null
+        },
+        "web": {
+          "target": "planned",
+          "current_source": "not_verified_in_browser",
+          "verified_on_device": false,
+          "limitation": "Browser parity incomplete; TDWeb and browser security/storage limits apply."
         }
       },
       "release_review": {
@@ -5031,7 +5451,8 @@
         "macos": "unverified",
         "linux": "unverified",
         "android": "unverified",
-        "ios": "unverified"
+        "ios": "unverified",
+        "web": "unverified"
       },
       "signed_build_evidence": [],
       "physical_device_evidence": [],
@@ -5095,6 +5516,12 @@
           "current_source": "not_implemented",
           "verified_on_device": false,
           "limitation": null
+        },
+        "web": {
+          "target": "planned",
+          "current_source": "not_verified_in_browser",
+          "verified_on_device": false,
+          "limitation": "Browser parity incomplete; TDWeb and browser security/storage limits apply."
         }
       },
       "release_review": {
@@ -5116,7 +5543,8 @@
         "macos": "unverified",
         "linux": "unverified",
         "android": "unverified",
-        "ios": "unverified"
+        "ios": "unverified",
+        "web": "unverified"
       },
       "signed_build_evidence": [],
       "physical_device_evidence": [],
@@ -5180,6 +5608,12 @@
           "current_source": "not_implemented",
           "verified_on_device": false,
           "limitation": null
+        },
+        "web": {
+          "target": "planned",
+          "current_source": "not_verified_in_browser",
+          "verified_on_device": false,
+          "limitation": "Browser parity incomplete; TDWeb and browser security/storage limits apply."
         }
       },
       "release_review": {
@@ -5201,7 +5635,8 @@
         "macos": "unverified",
         "linux": "unverified",
         "android": "unverified",
-        "ios": "unverified"
+        "ios": "unverified",
+        "web": "unverified"
       },
       "signed_build_evidence": [],
       "physical_device_evidence": [],
@@ -5263,6 +5698,12 @@
           "current_source": "not_implemented",
           "verified_on_device": false,
           "limitation": null
+        },
+        "web": {
+          "target": "planned",
+          "current_source": "not_verified_in_browser",
+          "verified_on_device": false,
+          "limitation": "Browser parity incomplete; TDWeb and browser security/storage limits apply."
         }
       },
       "release_review": {
@@ -5284,7 +5725,8 @@
         "macos": "unverified",
         "linux": "unverified",
         "android": "unverified",
-        "ios": "unverified"
+        "ios": "unverified",
+        "web": "unverified"
       },
       "signed_build_evidence": [],
       "physical_device_evidence": [],
@@ -5346,6 +5788,12 @@
           "current_source": "source_implemented",
           "verified_on_device": false,
           "limitation": null
+        },
+        "web": {
+          "target": "planned",
+          "current_source": "source_implemented_unverified",
+          "verified_on_device": false,
+          "limitation": "UI and browser adapter exist; controlled live Telegram E2E and Safari/Firefox tests missing."
         }
       },
       "release_review": {
@@ -5357,5 +5805,20 @@
     }
   ],
   "policy_revision": "2026-11-29",
-  "validation_policy": "Per-feature acceptance is a specification, not evidence. Device/signed gates remain unfulfilled."
+  "validation_policy": "Per-feature acceptance is a specification, not evidence. Device/signed gates remain unfulfilled. Web is a sixth unverified platform: static JS/WASM compilation does not count as live Telegram browser E2E.",
+  "browser_release_gate": {
+    "schema_version": 1,
+    "requirement": "Exact-SHA browser CI, bundle provenance, browser security review and Chrome/Firefox/Safari controlled Telegram E2E. No unverified external domain or user session leakage.",
+    "exact_commit_sha": null,
+    "artifact_sha256": null,
+    "browser_ci_run_id": null,
+    "audited_tdweb_version": null,
+    "hosted_https_origin": null,
+    "chromium_real_login_verified": false,
+    "firefox_real_login_verified": false,
+    "safari_iphone_real_login_verified": false,
+    "account_logout_and_storage_reviewed": false,
+    "independent_review_approved": false,
+    "feature_browser_evidence": []
+  }
 }
