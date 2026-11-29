@@ -66,6 +66,11 @@ A resulting debug APK now **contains the supplied native TDLib binaries** if the
 
 The Android JNI libraries are **not** committed or automatically downloaded by regular CI; this prevents silent shipment of unknown native binaries.
 
+## New opt-in Apple source build (macOS + iOS + iOS Simulator)
+
+See [official pinned Apple TDLib native developer previews](APPLE_NATIVE_TDLIB.md).
+A separate Apple GitHub Actions workflow now compiles the pinned official TDLib source for macOS and both Apple iOS targets, checks Mach-O JSON API exports, stages the iOS XCFramework via a local Flutter linker plugin, and executes a real iPhone Simulator native authorization-state test without Telegram account credentials. The native macOS library is bundled in Tauri's app resources and smoked after packaging. No signing, notarization, physical-device E2E or production third-party dependency approval follows from source-build evidence. Existing source-only Apple preview remains a separate path.
+
 ## iPhone / iOS
 
 The Flutter iOS C ABI expects the official TDLib JSON symbols linked into the signed app image, not merely a `.dylib` downloaded at runtime. A complete deliverable requires a verified compiled static TDLib/native dependency set for Apple device ARM64, explicit Xcode linker integration, Apple Developer Team signing and provisioning, entitlements and privacy review, `codesign --verify`, IPA/TestFlight distribution, plus physical iPhone tests. **No Apple signing identity or physical device is available to the repo's generic CI**, and neither is invented or bypassed by this change. The existing iOS unsigned ZIP is **not** a valid signed iPhone IPA.
