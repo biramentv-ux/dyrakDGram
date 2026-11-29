@@ -34,7 +34,7 @@ List<int> _version(dynamic value) {
       !RegExp(r'^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$').hasMatch(value)) {
     _fail('Invalid version');
   }
-  final parts = (value as String).split('.').map(int.tryParse).toList();
+  final parts = value.split('.').map(int.tryParse).toList();
   if (parts.any((part) => part == null)) _fail('Version overflow');
   return parts.cast<int>();
 }
@@ -57,7 +57,9 @@ String canonicalSignedJson(Object? value) {
   }
   if(value is List) return '[${value.map(canonicalSignedJson).join(',')}]';
   if(value == null || value is bool || value is String ||
-      (value is num && value.isFinite)) return jsonEncode(value);
+      (value is num && value.isFinite)) {
+    return jsonEncode(value);
+  }
   return _fail('Invalid signed JSON field');
 }
 
@@ -149,7 +151,9 @@ Future<SignedWasmInfo> inspectSignedWasm({
 }) async {
   if(platform!='android' && platform!='ios') _fail('Unsupported mobile platform');
   if(manifest.keys.toSet().length!=_manifestKeys.length ||
-      !manifest.keys.toSet().containsAll(_manifestKeys)) _fail('Manifest schema mismatch');
+      !manifest.keys.toSet().containsAll(_manifestKeys)) {
+    _fail('Manifest schema mismatch');
+  }
   if(manifest['schema_version']!=2 || manifest['execution_kind']!='wasm_pure' ||
       !_id(manifest['package_id']) || !_id(manifest['signer_key_id']) ||
       !_atLeast(_hostVersion,manifest['minimum_host_version'])) {
@@ -165,7 +169,9 @@ Future<SignedWasmInfo> inspectSignedWasm({
   }
   final capabilities=manifest['capabilities'];
   if(capabilities is! List || capabilities.length!=1 ||
-      capabilities.single!=_capability) _fail('Capability not permitted');
+      capabilities.single!=_capability) {
+    _fail('Capability not permitted');
+  }
   validatePureWasm(payload);
   final hash=sha256.convert(payload).toString();
   if(manifest['payload_sha256']!=hash) _fail('Payload SHA-256 mismatch');
@@ -173,7 +179,9 @@ Future<SignedWasmInfo> inspectSignedWasm({
   final signature=_base64(manifest['signature_ed25519'] as String,bytes:64);
   final spki=_base64(signerSpkiBase64,bytes:44);
   if(!spki.take(_spkiPrefix.length).toList().asMap().entries.every(
-      (e)=>e.value==_spkiPrefix[e.key])) _fail('Not an Ed25519 SPKI key');
+      (e)=>e.value==_spkiPrefix[e.key])) {
+    _fail('Not an Ed25519 SPKI key');
+  }
   final publicKey=SimplePublicKey(spki.sublist(_spkiPrefix.length),
       type:KeyPairType.ed25519);
   final body=Map<String,dynamic>.from(manifest)..remove('signature_ed25519');
@@ -381,10 +389,14 @@ Future<void> _nativeWasmWorker(List<Object> args) async {
     final exportMemory=instance.exports['memory'];
     final exportFn=instance.exports['transform'];
     if(exportMemory is! wasm.MemoryImportExportValue ||
-        exportFn is! wasm.FunctionImportExportValue) _fail('Invalid WASM exports');
+        exportFn is! wasm.FunctionImportExportValue) {
+      _fail('Invalid WASM exports');
+    }
     final memory=exportMemory.ref;
     if(memory.buffer.lengthInBytes < _inputOffset+_maxOutputBytes ||
-        memory.buffer.lengthInBytes>_maxMemoryPages*65536) _fail('WASM memory invalid');
+        memory.buffer.lengthInBytes>_maxMemoryPages*65536) {
+      _fail('WASM memory invalid');
+    }
     final input=utf8.encode(text);
     if(input.length>_maxInputBytes) _fail('WASM input too long');
     memory.buffer.asUint8List(_inputOffset,_maxOutputBytes).fillRange(0,_maxOutputBytes,0);
