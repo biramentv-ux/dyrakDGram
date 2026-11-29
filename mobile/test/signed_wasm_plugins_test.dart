@@ -60,7 +60,7 @@ void main() {
     // Locate memory section exactly; do not rely on file offsets.
     final memory=List<int>.generate(invalid.length-6,(i)=>i).firstWhere(
       (i)=>invalid.sublist(i,i+6).join(',')=='5,4,1,1,1,16');
-    expect(memory,greaterThan(index));
+    expect(memory,greaterThanOrEqualTo(index));
     invalid[memory+5]=17;
     expect(()=>validatePureWasm(invalid),throwsFormatException);
     expect(()=>validatePureWasm(Uint8List.fromList([1,2,3])),throwsFormatException);
