@@ -34,6 +34,8 @@ function makeClient(initial='bg') {
   const chats=body.append(new Element('DIV','messages'));
   const external=chats.append(new Element('SPAN'));
   const privateText=external.append(new TextNode('Изпрати'));
+  const userChatHeader=body.append(new Element('H2','chat-title'));
+  const chatTitle=userChatHeader.append(new TextNode('Изпрати'));
   const document={
     readyState:'complete',
     body,
@@ -54,7 +56,7 @@ function makeClient(initial='bg') {
   const context={window:root,document};
   runInNewContext(source('i18n_packs.js'),context,{filename:'i18n_packs.js'});
   runInNewContext(source('i18n.js'),context,{filename:'i18n.js'});
-  return {root,values,picker,labelText,search,privateText,document};
+  return {root,values,picker,labelText,search,privateText,chatTitle,document};
 }
 
 test('BG EN RU translations work offline and persist without touching Telegram message text',()=>{
@@ -65,6 +67,7 @@ test('BG EN RU translations work offline and persist without touching Telegram m
   assert.equal(app.labelText.nodeValue,'Send');
   assert.equal(app.search.getAttribute('placeholder'),'Write a message…');
   assert.equal(app.privateText.nodeValue,'Изпрати');
+  assert.equal(app.chatTitle.nodeValue,'Изпрати');
   assert.equal(app.document.documentElement.lang,'en');
   assert.equal(app.values.get('dyrakdgram.ui.language.v1'),'en');
   assert.equal(app.root.DyrakI18n.setLanguage('ru'),true);
