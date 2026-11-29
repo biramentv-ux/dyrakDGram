@@ -36,6 +36,8 @@ jobs:
       - name: Test authorized platform signing scripts without owner secrets
         if: runner.os != 'Windows'
         run: python3 -m unittest discover -s tests -p "test_owner_signing_scripts.py"
+      - name: Verify six-client alpha.2 packaging, signatures and immutability guards
+        run: python3 -m unittest discover -s tests -p "test_stage_six_client_prerelease.py"
       - name: Validate pinned native TDLib audit and Android staging refusal tests
         run: |
           python -m unittest discover -s tests -p "test_signed_native_mobile.py"
