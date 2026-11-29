@@ -17,7 +17,7 @@ const IDENTITY = Buffer.from([
 ]);
 const LOOP = Buffer.concat([
   IDENTITY.subarray(0, IDENTITY.length - 8),
-  Buffer.from([10,9,1,7,0,3,64,12,0,11,11])
+  Buffer.from([10,11,1,9,0,3,64,12,0,11,65,0,11])
 ]);
 
 const PLATFORMS = {win32:'windows',darwin:'macos',linux:'linux'};
