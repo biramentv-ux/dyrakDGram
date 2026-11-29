@@ -131,10 +131,12 @@ function refreshPrivacyRendering() {
     query.disabled = $("search-submit").disabled = true;
     $("search-clear").disabled = true;
     $("forward-panel").hidden = true;
-  } else if (activeChat !== null) {
+  } else {
     $("global-search-query").disabled=currentState!=="authorizationStateReady";
     $("global-search-submit").disabled=currentState!=="authorizationStateReady";
-    query.disabled = $("search-submit").disabled = $("search-clear").disabled = false;
+    if (activeChat !== null) {
+      query.disabled = $("search-submit").disabled = $("search-clear").disabled = false;
+    }
   }
   $("message").type = streamerMode ? "password" : "text";
   $("message").autocomplete = "off";
