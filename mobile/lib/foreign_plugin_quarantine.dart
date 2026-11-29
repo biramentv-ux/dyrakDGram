@@ -268,16 +268,3 @@ class ForeignQuarantine {
     _reports.remove(hash);
   }
 }
-).hasMatch(hash)){ throw StateError('Unknown package'); }
-    final sep=Platform.pathSeparator;
-    final pkg=File('${target.path}$sep$hash.package');
-    final meta=File('${target.path}$sep$hash.json');
-    if(await FileSystemEntity.type(pkg.path,followLinks:false)!=FileSystemEntityType.file ||
-        await FileSystemEntity.type(meta.path,followLinks:false)!=FileSystemEntityType.file){
-      throw const FileSystemException('Unsafe package path');
-    }
-    await pkg.delete();
-    await meta.delete();
-    _reports.remove(hash);
-  }
-}
