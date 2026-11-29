@@ -46,7 +46,17 @@ codesign --verify --deep --strict --verbose=2 "$APP"
 SUBMISSION="$OUT/dyrakDGram-notarization-submission.zip"
 ditto -c -k --sequesterRsrc --keepParent "$APP" "$SUBMISSION"
 unzip -tq "$SUBMISSION"
-xcrun notarytool submit "$SUBMISSION" --keychain-profile "$NOTARY" --wait
+xcrun notarytool submit "$SUBMISSION" --keychain-profile "$NOTARY" \
+  --wait --output-format json > "$OUT/notarization-result.json"
+python3 - "$OUT/notarization-result.json" <<'PY'
+import json,sys
+with open(sys.argv[1],encoding="utf8") as source:
+    receipt=json.load(source)
+if receipt.get("status")!="Accepted" or not receipt.get("id"):
+    raise SystemExit("Apple notarization did not return Accepted; block signed distribution")
+print("Apple notarization accepted; UUID:",receipt["id"])
+PY
+rm -f "$SUBMISSION"
 xcrun stapler staple "$APP"
 xcrun stapler validate "$APP"
 spctl --assess --type execute --verbose=4 "$APP"
