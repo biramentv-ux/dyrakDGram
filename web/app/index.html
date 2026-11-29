@@ -8,6 +8,7 @@
 <script defer src="community_features.js"></script>
 <script defer src="message_schedule.js"></script>
 <script defer src="sensitive_text_guard.js"></script>
+<script type="module" src="signed_plugins_ui.js"></script>
 <script type="module" src="app.js"></script>
 </head>
 <body>
@@ -63,6 +64,33 @@
 <select id="foreign-plugin-choice" aria-label="Импортирани exDesktop пакети" disabled></select>
 <p id="foreign-plugin-details" role="status">Няма заредени пакети.</p>
 <button id="foreign-plugin-remove" type="button" disabled>Изтрий пакета</button>
+</details>
+<details class="signed-wasm-manager" id="signed-wasm-manager">
+<summary>🧩 Изпълними подписани WASM плъгини</summary>
+<p><strong>Само локална обработка на текст.</strong> Без Telegram разрешения, без автоматично изпращане и без импорти към ОС/мрежа. Изпълнява се в прекратим Worker, не в системен sandbox. Разрешенията важат само за тази сесия.</p>
+<label for="signed-plugin-manifest">Подписан манифест (.json)
+<input id="signed-plugin-manifest" type="file" accept=".json,application/json"></label>
+<label for="signed-plugin-wasm">WASM модул (.wasm)
+<input id="signed-plugin-wasm" type="file" accept=".wasm,application/wasm"></label>
+<label for="signed-plugin-spki">Публичен Ed25519 ключ на издателя (SPKI DER, base64)
+<textarea id="signed-plugin-spki" rows="2" placeholder="Ключът се проверява криптографски; сравни отпечатъка от независим източник" spellcheck="false"></textarea></label>
+<label class="signed-wasm-check"><input id="signed-plugin-trust" type="checkbox"> Доверявам се на този издател само за текущата сесия.</label>
+<label class="signed-wasm-check"><input id="signed-plugin-grant" type="checkbox"> Давам единствено право <code>text.transform_local</code> за тази версия.</label>
+<button id="signed-plugin-install" type="button">Провери подписа и инсталирай</button>
+<label for="signed-plugin-choice">Инсталирани пакети
+<select id="signed-plugin-choice" aria-label="Подписан изпълним WASM плъгин" disabled></select></label>
+<p id="signed-plugin-details">Няма изпълними плъгини.</p>
+<div class="signed-wasm-actions">
+<button id="signed-plugin-revoke" type="button" disabled>Отнеми разрешението</button>
+<button id="signed-plugin-revoke-signer" type="button" disabled>Блокирай издателя</button>
+<button id="signed-plugin-remove" type="button" disabled>Премахни</button>
+</div>
+<p>При избран разговор натисни „Изпълни“, за да обработиш текущия текст (до 1024 UTF-8 байта). Резултатът се преглежда и се вмъква отделно.</p>
+<button id="signed-plugin-run" type="button" disabled>▶ Изпълни върху текста</button>
+<label for="signed-plugin-preview">Резултат за преглед
+<textarea id="signed-plugin-preview" rows="3" readonly></textarea></label>
+<button id="signed-plugin-insert" type="button" disabled>Вмъкни след преглед</button>
+<p id="signed-plugin-status" role="status" aria-live="polite">Плъгините са изключени по подразбиране.</p>
 </details>
 <div id="chats"></div><button class="logout" id="logout">Изход</button>
 </aside>
