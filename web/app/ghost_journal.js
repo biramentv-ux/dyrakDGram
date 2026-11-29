@@ -63,7 +63,8 @@
         return records.filter(r=>String(chatId)===r.chatId).map(r=>({...r})).reverse();
       },
       get size(){prune();return records.length;},
-      clear(){records=[];}
+      clear(){records=[];},
+      clearChat(chatId){records=records.filter(r=>r.chatId!==String(chatId));}
     });
   }
   root.DyrakGhostJournal=Object.freeze({createSessionJournal});
