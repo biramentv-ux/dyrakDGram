@@ -15,6 +15,9 @@ on:
       - "scripts/stage_apple_tdlib_flutter.py"
       - "tests/test_apple_native_tdlib.py"
       - ".github/workflows/native-tdlib-apple.yml"
+      - "scripts/six_client_candidate.py"
+      - "tests/test_six_client_candidate.py"
+      - ".github/workflows/six-client-candidate.yml"
   push:
     branches: [main]
     paths:
@@ -28,6 +31,9 @@ on:
       - "scripts/stage_apple_tdlib_flutter.py"
       - "tests/test_apple_native_tdlib.py"
       - ".github/workflows/native-tdlib-apple.yml"
+      - "scripts/six_client_candidate.py"
+      - "tests/test_six_client_candidate.py"
+      - ".github/workflows/six-client-candidate.yml"
 
 permissions:
   contents: read
