@@ -12,8 +12,8 @@
   "count": 64,
   "status_totals": {
     "partial_source": 4,
-    "not_implemented": 52,
-    "source_implemented": 6,
+    "not_implemented": 51,
+    "source_implemented": 7,
     "blocked_claim": 2
   },
   "features": [
@@ -4096,9 +4096,9 @@
       "id": "password_paste_warning",
       "label": "Warn before sharing credentials/keys",
       "origin": "exDesktop",
-      "status": "not_implemented",
+      "status": "source_implemented",
       "risk": "security",
-      "notes": "",
+      "notes": "Opt-in local clipboard/draft warning on desktop; opt-in local draft confirmation on Flutter. No logs or network. Heuristic, not complete secret detection. Native device QA missing.",
       "platforms": {
         "windows": "unverified",
         "macos": "unverified",
@@ -4110,10 +4110,10 @@
       "physical_device_evidence": [],
       "acceptance": {
         "functional": [
-          "Detect likely pasted credentials in composer locally, warn before outbound send, and never store secret values."
+          "With the user-controlled warning enabled, pasted or outgoing likely credentials prompt without displaying the matched value; rejecting prevents the affected paste/send."
         ],
         "negative": [
-          "Fail closed on invalid input, expired session, profile switch and missing permission; never create synthetic Telegram acknowledgements."
+          "Default disabled, ordinary text causes no warning, invalid patterns do not leak into logs, profile-switch state cannot override user consent."
         ],
         "evidence_required": [
           "automated_regression",

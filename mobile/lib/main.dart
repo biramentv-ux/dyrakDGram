@@ -7,6 +7,7 @@ import 'telegram_controller.dart';
 import 'template_extensions.dart';
 import 'stars_payment_security_lab.dart';
 import 'message_schedule.dart';
+import 'sensitive_text_guard.dart';
 import 'community_features.dart';
 
 void main() {
@@ -399,6 +400,14 @@ class _MobileHomeState extends State<MobileHome> {
               onChanged: widget.controller.setSuppressTyping,
             ),
             SwitchListTile(
+              key: const Key('warn-secrets-toggle'),
+              title: const Text('🛡️ Предупреждение за пароли и API ключове'),
+              subtitle: const Text('Само локална проверка на черновата. '
+                  'Не гарантира откриване на всички тайни.'),
+              value: widget.controller.warnSecrets,
+              onChanged: widget.controller.setWarnSecrets,
+            ),
+            SwitchListTile(
               key: const Key('confirm-send-toggle'),
               title: const Text('Питай преди изпращане'),
               value: widget.controller.confirmBeforeSend,
@@ -490,8 +499,29 @@ class _ChatScreenState extends State<ChatScreen> {
     super.dispose();
   }
 
+  Future<bool> _confirmSensitiveDraft() async {
+    if (!widget.controller.warnSecrets ||
+        !SensitiveTextGuard.flagged(_composer.text)) return true;
+    final approved = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: const Text('Възможна поверителна информация'),
+        content: const Text('Съобщението може да съдържа парола или API ключ. '
+            'Проверете получателя. Все пак да изпратите?'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialog, false),
+              child: const Text('Не изпращай')),
+          TextButton(onPressed: () => Navigator.pop(dialog, true),
+              child: const Text('Продължи')),
+        ],
+      ),
+    );
+    return mounted && approved == true;
+  }
+
   Future<void> _send() async {
     if (_composer.text.trim().isEmpty) return;
+    if (!await _confirmSensitiveDraft()) return;
     if (widget.controller.confirmBeforeSend) {
       final approved = await showDialog<bool>(
         context: context,
@@ -525,6 +555,7 @@ class _ChatScreenState extends State<ChatScreen> {
   // Requires another explicit confirmation, no background automation.
   Future<void> _scheduleText() async {
     if (_composer.text.trim().isEmpty) return;
+    if (!await _confirmSensitiveDraft()) return;
     final now = DateTime.now();
     final day = await showDatePicker(
       context: context,
