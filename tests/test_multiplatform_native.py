@@ -57,7 +57,7 @@ class NativeClientMatrixTests(unittest.TestCase):
         for required in ("openssl-src", "android.toolchain.cmake","arm64-v8a",
                          "armeabi-v7a","x86_64","readelf -h","getAuthorizationState"):
             # Authentication itself is tested by the emulator Flutter file.
-            corpus = android + read("mobile/integration_test/android_native_tdlib_test.dart")
+            corpus = android + read("mobile/integration_test/android_native_tdlib_test.dart") + read("mobile/lib/td_transport.dart")
             self.assertIn(required, corpus)
         for required in ("x64-windows-static","dumpbin /exports","tdlib_native_smoke.py",
                          "tdjson.dll","vcpkg.exe"):
