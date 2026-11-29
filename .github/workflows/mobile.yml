@@ -55,6 +55,8 @@ jobs:
         run: node --test tests/plugin_security.test.mjs tests/release_gate.test.mjs
       - name: Check fail-closed exact-main candidate archive and hashes
         run: python3 -m unittest discover -s tests -p "test_six_client_candidate.py"
+      - name: Reject forged or incomplete independent dependency approvals
+        run: node --test tests/native_dependency_review.test.mjs
       - name: Validate all six TDLib/TDWeb target runtimes and native source pins
         run: python3 -m unittest discover -s tests -p "test_multiplatform_native.py"
       - name: Check native Android TDLib staging and provenance denylist
