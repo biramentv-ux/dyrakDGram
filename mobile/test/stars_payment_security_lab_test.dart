@@ -1,10 +1,12 @@
 import 'dart:convert';
 import 'dart:io';
 import 'package:dyrakdgram_mobile/stars_payment_security_lab.dart';
+import 'package:dyrakdgram_mobile/app_i18n.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  setUp(() => AppLanguage.current.value = 'bg');
   test('local Stars lab cannot expose real Telegram access', () {
     final lab = StarsPaymentSecurityLab();
     expect(lab.offlineOnly, isTrue);
