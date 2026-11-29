@@ -586,6 +586,7 @@ function clearQrLogin() {
 }
 async function beginQrLogin() {
   if (currentState!=="authorizationStateWaitPhoneNumber" ||
+      !window.DyrakQrLogin?.render || typeof window.qrcode!=="function" ||
       qrRequestPending || profileSwitchPending) return;
   qrRequestPending=true;
   $("qr-login-start").disabled=true;
@@ -622,7 +623,9 @@ function authorization(state, details=null) {
   }
   currentState = state;
   const showingQr=state==="authorizationStateWaitOtherDeviceConfirmation";
-  $("qr-login-choice").hidden=state!=="authorizationStateWaitPhoneNumber";
+  // Hide the QR option in native builds that do not bundle the renderer.
+  $("qr-login-choice").hidden=state!=="authorizationStateWaitPhoneNumber" ||
+    !window.DyrakQrLogin?.render || typeof window.qrcode!=="function";
   $("qr-login-start").disabled=qrRequestPending || state!=="authorizationStateWaitPhoneNumber";
   if (showingQr) {
     $("qr-login-panel").hidden=false;
