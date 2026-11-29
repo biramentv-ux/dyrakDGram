@@ -87,7 +87,7 @@ test('64-feature release gate never confuses source acceptance with physical app
   assert.deepEqual(verifyCommunityScope(ledger),{
     community_claims:64,eligible_capabilities:62,blocked_claims:2
   });
-  assert.throws(()=>verifyCommunityScope(ledger,{release:true,commitSha:sha}),/independently approved/);
+  assert.throws(()=>verifyCommunityScope(ledger,{release:true,commitSha:sha}),/Browser live-login/);
   const clone=structuredClone(ledger);
   clone.features[0].release_review.owner_approved=true;
   clone.features[0].status='device_verified';
