@@ -1,0 +1,122 @@
+name: Publish verified six-client TDLib alpha.2 developer prerelease (unsigned)
+on:
+  workflow_run:
+    workflows: ["Six-client exact-SHA native developer candidate (unsigned)"]
+    types: [completed]
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: release-v0.5.0-alpha.2-immutable
+  cancel-in-progress: false
+env:
+  RELEASE_TAG: v0.5.0-alpha.2
+jobs:
+  publish:
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify exact main SHA, version and real native/security workflows
+        id: gate
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          sha="$(git rev-parse HEAD)"
+          test "$sha" = "$(gh api "repos/$GITHUB_REPOSITORY/branches/main" --jq .commit.sha)"
+          test "$(awk -F '"' '/^version = "/ {print $2; exit}' src-tauri/Cargo.toml)" = "${RELEASE_TAG#v}"
+          test "$(node -p 'require("./src-tauri/tauri.conf.json").package.version')" = "${RELEASE_TAG#v}"
+          grep -q "^version: ${RELEASE_TAG#v}+" mobile/pubspec.yaml
+          if gh release view "$RELEASE_TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "::notice::Immutable alpha.2 prerelease already exists; leave unchanged."
+            exit 0
+          fi
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$RELEASE_TAG" >/dev/null 2>&1; then
+            echo "::error::Tag already exists; refuse to rewrite it."; exit 1
+          fi
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$sha&per_page=100" > "$RUNNER_TEMP/exact-ci.json"
+          node scripts/release_gate.mjs --ci-snapshot "$RUNNER_TEMP/exact-ci.json" --commit "$sha"
+          python3 scripts/six_client_candidate.py --snapshot "$RUNNER_TEMP/exact-ci.json" --selection "$RUNNER_TEMP/native-runs.json" --commit "$sha"
+          python3 - "$RUNNER_TEMP/exact-ci.json" "$sha" <<'PY'
+          import json,sys
+          runs=json.load(open(sys.argv[1]))["workflow_runs"]
+          name="Dependency vulnerabilities and license change screening (not independent audit)"
+          matches=sorted((r for r in runs if r.get("name")==name
+            and r.get("head_sha")==sys.argv[2] and r.get("head_branch")=="main"
+            and r.get("event")=="push" and type(r.get("id")) is int),
+            key=lambda r:(r["id"],r.get("run_attempt",0)),reverse=True)
+          if not matches or matches[0].get("status")!="completed" or matches[0].get("conclusion")!="success":
+              raise SystemExit("BLOCKED: exact-main RustSec/npm dependency security scan not successful")
+          print("Six-client preview eligible: real native/browser source and security checks passed")
+          PY
+          if [[ "$GITHUB_EVENT_NAME" == workflow_run ]]; then
+            runid="$(jq -r .workflow_run.id "$GITHUB_EVENT_PATH")"
+            test "$(jq -r .workflow_run.head_sha "$GITHUB_EVENT_PATH")" = "$sha"
+            test "$(jq -r .workflow_run.head_repository.full_name "$GITHUB_EVENT_PATH")" = "$GITHUB_REPOSITORY"
+            test "$(jq -r .workflow_run.name "$GITHUB_EVENT_PATH")" = "Six-client exact-SHA native developer candidate (unsigned)"
+            test "$(jq -r .workflow_run.conclusion "$GITHUB_EVENT_PATH")" = success
+          else
+            runid="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$sha&per_page=100" --jq '[.workflow_runs[] | select(.name=="Six-client exact-SHA native developer candidate (unsigned)" and .status=="completed" and .conclusion=="success" and .head_branch=="main")] | sort_by(.id) | last | .id')"
+          fi
+          test -n "$runid" && test "$runid" != null
+          test "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$runid" --jq .head_sha)" = "$sha"
+          echo "SHA=$sha" >> "$GITHUB_ENV"
+          echo "CANDIDATE_RUN_ID=$runid" >> "$GITHUB_ENV"
+          echo "publish=true" >> "$GITHUB_OUTPUT"
+      - name: Download SHA-matched six-client native candidate and validate checksum
+        if: steps.gate.outputs.publish == 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          gh run download "$CANDIDATE_RUN_ID" -R "$GITHUB_REPOSITORY" --name "six-client-unsigned-candidate-$SHA" --dir source-candidate
+          test -s source-candidate/SHA256SUMS
+          (cd source-candidate && sha256sum -c SHA256SUMS)
+          test -s source-candidate/README.txt
+          test "$(find source-candidate -maxdepth 1 -type f -name '*.zip' | wc -l)" -eq 1
+      - name: Verify each package by actual SHA and stage six separately downloadable clients
+        if: steps.gate.outputs.publish == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s tests -p 'test_stage_six_client_prerelease.py'
+          archive="$(find source-candidate -maxdepth 1 -type f -name '*.zip' -print -quit)"
+          python3 scripts/stage_six_client_prerelease.py --candidate "$archive" --output release-upload --commit "$SHA"
+          cp docs/RELEASE_050_ALPHA2.md release-upload/RELEASE_NOTES.md
+          (cd release-upload && sha256sum -c SHA256SUMS)
+          test "$(python3 -c 'import json; print(len(json.load(open("release-upload/DEVELOPER_PREVIEW_MANIFEST.json"))["direct_downloads"]))')" = 6
+      - name: Refuse race, tag hijacking or missing SHA before public preview
+        if: steps.gate.outputs.publish == 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/branches/main" --jq .commit.sha)" = "$SHA"
+          if gh release view "$RELEASE_TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then exit 1; fi
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$RELEASE_TAG" >/dev/null 2>&1; then exit 1; fi
+      - name: Publish clearly labelled UNSIGNED six-platform alpha.2 prerelease
+        if: steps.gate.outputs.publish == 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          gh release create "$RELEASE_TAG" release-upload/* -R "$GITHUB_REPOSITORY" \
+            --target "$SHA" --prerelease --latest=false \
+            --title "dyrakDGram v0.5.0 Alpha 2 - SIX CLIENTS - UNSIGNED TDLib developer preview" \
+            --notes-file docs/RELEASE_050_ALPHA2.md
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$RELEASE_TAG" --jq .object.sha)" = "$SHA"
+          gh release view "$RELEASE_TAG" -R "$GITHUB_REPOSITORY" --json tagName,isPrerelease,url,assets
+          echo "::notice::UNSIGNED six-client prerelease only; no publisher signature, real Telegram login or physical-device approval."
