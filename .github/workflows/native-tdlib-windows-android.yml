@@ -103,7 +103,7 @@ jobs:
       TDLIB_ANDROID_BUILD_JOBS: '2'
     steps:
       - uses: actions/checkout@v4
-      - uses: android-actions/setup-android@v3
+      - uses: android-actions/setup-android@v4.0.4
       - name: Pin NDK 27 and native compiler dependencies
         shell: bash
         run: |
@@ -134,7 +134,7 @@ jobs:
     timeout-minutes: 140
     steps:
       - uses: actions/checkout@v4
-      - uses: android-actions/setup-android@v3
+      - uses: android-actions/setup-android@v4.0.4
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
