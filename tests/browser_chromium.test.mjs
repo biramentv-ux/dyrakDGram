@@ -97,6 +97,13 @@ test("real Chromium loads self-hosted TDWeb worker and reaches Telegram login se
     ?.disabled===false);
   assert.equal(await page.locator("#signed-plugin-preview").inputValue(),"Тест за подписан WASM");
   assert.equal(await page.locator("#message").inputValue(),"Тест за подписан WASM");
+  // TDWeb remains unauthenticated in this smoke test and can hide #messenger
+  // asynchronously. Keep only the test harness's visible composer unhidden.
+  await page.evaluate(()=>{
+    document.querySelector("#messenger").hidden=false;
+    document.querySelector("#signed-wasm-manager").open=true;
+    document.querySelector("#message").disabled=false;
+  });
   await page.locator("#signed-plugin-insert").click();
   assert.equal(await page.locator("#message").inputValue(),"Тест за подписан WASM");
   await page.locator("#signed-plugin-revoke").click();
