@@ -2,6 +2,10 @@
 
 The desktop client uses the official TDLib JSON C API. Its binary library is dynamically loaded at runtime. This repository deliberately does not ship unofficial DLLs downloaded from untrusted mirrors.
 
+## Reproducible native integration and provenance
+
+See [NATIVE_TDLIB_INTEGRATION.md](NATIVE_TDLIB_INTEGRATION.md) for the official pinned Linux build and real native ABI smoke test, Android JNI binary allowlist/staging, and iOS signing blockers. **Published v0.5.0-alpha.1 archives do not contain these mobile native binaries.** The Linux native build is a separate developer artifact until all platform and real-device gates pass.
+
 ## Windows 11 x64
 
 1. Build official TDLib from https://github.com/tdlib/td following its official CMake instructions. Obtain tdjson.dll and its runtime dependencies.
