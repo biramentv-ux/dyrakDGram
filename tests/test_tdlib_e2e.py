@@ -190,9 +190,9 @@ class TDLIBE2ETests(unittest.TestCase):
                     library=str(library), production=False, api_id=123,
                     marker=marker if mode != "identify" else "",
                     mode=mode, peer_user_id=peer, timeout=30)
-                with patch.object(probe, "NativeTDLib", return_value=client), \\
-                        patch.object(probe.getpass, "getpass",
-                                     side_effect=["e2e-local-passphrase", "a" * 32]):
+                with (patch.object(probe, "NativeTDLib", return_value=client),
+                      patch.object(probe.getpass, "getpass",
+                                   side_effect=["e2e-local-passphrase", "a" * 32])):
                     result = probe.run(args)
                 self.assertTrue(result[expected_result])
                 self.assertTrue(client.closed)
@@ -206,9 +206,9 @@ class TDLIBE2ETests(unittest.TestCase):
             args = SimpleNamespace(data_dir=str(Path(temp).resolve() / "reject"),
                 library=str(library), production=False, api_id=123,
                 marker=marker, mode="receive", peer_user_id=111, timeout=30)
-            with patch.object(probe, "NativeTDLib", return_value=client), \\
-                    patch.object(probe.getpass, "getpass",
-                                 side_effect=["e2e-local-passphrase", "a" * 32]):
+            with (patch.object(probe, "NativeTDLib", return_value=client),
+                  patch.object(probe.getpass, "getpass",
+                               side_effect=["e2e-local-passphrase", "a" * 32])):
                 with self.assertRaisesRegex(RuntimeError, "Unexpected chat identity"):
                     probe.run(args)
             self.assertTrue(client.closed)
