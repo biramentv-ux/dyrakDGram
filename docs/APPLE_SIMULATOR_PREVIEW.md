@@ -44,6 +44,10 @@ cargo tauri build --bundles app
 
 On a Mac with no installed iOS runtime, install one through Xcode Components/Platforms first. The script **fails explicitly** rather than quietly converting a failed simulator test into a green source-only build. `xcodebuild -version` and `xcrun simctl list runtimes` are included in CI logs to diagnose runner image drift.
 
+## Optional native-TDLib-enabled Apple builds
+
+The separate [official Apple TDLib source builds](APPLE_NATIVE_TDLIB.md) workflow uses a pinned, locally built native library rather than the source-only test apps below. It is independent of the older unsigned GUI previews and requires success in the native iOS simulator / macOS ABI smoke before producing its artifacts. Its output is **still unsigned and not production-approved**, because OpenSSL dependency security approval, physical iPhone tests and signing are separate release gates.
+
 ## What each archive really means
 
 | Artifact | Target | What is missing |
