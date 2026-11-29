@@ -272,6 +272,9 @@ def run(args) -> dict:
                         or my_id <= 0 or my_id == args.peer_user_id):
                     raise ValueError("Expected two distinct authorized Telegram accounts")
                 print("Controlled account's Telegram user ID:", my_id)
+                if args.mode == "identify":
+                    # Intentionally no E2E success flag in identity-only mode.
+                    break
                 if args.mode == "send":
                     client.send("createPrivateChat", extra="probe-private-chat",
                                 user_id=args.peer_user_id, force=True)
@@ -357,24 +360,27 @@ def run(args) -> dict:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Human-controlled official TDLib test-server send/receive probe")
+    parser = argparse.ArgumentParser(description="Human-controlled official TDLib test-server identity and send/receive probe")
     parser.add_argument("--library", required=True, help="Absolute path to verified official native TDLib")
     parser.add_argument("--data-dir", required=True, help="Absolute *unique* state root for this test account")
     parser.add_argument("--api-id", type=int, default=0, help="Public API ID; API hash is always prompted")
-    parser.add_argument("--mode", choices=["send", "receive"], required=True)
-    parser.add_argument("--peer-user-id", type=int, required=True,
-                        help="The OTHER controlled account's numeric user ID (required in both modes)")
-    parser.add_argument("--marker", required=True, help="Shared, non-secret test marker (no private messages)")
+    parser.add_argument("--mode", choices=["identify", "send", "receive"], required=True)
+    parser.add_argument("--peer-user-id", type=int, default=0,
+                        help="The OTHER controlled account's numeric user ID (send/receive)")
+    parser.add_argument("--marker", default="", help="DGTEST- plus 16-32 random hexadecimal characters (send/receive)")
     parser.add_argument("--timeout", type=int, default=DEFAULT_TIMEOUT)
     parser.add_argument("--production", action="store_true",
                         help="Explicitly use production Telegram, never enabled by default")
     parser.add_argument("--evidence", help="Optional output JSON path; no credentials or message contents included")
     args = parser.parse_args()
     import re
-    if not re.fullmatch(r"DGTEST-[A-Fa-f0-9]{16,32}", args.marker):
-        parser.error("Use DGTEST- followed by 16-32 randomly generated hexadecimal characters")
-    if args.peer_user_id <= 0:
-        parser.error("Both sender and receiver require the OTHER account's --peer-user-id")
+    if args.mode != "identify":
+        if not re.fullmatch(r"DGTEST-[A-Fa-f0-9]{16,32}", args.marker):
+            parser.error("Use DGTEST- followed by 16-32 randomly generated hexadecimal characters")
+        if args.peer_user_id <= 0:
+            parser.error("Both sender and receiver require the OTHER account's --peer-user-id")
+    elif args.marker or args.peer_user_id:
+        parser.error("Identity-only mode takes neither --marker nor --peer-user-id")
     if args.timeout < 30 or args.timeout > 900:
         parser.error("Timeout must be between 30 and 900 seconds")
     if args.production:
@@ -386,13 +392,16 @@ def main() -> int:
     except (OSError, ValueError, RuntimeError, TimeoutError, KeyError) as err:
         print("PROBE FAILED:", type(err).__name__, str(err), file=sys.stderr)
         return 1
-    print("PROBE PASS:", outcome["mode"], json.dumps(outcome, sort_keys=True))
+    prefix = "IDENTITY ONLY (not E2E):" if args.mode == "identify" else "PROBE PASS:"
+    print(prefix, outcome["mode"], json.dumps(outcome, sort_keys=True))
     if args.evidence:
         path = Path(args.evidence)
         if not path.is_absolute() or path.is_symlink():
             print("Evidence output must be an absolute regular path, not a symlink", file=sys.stderr)
             return 2
-        out = {**outcome, "marker_sha256": hashlib.sha256(args.marker.encode()).hexdigest()}
+        out = {**outcome}
+        if args.marker:
+            out["marker_sha256"] = hashlib.sha256(args.marker.encode()).hexdigest()
         fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
         with os.fdopen(fd, "w", encoding="utf-8") as writer:
             json.dump(out, writer, indent=2, ensure_ascii=False)
