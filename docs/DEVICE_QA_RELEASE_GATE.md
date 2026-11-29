@@ -25,6 +25,25 @@ and now macOS Developer ID + notarization and Linux detached GPG signatures.
 None grants real-device Telegram login proof by itself. See
 [Production release verification](PRODUCTION_RELEASE_VERIFICATION.md).
 
+## Separate headless E2E receipt pairing does not count as physical QA
+
+A human-controlled TDLib test-DC experiment can now emit **two redacted
+schema-v2 headless receipts** (sender and receiver). Running
+`scripts/tdlib_e2e_pair.py` locally verifies that both receipts have a shared
+random delivery-marker hash, independently identified reciprocal accounts,
+distinct TDLib state profiles, verified library hashes, and bounded UTC times.
+The verifier never loads or trusts a personal chat or SMS code, and never creates
+a device attestation. Its output has the literal
+`classification=UNATTESTED_HEADLESS_TDLIB_RECEIPT_PAIR` and all GUI,
+physical-device and production flags are **false**. The two records remain
+untrusted without a real independent network/QA witness.
+
+This evidence is useful for a controlled command-line protocol probe, **not**
+for `qa/evidence/device_receipts.json` or the platform-level `telegram_login`
+and `two_account_e2e` gates below. Real Android and iPhone tests still require
+their **own** independently signed physical-device QA evidence. See
+[Controlled two-account test DC](CONTROLLED_E2E.md).
+
 ## Real-device test IDs (each required on Android + iPhone)
 
 | Test ID | Expected independent proof |
