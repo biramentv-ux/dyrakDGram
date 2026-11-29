@@ -70,6 +70,36 @@ The Android JNI libraries are **not** committed or automatically downloaded by r
 
 The Flutter iOS C ABI expects the official TDLib JSON symbols linked into the signed app image, not merely a `.dylib` downloaded at runtime. A complete deliverable requires a verified compiled static TDLib/native dependency set for Apple device ARM64, explicit Xcode linker integration, Apple Developer Team signing and provisioning, entitlements and privacy review, `codesign --verify`, IPA/TestFlight distribution, plus physical iPhone tests. **No Apple signing identity or physical device is available to the repo's generic CI**, and neither is invented or bypassed by this change. The existing iOS unsigned ZIP is **not** a valid signed iPhone IPA.
 
+## Mandatory signed APK and signed iOS IPA verification
+
+`scripts/check_signed_native_mobile.py` is a **verifier**, not a signer. It refuses an Android APK lacking official `libtdjson.so` in ALL three required ABI folders, checks the actual ABI/ELF exports/transitive dependencies via `scripts/mobile_tdlib_audit.py`, executes Android SDK `apksigner verify --verbose --print-certs` and matches the certificate SHA256 **against an independently supplied publisher pin**.
+
+For a reviewed and signed Android release candidate (on a build host with `readelf`, `apksigner` and Android SDK installed):
+
+```sh
+python3 scripts/check_signed_native_mobile.py \
+  --platform android \
+  --artifact /trusted/app-release.apk \
+  --commit EXACT_40_HEX_GIT_SHA \
+  --expected-android-cert-sha256 EXACT_INDEPENDENTLY_VERIFIED_64_HEX_CERT_SHA256 \
+  --output /trusted/android-signature-verification.json
+```
+
+For a real Apple Developer Team-signed device IPA, run on **macOS with `codesign` and `nm`**:
+
+```sh
+python3 scripts/check_signed_native_mobile.py \
+  --platform ios \
+  --artifact /trusted/Runner.ipa \
+  --commit EXACT_40_HEX_GIT_SHA \
+  --expected-apple-team-id INDEPENDENTLY_VERIFIED_10_CHARACTER_TEAM_ID \
+  --output /trusted/ios-signature-verification.json
+```
+
+The iOS verifier rejects the v0.5.0-alpha.1 `Runner.app` ZIP because it is **not** a signed IPA, requires `Payload/Runner.app/embedded.mobileprovision`, verifies the app's actual OS signature, requires the expected Apple Developer Team, and inspects the `Runner` Mach-O exports for all three modern TDLib JSON symbols. Archive path traversal, symlinks and oversized entries are rejected.
+
+Even a successful **real** OS signing + native-linkage verification produces evidence explicitly marked `production_release_approved: false` and `physical_device_qa_verified: false`, because credentials, two-device Telegram E2E, real signed physical-device receipts and an independent security review remain separate gates. The standalone verifier never adds secrets, fakes signatures or writes into the published v0.5.0-alpha.1 tag.
+
 ## Real device release criteria
 
 Two independently controlled Telegram test-DC accounts must authenticate and exchange a unique test message with both sender and receiver evidence on **actual** devices. Use `docs/CONTROLLED_E2E.md`, `docs/DEVICE_QA_RELEASE_GATE.md` and `scripts/release_gate.mjs --release`. Signed physical QA reports, independently reviewed dependencies and valid installer signatures are required. Browser worker, Dart isolate and any WASM guest security restrictions also still require an independent review.
