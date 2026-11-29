@@ -117,6 +117,102 @@ class TDLIBE2ETests(unittest.TestCase):
         altered["message"]["content"]["text"]["text"] += " spoof"
         self.assertFalse(check(altered))
 
+    def test_headless_sender_ack_out_of_order_and_receiver_private_chat(self):
+        """Network-free fake only: validates correlation, never proves Telegram live E2E."""
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        from time import time
+
+        marker = "DGTEST-0123456789abcdef"
+        expected = probe.expected_text(marker)
+
+        class SimulatedTDLib:
+            def __init__(self, mode, private=True):
+                self.mode = mode
+                self.private = private
+                self.events = []
+                self.requests = []
+                self.closed = False
+
+            def send(self, method, extra=None, **kwargs):
+                self.requests.append(method)
+                if method == "getAuthorizationState":
+                    self.events.append({"@type": "updateAuthorizationState",
+                        "authorization_state": {"@type": "authorizationStateReady"}})
+                elif method == "getMe":
+                    uid = 111 if self.mode in ("send", "identify") else 222
+                    self.events.append({"@type": "user", "@extra": extra, "id": uid})
+                    if self.mode == "receive":
+                        self.events.append({"@type": "updateNewMessage", "message": {
+                            "date": int(time()), "chat_id": 111, "is_outgoing": False,
+                            "sender_id": {"@type": "messageSenderUser", "user_id": 111},
+                            "content": {"@type": "messageText", "text": {"text": expected}}
+                        }})
+                elif method == "createPrivateChat":
+                    self.events.append({"@type": "chat", "@extra": extra, "id": 777})
+                elif method == "sendMessage":
+                    # TDLib may deliver an update before the send request reply.
+                    self.events.append({"@type": "updateMessageSendSucceeded",
+                        "old_message_id": -99,
+                        "message": {"id": 900, "chat_id": 777, "is_outgoing": True,
+                            "content": {"@type": "messageText", "text": {"text": expected}}}})
+                    self.events.append({"@type": "updateMessageSendSucceeded",
+                        "old_message_id": -44,
+                        "message": {"id": 901, "chat_id": 777, "is_outgoing": True,
+                            "content": {"@type": "messageText", "text": {"text": expected}}}})
+                    self.events.append({"@type": "message", "@extra": extra,
+                        "id": -44, "chat_id": 777, "is_outgoing": True,
+                        "content": {"@type": "messageText", "text": {"text": expected}}})
+                elif method == "getChat":
+                    self.events.append({"@type": "chat", "@extra": extra,
+                        "id": kwargs["chat_id"],
+                        "type": {"@type": "chatTypePrivate" if self.private else "chatTypeBasicGroup",
+                                 "user_id": 111}})
+
+            def receive(self, timeout=0.25):
+                if not self.events:
+                    raise RuntimeError("No more simulated events: no evidence of delivery")
+                return self.events.pop(0)
+
+            def close(self):
+                self.closed = True
+
+        with tempfile.TemporaryDirectory() as temp:
+            library = Path(temp) / "tdjson-test-fixture.bin"
+            library.write_bytes(b"synthetic stub: NEVER load this as real tdjson")
+            for mode, peer, expected_result in [
+                ("send", 222, "message_send_succeeded"),
+                ("receive", 111, "message_received"),
+                ("identify", 0, "auth_ready"),
+            ]:
+                client = SimulatedTDLib(mode)
+                args = SimpleNamespace(data_dir=str(Path(temp).resolve() / mode),
+                    library=str(library), production=False, api_id=123,
+                    marker=marker if mode != "identify" else "",
+                    mode=mode, peer_user_id=peer, timeout=30)
+                with patch.object(probe, "NativeTDLib", return_value=client), \\
+                        patch.object(probe.getpass, "getpass",
+                                     side_effect=["e2e-local-passphrase", "a" * 32]):
+                    result = probe.run(args)
+                self.assertTrue(result[expected_result])
+                self.assertTrue(client.closed)
+                self.assertNotIn("message", result)
+                self.assertNotIn("chat_id", result)
+                self.assertNotIn("phone", result)
+                if mode == "identify":
+                    self.assertFalse(result["message_received"])
+                    self.assertFalse(result["message_send_succeeded"])
+            client = SimulatedTDLib("receive", private=False)
+            args = SimpleNamespace(data_dir=str(Path(temp).resolve() / "reject"),
+                library=str(library), production=False, api_id=123,
+                marker=marker, mode="receive", peer_user_id=111, timeout=30)
+            with patch.object(probe, "NativeTDLib", return_value=client), \\
+                    patch.object(probe.getpass, "getpass",
+                                 side_effect=["e2e-local-passphrase", "a" * 32]):
+                with self.assertRaisesRegex(RuntimeError, "Unexpected chat identity"):
+                    probe.run(args)
+            self.assertTrue(client.closed)
+
     def test_default_parameters_use_test_dc_and_no_secret_chats_claim(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp).resolve()
