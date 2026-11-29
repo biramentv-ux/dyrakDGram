@@ -98,6 +98,16 @@ fn structured_meta(raw: &[u8], name: &str, key: &str) -> Option<String> {
 fn inspected_archive(bytes: &[u8], format: &str) -> Result<(String, String, String), String> {
     let mut archive = ZipArchive::new(Cursor::new(bytes))
         .map_err(|_| "Invalid Elyx/EAF ZIP container")?;
+    // The patched ZIP 9.x API lets us validate that local file headers
+    // actually match the central directory before inspecting untrusted
+    // plugin metadata. Parsing-only does not justify trusting mismatched
+    // headers or overlapping file contents.
+    archive.validate_header_consistency()
+        .map_err(|_| "Inconsistent Elyx/EAF ZIP local and central headers")?;
+    if archive.has_overlapping_files()
+        .map_err(|_| "Invalid Elyx/EAF ZIP overlap metadata")? {
+        return Err("Overlapping ZIP file data is forbidden".into());
+    }
     if archive.len() == 0 || archive.len() > MAX_ENTRIES {
         return Err("Invalid number of archive entries".into());
     }
@@ -105,13 +115,15 @@ fn inspected_archive(bytes: &[u8], format: &str) -> Result<(String, String, Stri
     let mut total = 0u64;
     for i in 0..archive.len() {
         let f = archive.by_index(i).map_err(|_| "Unreadable ZIP entry")?;
-        let entry = f.name().to_string();
+        let entry = f.name()
+            .map_err(|_| "Invalid Elyx/EAF ZIP member name")?.to_string();
         if f.enclosed_name().is_none() || entry.starts_with('/') ||
             entry.contains('\\') || entry.contains(':') ||
             !names.insert(entry.to_ascii_lowercase()) {
             return Err("Unsafe, duplicate, or escaping ZIP path".into());
         }
-        if f.unix_mode().is_some_and(|mode| (mode & 0o170000) == 0o120000) {
+        if f.is_symlink() ||
+            f.unix_mode().is_some_and(|mode| (mode & 0o170000) == 0o120000) {
             return Err("ZIP symlinks are forbidden".into());
         }
         total = total.checked_add(f.size()).ok_or("ZIP size overflow")?;
