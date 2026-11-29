@@ -129,7 +129,7 @@ export async function verifySignedWasm({manifest,payload,signerSpkiBase64,
 
 export class SignedWasmPluginHost {
   #subtle; #workerFactory; #hostVersion; #trusted=new Map();
-  #installed=new Map(); #active=new Map(); #epoch=0;
+  #installed=new Map(); #active=new Map(); #epoch=0; #verifying=false;
   constructor({subtle=globalThis.crypto?.subtle,workerFactory=()=>new Worker(
     new URL('./signed_wasm_worker.js',import.meta.url),{type:'module'}),
     hostVersion='0.4.0'}={}) {
@@ -175,9 +175,12 @@ export class SignedWasmPluginHost {
     this.#stop(packageId,'Плъгинът е премахнат.');
     this.#installed.delete(packageId);
   }
-  reset(){
+  cancelActive(reason='Изпълнението е прекратено.'){
     this.#epoch++;
-    for(const id of [...this.#active.keys()]) this.#stop(id,'Telegram сесията приключи.');
+    for(const id of [...this.#active.keys()]) this.#stop(id,reason);
+  }
+  reset(){
+    this.cancelActive('Telegram сесията приключи.');
     this.#installed.clear();
     this.#trusted.clear();
   }
@@ -188,17 +191,20 @@ export class SignedWasmPluginHost {
     if(typeof text!=='string'||!text.length||encoder.encode(text).byteLength>MAX_INPUT||
         !Number.isInteger(timeoutMs)||timeoutMs<100||timeoutMs>5000)
       fail('Подай 1..1024 байта UTF-8 текст и допустим срок.');
-    if(this.#active.size) fail('Вече има активно WASM изпълнение.');
+    if(this.#active.size||this.#verifying) fail('Вече има активно WASM изпълнение.');
+    this.#verifying=true;
     const epoch=this.#epoch;
-    const trusted=this.#trusted.get(pkg.info.signer);
-    if(!trusted||trusted.fingerprint!==pkg.info.fingerprint)
-      fail('Доверието към издателя е отнето.');
-    // All integrity, signature, version and scope checks are repeated on every run.
-    await verifySignedWasm({manifest:pkg.manifest,payload:pkg.payload,
-      signerSpkiBase64:trusted.spki,subtle:this.#subtle,hostVersion:this.#hostVersion});
-    if(epoch!==this.#epoch||this.#installed.get(packageId)!==pkg||
-        !pkg.granted||!this.#trusted.has(pkg.info.signer))
-      fail('Разрешението е отнето по време на проверката.');
+    try {
+      const trusted=this.#trusted.get(pkg.info.signer);
+      if(!trusted||trusted.fingerprint!==pkg.info.fingerprint)
+        fail('Доверието към издателя е отнето.');
+      // All integrity, signature, version and scope checks are repeated on every run.
+      await verifySignedWasm({manifest:pkg.manifest,payload:pkg.payload,
+        signerSpkiBase64:trusted.spki,subtle:this.#subtle,hostVersion:this.#hostVersion});
+      if(epoch!==this.#epoch||this.#installed.get(packageId)!==pkg||
+          !pkg.granted||!this.#trusted.has(pkg.info.signer))
+        fail('Разрешението е отнето по време на проверката.');
+    } finally { this.#verifying=false; }
     return new Promise((resolve,reject)=>{
       let worker;
       try {worker=this.#workerFactory();}
