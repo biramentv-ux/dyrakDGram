@@ -1,5 +1,6 @@
 // GitHub Pages project URL: /dyrakDGram/ is the origin-relative ROOT of this bundle.
 // Never copy the repository, Tauri binaries, credentials, custom domains, or plugins.
+import {createHash} from "node:crypto";
 import {cpSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync,
         rmSync, statSync, writeFileSync} from "node:fs";
 import {dirname, join, relative, resolve, sep} from "node:path";
@@ -82,8 +83,22 @@ export function stageGithubPages({source=join(REPOSITORY,"web/browser-dist"),
     sourceHTML.replace("</head>",additions+"\n</head>"),"utf8");
   writeFileSync(join(output,".nojekyll"),"");
   if(existsSync(join(output,"CNAME")))throw Error("Unexpected custom domain in GitHub Pages output");
-  return {target:"https://biramentv-ux.github.io/dyrakDGram/",
-    files:paths.length,wasm_files:paths.filter(path=>path.endsWith(".wasm")).length,
+  const critical=paths.filter(path=>[
+    "index.html","tdweb.js","browser_bootstrap.js","browser_runtime.js",
+    "i18n_packs.js","manifest.webmanifest",
+  ].includes(path) || /\.worker\.js$|\.wasm$/i.test(path));
+  const listing={
+    schema_version:1,
+    target:"https://biramentv-ux.github.io/dyrakDGram/",
+    source_commit:process.env.GITHUB_SHA||null,
+    assets:critical.sort().map(path=>{
+      const bytes=readFileSync(join(output,path));
+      return {path,bytes:bytes.length,sha256:createHash("sha256").update(bytes).digest("hex")};
+    }),
+  };
+  writeFileSync(join(output,"browser-assets.json"),JSON.stringify(listing,null,2)+"\n");
+  return {target:listing.target,files:paths.length,
+    wasm_files:paths.filter(path=>path.endsWith(".wasm")).length,
     workers:paths.filter(path=>/\.worker\.js$/i.test(path)).length};
 }
 if(process.argv[1] && import.meta.url===pathToFileURL(resolve(process.argv[1])).href){
