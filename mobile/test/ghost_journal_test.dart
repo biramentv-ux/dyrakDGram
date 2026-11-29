@@ -47,6 +47,9 @@ void main() {
     expect(journal.captureEdited(textMessage(7, 'No forwards'),
         {'has_protected_content': true}), false);
     expect(journal.size, 2);
+    journal.clearChat('20');
+    expect(journal.size, 0);
+    expect(journal.captureEdited(textMessage(8, 'Only current chat'), null), true);
     journal.clear();
     expect(journal.size, 0);
     expect(journal.enabled, true);
