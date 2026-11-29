@@ -84,6 +84,7 @@ class _MobileHomeState extends State<MobileHome> {
   final _authValue = TextEditingController();
   final _lastName = TextEditingController();
   final _chatSearch = TextEditingController();
+  final _ghostPassphrase = TextEditingController();
   bool _testDc = false;
 
   @override
@@ -93,6 +94,7 @@ class _MobileHomeState extends State<MobileHome> {
     _authValue.dispose();
     _lastName.dispose();
     _chatSearch.dispose();
+    _ghostPassphrase.dispose();
     super.dispose();
   }
 
@@ -502,13 +504,102 @@ class _MobileHomeState extends State<MobileHome> {
               key: const Key('archive-deleted-toggle'),
               title: const I18nText('Запазвай изтритите текстови съобщения'),
               subtitle: const I18nText('Само вече получени текстове в паметта за текущата сесия до 24 часа. Изключването ги изчиства.'),
-              value: widget.controller.ghostJournal.enabled,
+              value: widget.controller.sessionGhostArchive,
               onChanged: widget.controller.setGhostArchive,
             ),
             ListTile(
               key: const Key('clear-ghost-journal'),
               title: const I18nText('Изчисти запазеното'),
               onTap: widget.controller.clearGhostArchive,
+            ),
+            ExpansionTile(
+              key: const Key('encrypted-ghost-archive'),
+              title: const I18nText('🔐 Постоянен криптиран архив'),
+              subtitle: const I18nText(
+                'Само локално и по желание, AES-256-GCM, до 500 текста за 30 дни. '
+                'Без облачно копие. Архивът остава заключен след рестарт.'),
+              children: [
+                TextField(
+                  key: const Key('ghost-archive-passphrase'),
+                  controller: _ghostPassphrase,
+                  obscureText: true,
+                  decoration: InputDecoration(
+                    labelText: AppLanguage.t('Парола за криптирания архив (поне 12 символа)'),
+                  ),
+                ),
+                ListTile(
+                  key: const Key('ghost-archive-unlock'),
+                  title: const I18nText('Създай / отключи архива'),
+                  enabled: !widget.controller.encryptedVault.unlocked &&
+                      widget.controller.ghostAccountId != null,
+                  onTap: () async {
+                    final passphrase = _ghostPassphrase.text;
+                    _ghostPassphrase.clear();
+                    try {
+                      await widget.controller.unlockEncryptedArchive(passphrase);
+                    } catch (_) {
+                      _showError('Архивът не може да се отключи. Провери паролата.');
+                    }
+                  },
+                ),
+                ListTile(
+                  key: const Key('ghost-archive-lock'),
+                  title: const I18nText('Заключи'),
+                  enabled: widget.controller.encryptedVault.unlocked,
+                  onTap: widget.controller.lockEncryptedArchive,
+                ),
+                ListTile(
+                  key: const Key('ghost-archive-clear'),
+                  title: const I18nText('Изтрий архивираните текстове'),
+                  enabled: widget.controller.encryptedVault.unlocked &&
+                      widget.controller.encryptedVault.size > 0,
+                  onTap: () async {
+                    final accepted = await showDialog<bool>(
+                      context: context,
+                      builder: (dialogContext) => AlertDialog(
+                        title: const I18nText('Изтрий криптирания архив?'),
+                        actions: [
+                          TextButton(
+                            onPressed: () => Navigator.pop(dialogContext, false),
+                            child: const I18nText('Отказ'),
+                          ),
+                          TextButton(
+                            onPressed: () => Navigator.pop(dialogContext, true),
+                            child: const I18nText('Изтрий'),
+                          ),
+                        ],
+                      ),
+                    );
+                    if (accepted != true) return;
+                    try { await widget.controller.clearEncryptedArchive(); }
+                    catch (_) { _showError('Архивът не можа да бъде изчистен.'); }
+                  },
+                ),
+              ],
+            ),
+            ExpansionTile(
+              key: const Key('ghost-stories-presence'),
+              title: const I18nText('👁️ Истории и присъствие'),
+              subtitle: const I18nText('Официални Telegram операции, без гаранция за невидимост.'),
+              children: [
+                ListTile(
+                  key: const Key('story-stealth-activate'),
+                  title: const I18nText('Активирай Story Stealth Mode (Premium)'),
+                  subtitle: const I18nText('Изисква Telegram Premium; Telegram решава дали да го активира.'),
+                  onTap: widget.controller.activateStoryStealth,
+                ),
+                ListTile(
+                  key: const Key('presence-offline'),
+                  title: const I18nText('Заяви офлайн статус'),
+                  subtitle: const I18nText('Не скрива действия на други устройства.'),
+                  onTap: () => widget.controller.setOnlinePresence(false),
+                ),
+                ListTile(
+                  key: const Key('presence-online'),
+                  title: const I18nText('Възстанови онлайн статус'),
+                  onTap: () => widget.controller.setOnlinePresence(true),
+                ),
+              ],
             ),
             SwitchListTile(
               key: const Key('suppress-typing-toggle'),
@@ -906,6 +997,24 @@ class _ChatScreenState extends State<ChatScreen> {
                       title: const I18nText('🗃️ Изтрити и редактирани текстове'),
                       children: [
                         for (final entry in widget.controller.ghostJournal
+                            .entriesForChat(widget.chatId).take(10))
+                          ListTile(
+                            dense: true,
+                            title: Text(CommunityFeatures.visibleMessage(
+                                entry.text, widget.controller.streamerMask)),
+                            subtitle: Text(
+                              '${entry.kind == 'deleted' ? AppLanguage.t('Изтрито') : AppLanguage.t('Редактирано')} · ${entry.savedAt.toLocal()}',
+                            ),
+                          ),
+                      ],
+                    ),
+                  if (widget.controller.encryptedVault
+                      .entriesForChat(widget.chatId).isNotEmpty)
+                    ExpansionTile(
+                      key: const Key('encrypted-ghost-history'),
+                      title: const I18nText('🔐 Криптирани изтрити и редактирани текстове'),
+                      children: [
+                        for (final entry in widget.controller.encryptedVault
                             .entriesForChat(widget.chatId).take(10))
                           ListTile(
                             dense: true,
