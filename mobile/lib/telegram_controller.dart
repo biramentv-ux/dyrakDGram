@@ -157,6 +157,7 @@ class TelegramController extends ChangeNotifier {
   }
   void setStreamerMask(bool value) {
     streamerMask = value;
+    if (value) clearGlobalSearch();
     notifyListeners();
   }
   void setUnreadOnly(bool value) {
@@ -170,6 +171,19 @@ class TelegramController extends ChangeNotifier {
   String connectionState = 'connectionStateWaitingForNetwork';
   final Map<String, bool> typing = <String, bool>{};
   final Map<String, TdObject> searchResults = <String, TdObject>{};
+  // The official TDLib global search excludes Secret Chats.
+  final List<TdObject> globalSearchResults = <TdObject>[];
+  final Set<String> _globalResultIds = <String>{};
+  String globalSearchQuery = '';
+  String globalSearchNextOffset = '';
+  bool globalSearchLoading = false;
+  int _globalSearchEpoch = 0;
+  Completer<String>? _pendingGlobalOpen;
+  String? _pendingGlobalChatId;
+  TdObject? _pendingGlobalMessage;
+  Completer<String>? _pendingSecretCreate;
+  String? _pendingSecretExtra;
+  int _secretSearchEpoch=0;
   final Map<int, String> completedFiles = <int, String>{};
   String? pendingReplyMessageId;
 
@@ -322,6 +336,8 @@ class TelegramController extends ChangeNotifier {
   void selectChat(String id) {
     if (!chats.containsKey(id)) throw ArgumentError('Unknown chat');
     signedWasm.cancelActive('Chat changed');
+    _secretSearchEpoch++;
+    searchResults.clear();
     activeChatId = id;
     messages.putIfAbsent(id, () => <TdObject>[]);
     _requestHistory(id, 0);
@@ -462,18 +478,135 @@ class TelegramController extends ChangeNotifier {
         '@extra': 'dyrak-saved-me',
       });
 
+  void clearGlobalSearch() {
+    _globalSearchEpoch++;
+    globalSearchQuery = '';
+    globalSearchNextOffset = '';
+    globalSearchLoading = false;
+    globalSearchResults.clear();
+    _globalResultIds.clear();
+    if (_pendingGlobalOpen != null) {
+      _pendingGlobalOpen!.completeError(StateError('Global search cancelled'));
+    }
+    _pendingGlobalOpen = null;
+    _pendingGlobalChatId = null;
+    _pendingGlobalMessage = null;
+    notifyListeners();
+  }
+
+  void searchAllMessages(String query) {
+    final trimmed = query.trim();
+    if (authorizationState != 'authorizationStateReady' || streamerMask ||
+        trimmed.runes.length < 2 || trimmed.runes.length > 200 ||
+        RegExp(r'[\x00-\x1f\x7f]').hasMatch(trimmed)) {
+      throw const FormatException('Въведи между 2 и 200 символа.');
+    }
+    clearGlobalSearch();
+    globalSearchQuery=trimmed;
+    loadMoreGlobalMessages(first:true);
+  }
+
+  void loadMoreGlobalMessages({bool first=false}) {
+    if (authorizationState != 'authorizationStateReady' || streamerMask ||
+        globalSearchQuery.isEmpty || globalSearchLoading ||
+        (!first && globalSearchNextOffset.isEmpty)) {
+      return;
+    }
+    final offset=first ? '' : globalSearchNextOffset;
+    globalSearchLoading=true;
+    transport.send({
+      '@type':'searchMessages','query':globalSearchQuery,
+      'offset':offset,'limit':40,'min_date':0,'max_date':0,
+      '@extra':'mobile-global-search:$_globalSearchEpoch',
+    });
+    notifyListeners();
+  }
+
+  Future<String> openGlobalSearchResult(TdObject message) async {
+    if (authorizationState != 'authorizationStateReady' || streamerMask) {
+      throw StateError('Telegram account is unavailable');
+    }
+    final chatId=message['chat_id']?.toString();
+    if (chatId==null || int.tryParse(chatId)==null ||
+        int.tryParse(message['id']?.toString()??'')==null) {
+      throw const FormatException('Invalid global message');
+    }
+    if (chats.containsKey(chatId)) {
+      selectChat(chatId);
+      _rememberMessage(message);
+      notifyListeners();
+      return chatId;
+    }
+    if (_pendingGlobalOpen!=null)throw StateError('A chat is already opening');
+    final pending=Completer<String>();
+    _pendingGlobalOpen=pending;
+    _pendingGlobalChatId=chatId;
+    _pendingGlobalMessage=message;
+    transport.send({
+      '@type':'getChat','chat_id':numericId(chatId),
+      '@extra':'mobile-global-open:$_globalSearchEpoch:$chatId',
+    });
+    return pending.future.timeout(const Duration(seconds:8),onTimeout:(){
+      if (identical(_pendingGlobalOpen,pending)) {
+        _pendingGlobalOpen=null;
+        _pendingGlobalChatId=null;
+        _pendingGlobalMessage=null;
+      }
+      throw StateError('Telegram chat retrieval timed out');
+    });
+  }
+
+  Future<String> createSecretChatFromPrivate(String chatId) {
+    if (authorizationState != 'authorizationStateReady') {
+      throw StateError('Telegram account not ready');
+    }
+    final chat=chats[chatId], type=chat?['type'];
+    if (type is! Map || type['@type']!='chatTypePrivate') {
+      throw StateError('Secret Chats can start only from private contacts');
+    }
+    final id=type['user_id'];
+    final userId=id is int ? id : int.tryParse(id?.toString()??'');
+    if (userId==null || userId<=0 || _pendingSecretCreate!=null) {
+      throw StateError('Invalid recipient or ongoing secret chat');
+    }
+    final pending=Completer<String>();
+    _pendingSecretCreate=pending;
+    _pendingSecretExtra='mobile-secret-create:${++_sequence}';
+    transport.send({
+      '@type':'createNewSecretChat','user_id':userId,
+      '@extra':_pendingSecretExtra,
+    });
+    return pending.future.timeout(const Duration(seconds:15),onTimeout:(){
+      if (identical(_pendingSecretCreate,pending)){
+        _pendingSecretCreate=null;_pendingSecretExtra=null;
+      }
+      throw StateError('Telegram Secret Chat creation timed out');
+    });
+  }
+
   void searchChat(String query) {
     final chat = activeChatId;
     if (chat == null || query.trim().isEmpty || query.length > 200) return;
     searchResults.clear();
-    send('searchChatMessages', {
-      'chat_id': numericId(chat),
-      'query': query.trim(),
-      'sender_id': null,
-      'from_message_id': 0,
-      'offset': 0,
-      'limit': 50,
-    });
+    final secret=chats[chat]?['type'] is Map &&
+        (chats[chat]?['type'] as Map)['@type']=='chatTypeSecret';
+    if(secret){
+      final epoch=++_secretSearchEpoch;
+      transport.send({
+        '@type':'searchSecretMessages','chat_id':numericId(chat),
+        'query':query.trim(),'offset':'','limit':50,
+        '@extra':'mobile-secret-search:$epoch:$chat',
+      });
+    }else{
+      send('searchChatMessages', {
+        'chat_id': numericId(chat),
+        'query': query.trim(),
+        'sender_id': null,
+        'from_message_id': 0,
+        'offset': 0,
+        'limit': 50,
+      });
+    }
   }
 
   static int? fileIdForMessage(TdObject message) {
@@ -662,6 +795,13 @@ class TelegramController extends ChangeNotifier {
           ghostJournal.setEnabled(false);
           typing.clear();
           searchResults.clear();
+          clearGlobalSearch();
+          _secretSearchEpoch++;
+          if (_pendingSecretCreate!=null){
+            _pendingSecretCreate!.completeError(StateError('Telegram session closed'));
+            _pendingSecretCreate=null;
+            _pendingSecretExtra=null;
+          }
           completedFiles.clear();
           templateExtensions.clear();
           foreignQuarantine.clear();
@@ -715,6 +855,27 @@ class TelegramController extends ChangeNotifier {
       case 'chat':
         if (event['id'] != null) {
           chats[event['id'].toString()] = Map<String, dynamic>.from(event);
+          if (event['@extra']==_pendingSecretExtra &&
+              event['type'] is Map &&
+              (event['type'] as Map)['@type']=='chatTypeSecret' &&
+              _pendingSecretCreate!=null) {
+            final pending=_pendingSecretCreate!;
+            _pendingSecretCreate=null;
+            _pendingSecretExtra=null;
+            pending.complete(event['id'].toString());
+          }
+          final id=event['id'].toString();
+          if (_pendingGlobalOpen!=null && id==_pendingGlobalChatId &&
+              event['@extra']=='mobile-global-open:$_globalSearchEpoch:$id') {
+            final pending=_pendingGlobalOpen!;
+            final message=_pendingGlobalMessage;
+            _pendingGlobalOpen=null;
+            _pendingGlobalChatId=null;
+            _pendingGlobalMessage=null;
+            selectChat(id);
+            if(message!=null)_rememberMessage(message);
+            pending.complete(id);
+          }
           if (event['@extra'] == 'dyrak-saved-chat') {
             signedWasm.cancelActive('Chat changed');
             activeChatId = event['id'].toString();
@@ -726,6 +887,31 @@ class TelegramController extends ChangeNotifier {
         final action = event['action'];
         if (id != null && action is Map) {
           typing[id] = action['@type'] == 'chatActionTyping';
+        }
+      case 'foundMessages':
+        if (event['@extra'] == 'mobile-global-search:$_globalSearchEpoch' &&
+            authorizationState == 'authorizationStateReady' && !streamerMask &&
+            globalSearchLoading) {
+          globalSearchLoading = false;
+          for (final msg in (event['messages'] as List? ?? [])) {
+            if (msg is Map && msg['chat_id'] != null && msg['id'] != null) {
+              final key = "${msg['chat_id']}:${msg['id']}";
+              if (_globalResultIds.add(key)) {
+                globalSearchResults.add(Map<String,dynamic>.from(msg));
+              }
+            }
+          }
+          final next=event['next_offset'];
+          globalSearchNextOffset=next is String && next.length<=2048
+              ? next : '';
+        } else if (event['@extra'] ==
+            'mobile-secret-search:$_secretSearchEpoch:$activeChatId' &&
+            authorizationState=='authorizationStateReady') {
+          for (final msg in (event['messages'] as List? ?? [])) {
+            if(msg is Map && msg['id'] != null){
+              searchResults[msg['id'].toString()]=Map<String,dynamic>.from(msg);
+            }
+          }
         }
       case 'foundChatMessages':
         for (final msg in (event['messages'] as List? ?? [])) {
@@ -859,6 +1045,14 @@ class TelegramController extends ChangeNotifier {
         }
         messages[id]?.removeWhere((m) => deleted.contains(m['id'].toString()));
       case 'error':
+        if (_pendingSecretCreate!=null && event['@extra']==_pendingSecretExtra){
+          final pending=_pendingSecretCreate!;
+          _pendingSecretCreate=null;_pendingSecretExtra=null;
+          pending.completeError(StateError('Telegram rejected the Secret Chat request'));
+        }
+        if (event['@extra']=='mobile-global-search:$_globalSearchEpoch') {
+          globalSearchLoading=false;
+        }
         error = event['message']?.toString() ?? 'Telegram върна грешка.';
       case 'nativeError':
         error = 'Нативната TDLib спря неочаквано.';

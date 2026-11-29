@@ -206,7 +206,10 @@ fn allowed_request(method: &str) -> bool {
             | "editMessageText"
             | "deleteMessages"
             | "searchChatMessages"
+            | "searchSecretMessages"
+            | "searchMessages"
             | "searchChatsOnServer"
+            | "createNewSecretChat"
             | "getMessageProperties"
             | "addMessageReaction"
             | "removeMessageReaction"
@@ -323,6 +326,19 @@ pub fn telegram_send(state: State<'_, TelegramBridge>, request: Value) -> Result
                 return Err("Search requires chat ID, 1-200 character query and limit 1-100".into());
             }
         }
+        "searchMessages" | "searchSecretMessages" => {
+            validate_global_search(&request, method)?;
+        }
+        "createNewSecretChat" => {
+            // A native-only opt-in action that initiates a Telegram Secret Chat
+            // request to a specific user; it never turns cloud chats into E2EE.
+            let fields = request.as_object().ok_or("Secret chat request must be an object")?;
+            if fields.keys().any(|key| !["@type","@extra","user_id"].contains(&key.as_str()))
+                || request.get("user_id").and_then(Value::as_i64).unwrap_or(0) <= 0
+                || request.get("user_id").and_then(Value::as_i64).unwrap_or(0) > (1_i64 << 52) {
+                return Err("Secret chat requires a valid user ID and no extra options".into());
+            }
+        }
         "searchChatsOnServer" => {
             let query = request.get("query").and_then(Value::as_str).unwrap_or("");
             let limit = request.get("limit").and_then(Value::as_i64).unwrap_or(0);
@@ -374,6 +390,42 @@ pub fn telegram_send(state: State<'_, TelegramBridge>, request: Value) -> Result
 
 
 /// Only IPC-whitelisted methods and intentionally narrow payloads may modify reactions.
+fn validate_global_search(request: &Value, method: &str) -> Result<(), String> {
+    let fields = request.as_object().ok_or("Search request must be an object")?;
+    let query = request.get("query").and_then(Value::as_str)
+        .ok_or("Missing search query")?;
+    let limit = request.get("limit").and_then(Value::as_i64).unwrap_or(0);
+    let offset = request.get("offset").and_then(Value::as_str)
+        .ok_or("Missing TDLib search cursor")?;
+    if query.trim().chars().count() < 2 || query.chars().count() > 200
+        || query.chars().any(char::is_control)
+        || !(1..=100).contains(&limit)
+        || offset.len() > 2048 || offset.chars().any(char::is_control) {
+        return Err("Invalid bounded Telegram message search".into());
+    }
+    let valid_fields = if method == "searchMessages" {
+        ["@type", "@extra", "query", "offset", "limit", "min_date", "max_date"]
+            .as_slice()
+    } else {
+        ["@type", "@extra", "query", "offset", "limit", "chat_id"].as_slice()
+    };
+    if fields.keys().any(|key| !valid_fields.contains(&key.as_str())) {
+        return Err("Unsupported message search parameters".into());
+    }
+    if method == "searchMessages" {
+        if request.get("min_date").and_then(Value::as_i64) != Some(0)
+            || request.get("max_date").and_then(Value::as_i64) != Some(0) {
+            return Err("Only unfiltered global search is supported".into());
+        }
+    } else {
+        let chat_id=request.get("chat_id").and_then(Value::as_i64).unwrap_or(0);
+        if chat_id == 0 || chat_id.unsigned_abs() > ((1_u64 << 53) - 1) {
+            return Err("Invalid secret chat identifier".into());
+        }
+    }
+    Ok(())
+}
+
 fn validate_reaction_request(request: &Value, method: &str) -> Result<(), String> {
     if request.get("chat_id").and_then(Value::as_i64).unwrap_or(0) == 0
         || request.get("message_id").and_then(Value::as_i64).unwrap_or(0) == 0 {
@@ -586,7 +638,7 @@ pub fn telegram_configure(
         "use_file_database": true,
         "use_chat_info_database": true,
         "use_message_database": true,
-        "use_secret_chats": false,
+        "use_secret_chats": true,
         "api_id": api_id,
         "api_hash": api_hash,
         "system_language_code": "bg",
@@ -610,6 +662,9 @@ mod tests {
         assert!(allowed_request("editMessageText"));
         assert!(allowed_request("deleteMessages"));
         assert!(allowed_request("searchChatMessages"));
+        assert!(allowed_request("searchMessages"));
+        assert!(allowed_request("searchSecretMessages"));
+        assert!(allowed_request("createNewSecretChat"));
         assert!(allowed_request("searchChatsOnServer"));
         assert!(allowed_request("getMessageProperties"));
         assert!(allowed_request("downloadFile"));
@@ -763,5 +818,53 @@ mod scheduled_send_options_tests {
         wrong["options"]["scheduling_state"]["@type"]=json!("messageSchedulingStateSendWhenOnline");
         assert!(validate_send_options(&wrong,now).is_err());
         assert!(validate_send_options(&json!({"options":null}),now).is_err());
+    }
+}
+
+
+#[cfg(test)]
+mod global_search_and_secret_chat_tests {
+    use super::*;
+
+    fn global(query:&str, offset:&str)->Value {
+        json!({"@type":"searchMessages","query":query,"offset":offset,
+            "limit":40,"min_date":0,"max_date":0})
+    }
+    #[test]
+    fn genuine_tdlib_global_search_is_bounded_and_opaque_cursor_safe() {
+        assert!(validate_global_search(&global("съобщение", ""),"searchMessages").is_ok());
+        assert!(validate_global_search(&global("съобщение", "opaque+/cursor=="),"searchMessages").is_ok());
+        assert!(validate_global_search(&global(" ",""),"searchMessages").is_err());
+        assert!(validate_global_search(&global("x".repeat(201).as_str(),""),"searchMessages").is_err());
+        assert!(validate_global_search(&global("hello","x".repeat(2049).as_str()),"searchMessages").is_err());
+        assert!(validate_global_search(&global("hello","bad\n"),"searchMessages").is_err());
+        let mut injected=global("hello","");
+        injected["filter"]=json!({"@type":"searchMessagesFilterPinned"});
+        assert!(validate_global_search(&injected,"searchMessages").is_err());
+        let mut oversized=global("hello","");
+        oversized["limit"]=json!(101);
+        assert!(validate_global_search(&oversized,"searchMessages").is_err());
+        let mut history=global("hello","");
+        history["min_date"]=json!(1);
+        assert!(validate_global_search(&history,"searchMessages").is_err());
+    }
+    #[test]
+    fn secret_chat_search_is_not_cloud_global_search() {
+        let secret=json!({"@type":"searchSecretMessages","query":"test",
+            "offset":"","limit":30,"chat_id":42});
+        assert!(validate_global_search(&secret,"searchSecretMessages").is_ok());
+        assert!(validate_global_search(&secret,"searchMessages").is_err());
+        let mut negative=secret.clone();
+        negative["chat_id"]=json!(-198);
+        assert!(validate_global_search(&negative,"searchSecretMessages").is_ok(),
+            "Secret chat TDLib IDs can be negative");
+        let mut zero=secret.clone();
+        zero["chat_id"]=json!(0);
+        assert!(validate_global_search(&zero,"searchSecretMessages").is_err());
+        let mut invalid=secret.clone();
+        invalid["chat_id"]=json!((1_i64 << 53) + 10);
+        assert!(validate_global_search(&invalid,"searchSecretMessages").is_err());
+        assert!(!allowed_request("closeSecretChat"));
+        assert!(!allowed_request("discardCall"));
     }
 }

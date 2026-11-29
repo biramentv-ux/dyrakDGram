@@ -100,3 +100,23 @@ test("runtime source has no remote credential relay, storage APIs or fake paymen
     assert.equal(src.includes(forbidden),false,forbidden);
   }
 });
+
+
+test("TDWeb accepts only bounded global search and excludes secret-chat methods",async()=>{
+  const req={"@type":"searchMessages",query:"спешно",offset:"",limit:40,min_date:0,max_date:0};
+  assert.equal(validateBrowserRequest(req),true);
+  assert.equal(validateBrowserRequest({...req,offset:"opaque+/cursor=="}),true);
+  for(const invalid of [
+    {...req,query:" "},{...req,limit:101},{...req,offset:"x".repeat(2049)},
+    {...req,filter:{"@type":"searchMessagesFilterPhoto"}},
+    {...req,min_date:1},{...req,offset:"bad"+String.fromCharCode(10)+"value"},
+  ])assert.throws(()=>validateBrowserRequest(invalid),/search/);
+  const runtime=ready();
+  await runtime.tauri.invoke("telegram_send",{request:req});
+  assert.equal(FakeTdClient.last.sent.at(-1)["@type"],"searchMessages");
+  for(const unsafe of ["createNewSecretChat","searchSecretMessages","closeSecretChat"]){
+    await assert.rejects(runtime.tauri.invoke("telegram_send",{
+      request:{"@type":unsafe,user_id:1,query:"test",offset:"",limit:40}
+    }),/Неподдържана/);
+  }
+});

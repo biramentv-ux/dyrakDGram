@@ -8,7 +8,7 @@ const METHODS = new Set([
   "registerUser", "requestQrCodeAuthentication",
   "getChats", "loadChats", "getChat", "getChatHistory",
   "sendMessage", "editMessageText", "deleteMessages",
-  "searchChatMessages", "searchChatsOnServer", "getMessageProperties",
+  "searchChatMessages", "searchMessages", "searchChatsOnServer", "getMessageProperties",
   "addMessageReaction", "removeMessageReaction", "forwardMessages",
   "viewMessages", "getMe", "logOut", "setOption", "activateStoryStealthMode",
 ]);
@@ -50,6 +50,19 @@ export function validateBrowserRequest(request, now=Math.floor(Date.now()/1000))
   if (method === "getChatHistory" || method === "getChats" || method === "loadChats") {
     if (!Number.isInteger(request.limit) || request.limit<1 || request.limit>100) {
       throw new Error("Размерът на страницата трябва да е 1–100.");
+    }
+  }
+  if (method === "searchMessages") {
+    const offset=request.offset;
+    const query=request.query;
+    if (typeof query!=="string" || Array.from(query.trim()).length<2 ||
+        Array.from(query).length>200 || Array.from(query).some(ch=>ch.codePointAt(0)<32||ch.codePointAt(0)===127) ||
+        typeof offset!=="string" || offset.length>2048 ||
+        Array.from(offset).some(ch=>ch.codePointAt(0)<32||ch.codePointAt(0)===127) ||
+        !Number.isInteger(request.limit) || request.limit<1 || request.limit>100 ||
+        request.min_date!==0 || request.max_date!==0 ||
+        Object.keys(request).some(key=>!["@type","@extra","query","offset","limit","min_date","max_date"].includes(key))) {
+      throw new Error("Invalid bounded global Telegram search request");
     }
   }
   if (method === "setOption" && (

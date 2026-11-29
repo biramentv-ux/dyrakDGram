@@ -13,6 +13,7 @@ import 'message_schedule.dart';
 import 'sensitive_text_guard.dart';
 import 'community_features.dart';
 import 'signed_wasm_ui.dart';
+import 'spotify_links.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -84,6 +85,7 @@ class _MobileHomeState extends State<MobileHome> {
   final _authValue = TextEditingController();
   final _lastName = TextEditingController();
   final _chatSearch = TextEditingController();
+  final _globalQuery = TextEditingController();
   final _ghostPassphrase = TextEditingController();
   bool _testDc = false;
 
@@ -94,6 +96,7 @@ class _MobileHomeState extends State<MobileHome> {
     _authValue.dispose();
     _lastName.dispose();
     _chatSearch.dispose();
+    _globalQuery.dispose();
     _ghostPassphrase.dispose();
     super.dispose();
   }
@@ -468,6 +471,73 @@ class _MobileHomeState extends State<MobileHome> {
           ),
         ),
         ExpansionTile(
+          key: const Key('global-message-search-mobile'),
+          title: const I18nText('🔎 Търси съобщения във всички чатове'),
+          subtitle: const I18nText('Общото търсене изключва тайните беседи.'),
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal:12,vertical:4),
+              child: TextField(
+                key: const Key('global-search-query-mobile'),
+                controller: _globalQuery,
+                maxLength:200,
+                decoration: InputDecoration(
+                  labelText: AppLanguage.t('Търси в Telegram…'),
+                  border: const OutlineInputBorder(),
+                ),
+                onSubmitted: (_) {
+                  try { widget.controller.searchAllMessages(_globalQuery.text); }
+                  catch (err) { _showError(err); }
+                },
+              ),
+            ),
+            FilledButton(
+              key: const Key('global-search-submit-mobile'),
+              onPressed: widget.controller.streamerMask ? null : () {
+                try { widget.controller.searchAllMessages(_globalQuery.text); }
+                catch (err) { _showError(err); }
+              },
+              child: const I18nText('Търси навсякъде'),
+            ),
+            if (widget.controller.globalSearchLoading)
+              const Padding(
+                padding: EdgeInsets.all(8),
+                child: CircularProgressIndicator(),
+              ),
+            if (!widget.controller.streamerMask &&
+                _globalQuery.text.trim()==widget.controller.globalSearchQuery)
+              for (final message in widget.controller.globalSearchResults.take(80))
+                ListTile(
+                  title: Text(CommunityFeatures.visibleTitle(
+                    widget.controller.chats[message['chat_id']?.toString()]?['title']
+                      ?.toString() ?? AppLanguage.t('Разговор ')+
+                      message['chat_id'].toString(),
+                    widget.controller.streamerMask)),
+                  subtitle: Text(CommunityFeatures.visibleMessage(
+                    TelegramController.preview(message),
+                    widget.controller.streamerMask),
+                    maxLines:2,overflow:TextOverflow.ellipsis),
+                  onTap: () async {
+                    try {
+                      final id=await widget.controller.openGlobalSearchResult(message);
+                      if(!mounted)return;
+                      Navigator.of(context).push(MaterialPageRoute<void>(
+                        builder: (_) => ChatScreen(controller:widget.controller,chatId:id),
+                      ));
+                    }catch(err){_showError(err);}
+                  },
+                ),
+            if (!widget.controller.streamerMask &&
+                widget.controller.globalSearchNextOffset.isNotEmpty)
+              TextButton(
+                key: const Key('global-search-more-mobile'),
+                onPressed: widget.controller.globalSearchLoading
+                    ? null : () => widget.controller.loadMoreGlobalMessages(),
+                child: const I18nText('Зареди още резултати'),
+              ),
+          ],
+        ),
+        ExpansionTile(
           key: const Key('community-settings'),
           title: const I18nText('⚙️ Настройки AyuGram / exDesktop'),
           subtitle: const I18nText('Локална поверителност и филтри. '
@@ -683,6 +753,56 @@ class _ChatScreenState extends State<ChatScreen> {
   final _composer = TextEditingController();
   Timer? _typingStop;
   bool _typingStarted = false;
+
+  Future<void> _insertSpotifyLink() async {
+    if (widget.controller.streamerMask ||
+        widget.controller.activeChatId != widget.chatId) {
+      return;
+    }
+    final field=TextEditingController();
+    String? submitted;
+    try{
+      submitted=await showDialog<String>(
+        context:context,
+        builder:(dialog)=>AlertDialog(
+          title:const I18nText('🎵 Spotify линк'),
+          content:TextField(
+            controller:field,
+            maxLength:1024,
+            decoration:InputDecoration(
+              labelText:AppLanguage.t('Постави официален Spotify линк'),
+            ),
+          ),
+          actions:[
+            TextButton(onPressed:()=>Navigator.pop(dialog),
+              child:const I18nText('Отказ')),
+            TextButton(onPressed:()=>Navigator.pop(dialog,field.text),
+              child:const I18nText('Вмъкни')),
+          ],
+        ),
+      );
+      if(submitted==null||!mounted)return;
+      final safe=SpotifyLinks.normalize(submitted);
+      final existing=_composer.text.trimRight();
+      final draft=existing.isEmpty ? safe : '$existing\n$safe';
+      if(draft.runes.length>4096)throw const FormatException('Draft too long');
+      _composer.text=draft;
+      _composer.selection=TextSelection.collapsed(offset:_composer.text.length);
+      setState((){});
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content:Text(AppLanguage.t('Spotify линкът е добавен само в черновата. Изпращането е ръчно.')),
+      ));
+    }catch(_){
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(AppLanguage.t('Невалиден официален Spotify линк.')),
+        ));
+      }
+    }finally{
+      // Dispose only after the route closes and its TextField is unmounted.
+      field.dispose();
+    }
+  }
 
   void _typingChanged(String text) {
     if (text.isNotEmpty && !_typingStarted) {
@@ -978,9 +1098,50 @@ class _ChatScreenState extends State<ChatScreen> {
           final chat = widget.controller.chats[widget.chatId];
           final items = widget.controller.messages[widget.chatId] ?? [];
           return Scaffold(
-            appBar: AppBar(title: Text(CommunityFeatures.visibleTitle(
+            appBar: AppBar(
+              title: Text((chat?['type'] is Map &&
+                  (chat!['type'] as Map)['@type']=='chatTypeSecret'
+                  ? '🔐 ' : '') + CommunityFeatures.visibleTitle(
                 chat?['title']?.toString() ?? 'Разговор',
-                widget.controller.streamerMask))),
+                widget.controller.streamerMask)),
+              actions: [
+                if (chat?['type'] is Map &&
+                    (chat!['type'] as Map)['@type']=='chatTypePrivate')
+                  IconButton(
+                    key: const Key('create-native-secret-chat-mobile'),
+                    tooltip: AppLanguage.t('🔐 Нова тайна беседа'),
+                    icon: const Icon(Icons.lock_outline),
+                    onPressed: () async {
+                      final approved=await showDialog<bool>(
+                        context:context,
+                        builder:(dialog)=>AlertDialog(
+                          title:const I18nText('🔐 Нова тайна беседа'),
+                          content:const I18nText(
+                            'Да започна отделна Telegram тайна беседа с този контакт? Криптирането от край до край важи само в официалната тайна беседа на устройствата участници.'),
+                          actions:[
+                            TextButton(onPressed:()=>Navigator.pop(dialog,false),
+                              child:const I18nText('Отказ')),
+                            TextButton(onPressed:()=>Navigator.pop(dialog,true),
+                              child:const I18nText('Продължи')),
+                          ],
+                        ),
+                      );
+                      if(approved!=true)return;
+                      try{
+                        final id=await widget.controller.createSecretChatFromPrivate(widget.chatId);
+                        if(!mounted)return;
+                        Navigator.of(this.context).pushReplacement(MaterialPageRoute<void>(
+                          builder:(_)=>ChatScreen(controller:widget.controller,chatId:id),
+                        ));
+                      }catch(err){
+                        if(!mounted)return;
+                        ScaffoldMessenger.of(this.context).showSnackBar(SnackBar(content:
+                          Text(AppLanguage.t('Неуспешно създаване на тайна беседа.'))));
+                      }
+                    },
+                  ),
+              ],
+            ),
             body: SafeArea(
               child: Column(
                 children: [
@@ -1096,6 +1257,13 @@ class _ChatScreenState extends State<ChatScreen> {
                             ),
                             onSubmitted: (_) => _send(),
                           ),
+                        ),
+                        IconButton(
+                          key: const Key('spotify-share-mobile'),
+                          tooltip: AppLanguage.t('Постави официален Spotify линк'),
+                          icon: const Icon(Icons.music_note_outlined),
+                          onPressed: widget.controller.streamerMask
+                              ? null : _insertSpotifyLink,
                         ),
                         IconButton(
                           key: const Key('run-native-signed-wasm'),

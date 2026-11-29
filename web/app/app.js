@@ -17,6 +17,12 @@ let serverChatSequence = 0;
 let replyTo = null;
 let forwardSelection = null;
 let searchSequence = 0;
+let globalSearchEpoch=0;
+let globalSearchPending=false;
+let globalSearchCursor="";
+let globalSearchQuery="";
+const globalSearchMessageIds=new Set();
+let pendingGlobalOpen=null;
 const HISTORY_SIZE = 40;
 let loginMethod = null;
 let currentState = "";
@@ -117,13 +123,20 @@ function updateCharacterCounter() {
 function refreshPrivacyRendering() {
   const query = $("search-query");
   if (streamerMode) {
+    resetGlobalSearch(false);
+    $("global-search-query").disabled=true;
+    $("global-search-submit").disabled=true;
     clearPythonPreview();
     clearMessageSearch();
     query.disabled = $("search-submit").disabled = true;
     $("search-clear").disabled = true;
     $("forward-panel").hidden = true;
-  } else if (activeChat !== null) {
-    query.disabled = $("search-submit").disabled = $("search-clear").disabled = false;
+  } else {
+    $("global-search-query").disabled=currentState!=="authorizationStateReady";
+    $("global-search-submit").disabled=currentState!=="authorizationStateReady";
+    if (activeChat !== null) {
+      query.disabled = $("search-submit").disabled = $("search-clear").disabled = false;
+    }
   }
   $("message").type = streamerMode ? "password" : "text";
   $("message").autocomplete = "off";
@@ -579,12 +592,16 @@ function authorization(state) {
     closeForward();
     showReply();
     clearMessageSearch();
+    resetGlobalSearch(true);
     $("chats").replaceChildren(); $("messages").replaceChildren();
     $("message").disabled = $("send").disabled = $("attach").disabled = true;
     $("chat-title").textContent = tr("Избери разговор");
   }
   currentState = state;
+  updateSecretChatAction();
   updatePythonSelected();
+  $("global-search-query").disabled=state!=="authorizationStateReady";
+  $("global-search-submit").disabled=state!=="authorizationStateReady";
   if (state === "authorizationStateReady") {
     $("register").hidden = true;
     $("welcome").hidden = true;
@@ -758,7 +775,41 @@ function renderChats() {
       titleLine.append(badge);
     }
     btn.append(titleLine, preview);
-    btn.addEventListener("click", () => {
+    btn.addEventListener("click", () => openChat(chat));
+    target.append(btn);
+  }
+}
+
+function insertSpotifyShareLink(){
+  if (currentState!=="authorizationStateReady" || streamerMode ||
+      profileSwitchPending || activeChat===null) return;
+  const raw=prompt(tr("Постави официален Spotify линк (песен, албум, плейлист, изпълнител или подкаст):"),"");
+  if(raw==null)return;
+  try{
+    const canonical=window.DyrakSpotifyLinks.normalizeSpotifyLink(raw);
+    const prior=$("message").value.trimEnd();
+    const next=prior ? prior+"\n"+canonical : canonical;
+    if(Array.from(next).length>4096)throw Error("Draft too long");
+    $("message").value=next;
+    drafts.set(activeChat,next);
+    updateCharacterCounter();
+    toast(tr("Spotify линкът е добавен само в черновата. Изпращането е ръчно."));
+  }catch(_){toast(tr("Невалиден официален Spotify линк."));}
+}
+
+function updateSecretChatAction() {
+  const chat=chats.get(activeChat);
+  const button=$("new-secret-chat");
+  const canStart=currentState==="authorizationStateReady" &&
+    !!window.__TAURI__?.tauri?.invoke && !profileSwitchPending &&
+    chat?.type?.["@type"]==="chatTypePrivate" &&
+    Number.isSafeInteger(chat.type.user_id) && chat.type.user_id>0;
+  button.hidden=!canStart;
+  button.disabled=!canStart;
+  $("spotify-share").disabled=activeChat===null ||
+    currentState!=="authorizationStateReady" || profileSwitchPending || streamerMode;
+}
+function openChat(chat) {
       if (activeChat !== null) drafts.set(activeChat, $("message").value);
       window.DyrakSignedPlugins?.noteChatSwitch();
       clearPythonPreview();
@@ -779,11 +830,8 @@ function renderChats() {
       else showOlder();
       markRead(chat.id);
       renderChats();
-    });
-    target.append(btn);
-  }
+  updateSecretChatAction();
 }
-
 function addMessage(msg) {
   if (!msg || msg.chat_id == null || msg.id == null) return;
   if (!messages.has(msg.chat_id)) messages.set(msg.chat_id, new Map());
@@ -814,6 +862,118 @@ function showReply() {
   $("reply-label").textContent = replyTo ? tr("Отговор на: ") + (streamerMode ? tr("скрито съобщение") : replyTo.summary) : "";
 }
 
+// Global TDLib search is cloud search. Official Secret Chats are deliberately excluded.
+function resetGlobalSearch(clearQuery=false) {
+  globalSearchEpoch++;
+  globalSearchPending=false;
+  globalSearchCursor="";
+  globalSearchQuery="";
+  globalSearchMessageIds.clear();
+  pendingGlobalOpen=null;
+  $("global-search-results").replaceChildren();
+  $("global-search-results").hidden=true;
+  $("global-search-more").hidden=true;
+  $("global-search-more").disabled=true;
+  $("global-search-status").textContent="";
+  if(clearQuery)$("global-search-query").value="";
+}
+async function fetchGlobalSearchPage(first=false) {
+  if(currentState!=="authorizationStateReady"||profileSwitchPending||streamerMode||
+      globalSearchPending||!globalSearchQuery||(!first&&!globalSearchCursor))return;
+  const epoch=globalSearchEpoch;
+  const offset=first?"":globalSearchCursor;
+  globalSearchPending=true;
+  $("global-search-more").disabled=true;
+  $("global-search-status").textContent=tr("Търсене в Telegram…");
+  try {
+    await request("searchMessages",{query:globalSearchQuery,
+      offset,limit:40,min_date:0,max_date:0},"global-search:"+epoch);
+  }catch(_){
+    if(epoch===globalSearchEpoch){
+      globalSearchPending=false;
+      $("global-search-status").textContent=tr("Общото търсене не успя.");
+      $("global-search-more").disabled=!globalSearchCursor;
+    }
+  }
+}
+function startGlobalSearch(event) {
+  event?.preventDefault?.();
+  if(currentState!=="authorizationStateReady"||streamerMode||profileSwitchPending)return;
+  const query=$("global-search-query").value.trim();
+  if(Array.from(query).length<2||Array.from(query).length>200||/[\x00-\x1f\x7f]/.test(query)){
+    $("global-search-status").textContent=tr("Въведи между 2 и 200 символа.");
+    return;
+  }
+  resetGlobalSearch();
+  globalSearchQuery=query;
+  $("global-search-results").hidden=false;
+  fetchGlobalSearchPage(true);
+}
+function openGlobalSearchResult(message) {
+  if(streamerMode||profileSwitchPending||currentState!=="authorizationStateReady"||
+     !Number.isSafeInteger(message?.chat_id)||!Number.isSafeInteger(message?.id))return;
+  const chat=chats.get(message.chat_id);
+  if(chat){
+    openChat(chat);
+    addMessage(message);
+    renderMessages();
+  }else{
+    pendingGlobalOpen={message,epoch:globalSearchEpoch};
+    request("getChat",{chat_id:message.chat_id},
+      "global-open:"+globalSearchEpoch+":"+message.chat_id).catch(()=>{
+        pendingGlobalOpen=null;
+        $("global-search-status").textContent=tr("Не може да се отвори разговорът.");
+      });
+  }
+}
+function renderGlobalSearchResults(found,extra) {
+  const match=/^global-search:(\d+)$/.exec(extra);
+  if(!match||Number(match[1])!==globalSearchEpoch||streamerMode||
+      currentState!=="authorizationStateReady"||!globalSearchPending)return;
+  globalSearchPending=false;
+  const results=Array.isArray(found.messages)?found.messages:[];
+  const target=$("global-search-results");
+  target.hidden=false;
+  for(const message of results){
+    if(!Number.isSafeInteger(message?.chat_id)||
+       !Number.isSafeInteger(message?.id))continue;
+    const key=String(message.chat_id)+":"+String(message.id);
+    if(globalSearchMessageIds.has(key))continue;
+    globalSearchMessageIds.add(key);
+    const button=document.createElement("button");
+    button.type="button";
+    button.className="global-search-hit";
+    const title=document.createElement("strong");
+    title.textContent=chats.get(message.chat_id)?.title||
+      tr("Разговор ")+String(message.chat_id);
+    const preview=document.createElement("span");
+    preview.textContent=(readText(message)||tr("[друг тип съдържание]")).slice(0,320);
+    button.append(title,preview);
+    button.addEventListener("click",()=>openGlobalSearchResult(message));
+    target.append(button);
+  }
+  const next=typeof found.next_offset==="string" &&
+    found.next_offset.length<=2048 ? found.next_offset : "";
+  globalSearchCursor=next;
+  $("global-search-more").hidden=!next;
+  $("global-search-more").disabled=!next;
+  $("global-search-status").textContent=globalSearchMessageIds.size
+    ?tr("Намерени съобщения: ")+globalSearchMessageIds.size
+    :tr("Няма резултати. Тайните беседи не участват в общото търсене.");
+}
+async function createNativeSecretChat(){
+  const chat=chats.get(activeChat);
+  if(!window.__TAURI__?.tauri?.invoke||profileSwitchPending||
+    currentState!=="authorizationStateReady"||
+    chat?.type?.["@type"]!=="chatTypePrivate"||
+    !Number.isSafeInteger(chat.type.user_id)||chat.type.user_id<=0)return;
+  if(!confirm(tr("Да започна отделна Telegram тайна беседа с този контакт? Криптирането от край до край важи само в официалната тайна беседа на устройствата участници.")))return;
+  try{
+    await request("createNewSecretChat",{user_id:chat.type.user_id},
+      "secret-create:"+chat.type.user_id);
+  }catch(_){toast(tr("Неуспешно създаване на тайна беседа."));}
+}
+
 function clearMessageSearch() {
   $("search-results").hidden = true;
   $("search-results").replaceChildren();
@@ -829,24 +989,29 @@ async function searchCurrentChat(event) {
     toast(tr("Въведи текст за търсене от 1 до 200 символа."));
     return;
   }
-  const marker = "search:" + activeChat + ":" + (++searchSequence);
+  const secret=chats.get(activeChat)?.type?.["@type"]==="chatTypeSecret";
+  const marker=(secret?"search-secret:":"search:") + activeChat + ":" + (++searchSequence);
   $("search-results").hidden = false;
   $("search-results").replaceChildren();
   const p = document.createElement("p");
   p.textContent = tr("Търсене в Telegram…");
   $("search-results").append(p);
   try {
-    await request("searchChatMessages", {
-      chat_id: activeChat,
-      query, from_message_id: 0, offset: 0,
-      limit: 40,
-    }, marker);
+    if(secret){
+      await request("searchSecretMessages",{
+        chat_id:activeChat,query,offset:"",limit:40
+      },marker);
+    }else{
+      await request("searchChatMessages",{
+        chat_id:activeChat,query,from_message_id:0,offset:0,limit:40
+      },marker);
+    }
   } catch (error) { toast(error); }
 }
 
 function renderSearchResults(found, extra) {
   if (streamerMode) return;
-  const match = /^search:(-?\d+):(\d+)$/.exec(extra);
+  const match = /^search(?:-secret)?:(-?\d+):(\d+)$/.exec(extra);
   if (!match) return;
   const chatId = Number(match[1]);
   const sequence = Number(match[2]);
@@ -1083,7 +1248,20 @@ function eventReceived(event) {
     }
   } else if (type === "chat" || type === "updateNewChat") {
     const chat = type === "chat" ? event : event.chat;
-    if (chat) { chats.set(chat.id, chat); renderChats(); }
+    if (chat) {
+      chats.set(chat.id,chat);
+      renderChats();
+      if(extra==="global-open:"+globalSearchEpoch+":"+chat.id &&
+         pendingGlobalOpen?.epoch===globalSearchEpoch &&
+         pendingGlobalOpen.message.chat_id===chat.id){
+        const message=pendingGlobalOpen.message;
+        pendingGlobalOpen=null;
+        openGlobalSearchResult(message);
+      }else if(extra.startsWith("secret-create:") &&
+          chat.type?.["@type"]==="chatTypeSecret"){
+        openChat(chat);
+      }
+    }
   } else if (type === "updateChatTitle") {
     const chat = chats.get(event.chat_id);
     if (chat) { chat.title = event.title; renderChats(); }
@@ -1120,6 +1298,9 @@ function eventReceived(event) {
     }
   } else if (type === "updateChatAddedToList" || type === "updateChatRemovedFromList") {
     request("getChat", { chat_id: event.chat_id }, "chat:" + event.chat_id).catch(toast);
+  } else if (type === "foundMessages") {
+    if(extra.startsWith("global-search:"))renderGlobalSearchResults(event,extra);
+    else if(extra.startsWith("search-secret:"))renderSearchResults(event,extra);
   } else if (type === "foundChatMessages") {
     renderSearchResults(event, extra);
   } else if (type === "messages") {
@@ -1194,6 +1375,13 @@ function eventReceived(event) {
   } else if (type === "file" || type === "updateFile") {
     updateFile(type === "file" ? event : event.file);
   } else if (type === "error") {
+    const global=/^global-search:(\d+)$/.exec(extra);
+    if(global && Number(global[1])===globalSearchEpoch){
+      globalSearchPending=false;
+      $("global-search-status").textContent=tr("Общото търсене не успя.");
+      $("global-search-more").disabled=!globalSearchCursor;
+      return;
+    }
     const match = /^history:(-?\d+):/.exec(extra);
     if (match) {
       const state = history.get(Number(match[1]));
@@ -1416,6 +1604,13 @@ async function boot() {
   $("refresh").addEventListener("click", refresh);
   $("register").addEventListener("submit", register);
   $("message-search").addEventListener("submit", searchCurrentChat);
+  $("global-message-search").addEventListener("submit", startGlobalSearch);
+  $("global-search-more").addEventListener("click",()=>fetchGlobalSearchPage(false));
+  $("global-search-query").addEventListener("input",()=>{
+    if($("global-search-query").value.trim()!==globalSearchQuery)resetGlobalSearch();
+  });
+  $("new-secret-chat").addEventListener("click",createNativeSecretChat);
+  $("spotify-share").addEventListener("click",insertSpotifyShareLink);
   $("search-clear").addEventListener("click", clearMessageSearch);
   $("cancel-reply").addEventListener("click", () => { replyTo = null; showReply(); });
   $("forward-confirm").addEventListener("click", submitForward);
@@ -1442,6 +1637,7 @@ async function boot() {
   $("logout").addEventListener("click", () => {
     if (confirm(tr("Да излезеш от Telegram на това устройство?"))) {
       purgeGhostJournal();
+      resetGlobalSearch(true);
       window.DyrakSignedPlugins?.reset();
       request("logOut").catch(toast);
     }

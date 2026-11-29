@@ -74,8 +74,11 @@ jobs:
           node --check web/app/encrypted_archive.js
           node --check web/app/message_schedule.js
           node --check web/app/sensitive_text_guard.js
+          node --check web/app/spotify_links.js
       - name: Test community privacy, unread filter and character-count primitives
         run: node --test tests/community_features.test.mjs tests/ghost_journal.test.mjs tests/encrypted_ghost_archive.test.mjs
+      - name: Validate Spotify share links and no unlicensed media actions
+        run: node --test tests/spotify_links.test.mjs
       - name: Test local credential warning and shared JS patterns
         run: node --test tests/sensitive_text_guard.test.mjs
       - name: Test one-time TDLib scheduling contract and boundary conditions
