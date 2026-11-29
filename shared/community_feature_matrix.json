@@ -1,0 +1,1109 @@
+{
+  "schema_version": 1,
+  "generated_from": [
+    "https://github.com/AyuGram/AyuGramDesktop/blob/dev/README.md",
+    "https://github.com/AyuGram/AyuGramDocs",
+    "https://github.com/metawka/exDesktop/blob/main/README.en.md"
+  ],
+  "upstream_license": "GPL-3.0 (both projects)",
+  "dyrakdgram_license": "MIT",
+  "copying_policy": "Independent original implementation only. No GPL source copied into MIT codebase.",
+  "coverage_measure": "source_implemented is NOT physical-device verified; partial_source is NOT feature parity",
+  "count": 64,
+  "status_totals": {
+    "partial_source": 4,
+    "not_implemented": 54,
+    "source_implemented": 4,
+    "blocked_claim": 2
+  },
+  "features": [
+    {
+      "id": "ghost_read_suppression",
+      "label": "Suppress explicit read receipts",
+      "origin": "AyuGram",
+      "status": "partial_source",
+      "risk": "privacy",
+      "notes": "Current app stops its own viewMessages calls only; TDLib/server state must be tested.",
+      "platforms": {
+        "windows": "unverified",
+        "macos": "unverified",
+        "linux": "unverified",
+        "android": "unverified",
+        "ios": "unverified"
+      },
+      "signed_build_evidence": [],
+      "physical_device_evidence": []
+    },
+    {
+      "id": "ghost_story_views",
+      "label": "Suppress story view reporting",
+      "origin": "AyuGram",
+      "status": "not_implemented",
+      "risk": "privacy",
+      "notes": "Cannot promise server-side anonymity.",
+      "platforms": {
+        "windows": "unverified",
+        "macos": "unverified",
+        "linux": "unverified",
+        "android": "unverified",
+        "ios": "unverified"
+      },
+      "signed_build_evidence": [],
+      "physical_device_evidence": []
+    },
+    {
+      "id": "ghost_online",
+      "label": "Suppress online presence",
+      "origin": "AyuGram",
+      "status": "not_implemented",
+      "risk": "privacy",
+      "notes": "TDLib state and all official constraints must be studied.",
+      "platforms": {
+        "windows": "unverified",
+        "macos": "unverified",
+        "linux": "unverified",
+        "android": "unverified",
+        "ios": "unverified"
+      },
+      "signed_build_evidence": [],
+      "physical_device_evidence": []
+    },
+    {
+      "id": "ghost_typing",
+      "label": "Suppress typing actions",
+      "origin": "AyuGram",
+      "status": "not_implemented",
+      "risk": "privacy",
+      "notes": "Mobile currently explicitly sends sendChatAction.",
+      "platforms": {
+        "windows": "unverified",
+        "macos": "unverified",
+        "linux": "unverified",
+        "android": "unverified",
+        "ios": "unverified"
+      },
+      "signed_build_evidence": [],
+      "physical_device_evidence": []
+    },
+    {
+      "id": "ghost_auto_offline",
+      "label": "Go offline automatically",
+      "origin": "AyuGram",
+      "status": "not_implemented",
+      "risk": "privacy",
+      "notes": "",
+      "platforms": {
+        "windows": "unverified",
+        "macos": "unverified",
+        "linux": "unverified",
+        "android": "unverified",
+        "ios": "unverified"
+      },
+      "signed_build_evidence": [],
+      "physical_device_evidence": []
+    },
+    {
+      "id": "ghost_read_interact",
+      "label": "Read on interact behavior",
+      "origin": "AyuGram",
+      "status": "not_implemented",
+      "risk": "privacy",
+      "notes": "",
+      "platforms": {
+        "windows": "unverified",
+        "macos": "unverified",
+        "linux": "unverified",
+        "android": "unverified",
+        "ios": "unverified"
+      },
+      "signed_build_evidence": [],
+      "physical_device_evidence": []
+    },
+    {
+      "id": "ghost_scheduled_send",
+      "label": "Ghost scheduled sending",
+      "origin": "AyuGram",
+      "status": "not_implemented",
+      "risk": "privacy",
+      "notes": "Never promise offline invisibility.",
+      "platforms": {
+        "windows": "unverified",
+        "macos": "unverified",
+        "linux": "unverified",
+        "android": "unverified",
+        "ios": "unverified"
+      },
+      "signed_build_evidence": [],
+      "physical_device_evidence": []
+    },
+    {
+      "id": "ghost_story_warning",
+      "label": "Alert before opening story",
+      "origin": "AyuGram",
+      "status": "not_implemented",
+      "risk": "normal",
+      "notes": "",
+      "platforms": {
+        "windows": "unverified",
+        "macos": "unverified",
+        "linux": "unverified",
+        "android": "unverified",
+        "ios": "unverified"
+      },
+      "signed_build_evidence": [],
+      "physical_device_evidence": []
+    },
+    {
+      "id": "anti_recall",
+      "label": "Local preservation of deleted messages",
+      "origin": "AyuGram",
+      "status": "not_implemented",
+      "risk": "privacy",
+      "notes": "Requires user opt-in, encryption, explicit retention and deletion, third-party consent review.",
+      "platforms": {
+        "windows": "unverified",
+        "macos": "unverified",
+        "linux": "unverified",
+        "android": "unverified",
+        "ios": "unverified"
+      },
+      "signed_build_evidence": [],
+      "physical_device_evidence": []
+    },
+    {
+      "id": "edit_history",
+      "label": "Local record of message edits",
+      "origin": "AyuGram",
+      "status": "not_implemented",
+      "risk": "privacy",
+      "notes": "Independent account-scoped encrypted database required.",
+      "platforms": {
+        "windows": "unverified",
+        "macos": "unverified",
+        "linux": "unverified",
+        "android": "unverified",
+        "ios": "unverified"
+      },
+      "signed_build_evidence": [],
+      "physical_device_evidence": []
+    },
+    {
+      "id": "premium_cosmetics",
+      "label": "Local-only Premium-compatible visual styling",
+      "origin": "both",
+      "status": "not_implemented",
+      "risk": "licensed",
+      "notes": "Never grant actual Premium or Stars entitlements.",
+      "platforms": {
+        "windows": "unverified",
+        "macos": "unverified",
+        "linux": "unverified",
+        "android": "unverified",
+        "ios": "unverified"
+      },
+      "signed_build_evidence": [],
+      "physical_device_evidence": []
+    },
+    {
+      "id": "streamer_os_capture",
+      "label": "Hide windows from screen-capture APIs",
+      "origin": "both",
+      "status": "not_implemented",
+      "risk": "privacy",
+      "notes": "OS-specific feature; client-only message masking is NOT OS capture exclusion.",
+      "platforms": {
+        "windows": "unverified",
+        "macos": "unverified",
+        "linux": "unverified",
+        "android": "unverified",
+        "ios": "unverified"
+      },
+      "signed_build_evidence": [],
+      "physical_device_evidence": []
+    },
+    {
+      "id": "streamer_ui_redaction",
+      "label": "Session-only local masking of chat names and message bodies",
+      "origin": "dyrakDGram",
+      "status": "source_implemented",
+      "risk": "privacy",
+      "notes": "Original safe subset; session-only; does not protect OS recording.",
+      "platforms": {
+        "windows": "unverified",
+        "macos": "unverified",
+        "linux": "unverified",
+        "android": "unverified",
+        "ios": "unverified"
+      },
+      "signed_build_evidence": [],
+      "physical_device_evidence": []
+    },
+    {
+      "id": "translator",
+      "label": "Per-message translation",
+      "origin": "AyuGram",
+      "status": "not_implemented",
+      "risk": "privacy",
+      "notes": "Provider authorization and explicit per-message consent needed.",
+      "platforms": {
+        "windows": "unverified",
+        "macos": "unverified",
+        "linux": "unverified",
+        "android": "unverified",
+        "ios": "unverified"
+      },
+      "signed_build_evidence": [],
+      "physical_device_evidence": []
+    },
+    {
+      "id": "theme_customization",
+      "label": "Themes and custom fonts",
+      "origin": "both",
+      "status": "not_implemented",
+      "risk": "normal",
+      "notes": "",
+      "platforms": {
+        "windows": "unverified",
+        "macos": "unverified",
+        "linux": "unverified",
+        "android": "unverified",
+        "ios": "unverified"
+      },
+      "signed_build_evidence": [],
+      "physical_device_evidence": []
+    },
+    {
+      "id": "message_shot",
+      "label": "Export selected message screenshots",
+      "origin": "AyuGram",
+      "status": "not_implemented",
+      "risk": "privacy",
+      "notes": "Needs redaction and export permission checks.",
+      "platforms": {
+        "windows": "unverified",
+        "macos": "unverified",
+        "linux": "unverified",
+        "android": "unverified",
+        "ios": "unverified"
+      },
+      "signed_build_evidence": [],
+      "physical_device_evidence": []
+    },
+    {
+      "id": "url_scheme",
+      "label": "Register Telegram URI handler",
+      "origin": "AyuGram",
+      "status": "not_implemented",
+      "risk": "system",
+      "notes": "Require platform-safe deep link registration.",
+      "platforms": {
+        "windows": "unverified",
+        "macos": "unverified",
+        "linux": "unverified",
+        "android": "unverified",
+        "ios": "unverified"
+      },
+      "signed_build_evidence": [],
+      "physical_device_evidence": []
+    },
+    {
+      "id": "similar_channels_collapse",
+      "label": "Collapse similar channels",
+      "origin": "AyuGram",
+      "status": "not_implemented",
+      "risk": "normal",
+      "notes": "",
+      "platforms": {
+        "windows": "unverified",
+        "macos": "unverified",
+        "linux": "unverified",
+        "android": "unverified",
+        "ios": "unverified"
+      },
+      "signed_build_evidence": [],
+      "physical_device_evidence": []
+    },
+    {
+      "id": "similar_channels_hide",
+      "label": "Hide similar channels tab",
+      "origin": "AyuGram",
+      "status": "not_implemented",
+      "risk": "normal",
+      "notes": "",
+      "platforms": {
+        "windows": "unverified",
+        "macos": "unverified",
+        "linux": "unverified",
+        "android": "unverified",
+        "ios": "unverified"
+      },
+      "signed_build_evidence": [],
+      "physical_device_evidence": []
+    },
+    {
+      "id": "disable_notification_delay",
+      "label": "Local notification delay tuning",
+      "origin": "AyuGram",
+      "status": "not_implemented",
+      "risk": "privacy",
+      "notes": "",
+      "platforms": {
+        "windows": "unverified",
+        "macos": "unverified",
+        "linux": "unverified",
+        "android": "unverified",
+        "ios": "unverified"
+      },
+      "signed_build_evidence": [],
+      "physical_device_evidence": []
+    },
+    {
+      "id": "icon_picker",
+      "label": "Application icon picker",
+      "origin": "both",
+      "status": "not_implemented",
+      "risk": "system",
+      "notes": "",
+      "platforms": {
+        "windows": "unverified",
+        "macos": "unverified",
+        "linux": "unverified",
+        "android": "unverified",
+        "ios": "unverified"
+      },
+      "signed_build_evidence": [],
+      "physical_device_evidence": []
+    },
+    {
+      "id": "notification_counters",
+      "label": "Hide folder notification badges",
+      "origin": "AyuGram",
+      "status": "not_implemented",
+      "risk": "normal",
+      "notes": "",
+      "platforms": {
+        "windows": "unverified",
+        "macos": "unverified",
+        "linux": "unverified",
+        "android": "unverified",
+        "ios": "unverified"
+      },
+      "signed_build_evidence": [],
+      "physical_device_evidence": []
+    },
+    {
+      "id": "all_chats_folder",
+      "label": "Hide All Chats folder locally",
+      "origin": "AyuGram",
+      "status": "not_implemented",
+      "risk": "normal",
+      "notes": "",
+      "platforms": {
+        "windows": "unverified",
+        "macos": "unverified",
+        "linux": "unverified",
+        "android": "unverified",
+        "ios": "unverified"
+      },
+      "signed_build_evidence": [],
+      "physical_device_evidence": []
+    },
+    {
+      "id": "context_menu_customization",
+      "label": "Customize context menus",
+      "origin": "AyuGram",
+      "status": "not_implemented",
+      "risk": "normal",
+      "notes": "",
+      "platforms": {
+        "windows": "unverified",
+        "macos": "unverified",
+        "linux": "unverified",
+        "android": "unverified",
+        "ios": "unverified"
+      },
+      "signed_build_evidence": [],
+      "physical_device_evidence": []
+    },
+    {
+      "id": "mono_font",
+      "label": "Monospace font choice",
+      "origin": "AyuGram",
+      "status": "not_implemented",
+      "risk": "normal",
+      "notes": "",
+      "platforms": {
+        "windows": "unverified",
+        "macos": "unverified",
+        "linux": "unverified",
+        "android": "unverified",
+        "ios": "unverified"
+      },
+      "signed_build_evidence": [],
+      "physical_device_evidence": []
+    },
+    {
+      "id": "message_send_confirmation",
+      "label": "Explicit confirmation before message send",
+      "origin": "both",
+      "status": "source_implemented",
+      "risk": "normal",
+      "notes": "Desktop confirm() and mobile AlertDialog; off by default, per-session.",
+      "platforms": {
+        "windows": "unverified",
+        "macos": "unverified",
+        "linux": "unverified",
+        "android": "unverified",
+        "ios": "unverified"
+      },
+      "signed_build_evidence": [],
+      "physical_device_evidence": []
+    },
+    {
+      "id": "quote_replies",
+      "label": "Simplify and customize quote/reply appearance",
+      "origin": "both",
+      "status": "not_implemented",
+      "risk": "normal",
+      "notes": "",
+      "platforms": {
+        "windows": "unverified",
+        "macos": "unverified",
+        "linux": "unverified",
+        "android": "unverified",
+        "ios": "unverified"
+      },
+      "signed_build_evidence": [],
+      "physical_device_evidence": []
+    },
+    {
+      "id": "quick_messages",
+      "label": "Quick messages/templates panel",
+      "origin": "exDesktop",
+      "status": "partial_source",
+      "risk": "normal",
+      "notes": "Safe data-only JSON template insertion exists; not same as exDesktop feature parity.",
+      "platforms": {
+        "windows": "unverified",
+        "macos": "unverified",
+        "linux": "unverified",
+        "android": "unverified",
+        "ios": "unverified"
+      },
+      "signed_build_evidence": [],
+      "physical_device_evidence": []
+    },
+    {
+      "id": "chat_customization",
+      "label": "Chat settings and view layout",
+      "origin": "exDesktop",
+      "status": "not_implemented",
+      "risk": "normal",
+      "notes": "",
+      "platforms": {
+        "windows": "unverified",
+        "macos": "unverified",
+        "linux": "unverified",
+        "android": "unverified",
+        "ios": "unverified"
+      },
+      "signed_build_evidence": [],
+      "physical_device_evidence": []
+    },
+    {
+      "id": "quick_actions",
+      "label": "Quick message action panel",
+      "origin": "exDesktop",
+      "status": "partial_source",
+      "risk": "normal",
+      "notes": "Basic reply/edit/delete/reaction/forward supported.",
+      "platforms": {
+        "windows": "unverified",
+        "macos": "unverified",
+        "linux": "unverified",
+        "android": "unverified",
+        "ios": "unverified"
+      },
+      "signed_build_evidence": [],
+      "physical_device_evidence": []
+    },
+    {
+      "id": "scheduling",
+      "label": "Schedule legitimate outgoing messages",
+      "origin": "exDesktop",
+      "status": "not_implemented",
+      "risk": "normal",
+      "notes": "Must use documented Telegram scheduling; no hidden server side action.",
+      "platforms": {
+        "windows": "unverified",
+        "macos": "unverified",
+        "linux": "unverified",
+        "android": "unverified",
+        "ios": "unverified"
+      },
+      "signed_build_evidence": [],
+      "physical_device_evidence": []
+    },
+    {
+      "id": "cross_account_forward",
+      "label": "Explicit cross-account forwarding",
+      "origin": "exDesktop",
+      "status": "not_implemented",
+      "risk": "privacy",
+      "notes": "Must require per-account authorization and user confirmation.",
+      "platforms": {
+        "windows": "unverified",
+        "macos": "unverified",
+        "linux": "unverified",
+        "android": "unverified",
+        "ios": "unverified"
+      },
+      "signed_build_evidence": [],
+      "physical_device_evidence": []
+    },
+    {
+      "id": "message_appearance",
+      "label": "Message bubble and accent colors",
+      "origin": "exDesktop",
+      "status": "not_implemented",
+      "risk": "normal",
+      "notes": "",
+      "platforms": {
+        "windows": "unverified",
+        "macos": "unverified",
+        "linux": "unverified",
+        "android": "unverified",
+        "ios": "unverified"
+      },
+      "signed_build_evidence": [],
+      "physical_device_evidence": []
+    },
+    {
+      "id": "mouse_actions",
+      "label": "Mouse button action customization",
+      "origin": "exDesktop",
+      "status": "not_implemented",
+      "risk": "normal",
+      "notes": "",
+      "platforms": {
+        "windows": "unverified",
+        "macos": "unverified",
+        "linux": "unverified",
+        "android": "unverified",
+        "ios": "unverified"
+      },
+      "signed_build_evidence": [],
+      "physical_device_evidence": []
+    },
+    {
+      "id": "quick_reactions_pin",
+      "label": "Pin preferred quick reactions",
+      "origin": "exDesktop",
+      "status": "not_implemented",
+      "risk": "normal",
+      "notes": "",
+      "platforms": {
+        "windows": "unverified",
+        "macos": "unverified",
+        "linux": "unverified",
+        "android": "unverified",
+        "ios": "unverified"
+      },
+      "signed_build_evidence": [],
+      "physical_device_evidence": []
+    },
+    {
+      "id": "recent_stickers_gifs",
+      "label": "Expanded recent stickers/GIFs",
+      "origin": "exDesktop",
+      "status": "not_implemented",
+      "risk": "normal",
+      "notes": "",
+      "platforms": {
+        "windows": "unverified",
+        "macos": "unverified",
+        "linux": "unverified",
+        "android": "unverified",
+        "ios": "unverified"
+      },
+      "signed_build_evidence": [],
+      "physical_device_evidence": []
+    },
+    {
+      "id": "ping_words",
+      "label": "Highlight notification keywords",
+      "origin": "exDesktop",
+      "status": "not_implemented",
+      "risk": "privacy",
+      "notes": "",
+      "platforms": {
+        "windows": "unverified",
+        "macos": "unverified",
+        "linux": "unverified",
+        "android": "unverified",
+        "ios": "unverified"
+      },
+      "signed_build_evidence": [],
+      "physical_device_evidence": []
+    },
+    {
+      "id": "inline_results",
+      "label": "Inline bot results UI",
+      "origin": "exDesktop",
+      "status": "not_implemented",
+      "risk": "normal",
+      "notes": "",
+      "platforms": {
+        "windows": "unverified",
+        "macos": "unverified",
+        "linux": "unverified",
+        "android": "unverified",
+        "ios": "unverified"
+      },
+      "signed_build_evidence": [],
+      "physical_device_evidence": []
+    },
+    {
+      "id": "character_counter",
+      "label": "Unicode-aware composer character counter",
+      "origin": "exDesktop",
+      "status": "source_implemented",
+      "risk": "normal",
+      "notes": "Desktop dedicated counter; Flutter text field counter.",
+      "platforms": {
+        "windows": "unverified",
+        "macos": "unverified",
+        "linux": "unverified",
+        "android": "unverified",
+        "ios": "unverified"
+      },
+      "signed_build_evidence": [],
+      "physical_device_evidence": []
+    },
+    {
+      "id": "inline_file_preview",
+      "label": "Local .txt/.md/code preview",
+      "origin": "exDesktop",
+      "status": "not_implemented",
+      "risk": "privacy",
+      "notes": "Size limits and MIME validation needed.",
+      "platforms": {
+        "windows": "unverified",
+        "macos": "unverified",
+        "linux": "unverified",
+        "android": "unverified",
+        "ios": "unverified"
+      },
+      "signed_build_evidence": [],
+      "physical_device_evidence": []
+    },
+    {
+      "id": "favorite_emoji",
+      "label": "Favorite emojis",
+      "origin": "exDesktop",
+      "status": "not_implemented",
+      "risk": "normal",
+      "notes": "",
+      "platforms": {
+        "windows": "unverified",
+        "macos": "unverified",
+        "linux": "unverified",
+        "android": "unverified",
+        "ios": "unverified"
+      },
+      "signed_build_evidence": [],
+      "physical_device_evidence": []
+    },
+    {
+      "id": "video_circle_create",
+      "label": "Convert videos into video notes",
+      "origin": "exDesktop",
+      "status": "not_implemented",
+      "risk": "normal",
+      "notes": "",
+      "platforms": {
+        "windows": "unverified",
+        "macos": "unverified",
+        "linux": "unverified",
+        "android": "unverified",
+        "ios": "unverified"
+      },
+      "signed_build_evidence": [],
+      "physical_device_evidence": []
+    },
+    {
+      "id": "video_sticker_resize",
+      "label": "Scale video notes and stickers",
+      "origin": "exDesktop",
+      "status": "not_implemented",
+      "risk": "normal",
+      "notes": "",
+      "platforms": {
+        "windows": "unverified",
+        "macos": "unverified",
+        "linux": "unverified",
+        "android": "unverified",
+        "ios": "unverified"
+      },
+      "signed_build_evidence": [],
+      "physical_device_evidence": []
+    },
+    {
+      "id": "hide_phone_display",
+      "label": "Local phone number masking",
+      "origin": "exDesktop",
+      "status": "not_implemented",
+      "risk": "privacy",
+      "notes": "Does not change server-side visibility.",
+      "platforms": {
+        "windows": "unverified",
+        "macos": "unverified",
+        "linux": "unverified",
+        "android": "unverified",
+        "ios": "unverified"
+      },
+      "signed_build_evidence": [],
+      "physical_device_evidence": []
+    },
+    {
+      "id": "show_user_ids",
+      "label": "Display existing Telegram user IDs",
+      "origin": "exDesktop",
+      "status": "not_implemented",
+      "risk": "normal",
+      "notes": "",
+      "platforms": {
+        "windows": "unverified",
+        "macos": "unverified",
+        "linux": "unverified",
+        "android": "unverified",
+        "ios": "unverified"
+      },
+      "signed_build_evidence": [],
+      "physical_device_evidence": []
+    },
+    {
+      "id": "account_count",
+      "label": "Support more than 16 local profiles",
+      "origin": "exDesktop",
+      "status": "not_implemented",
+      "risk": "storage",
+      "notes": "Limited by own profile store and available TDLib sessions.",
+      "platforms": {
+        "windows": "unverified",
+        "macos": "unverified",
+        "linux": "unverified",
+        "android": "unverified",
+        "ios": "unverified"
+      },
+      "signed_build_evidence": [],
+      "physical_device_evidence": []
+    },
+    {
+      "id": "server_limit_bypass",
+      "label": "Lift Telegram server-side restrictions",
+      "origin": "exDesktop",
+      "status": "blocked_claim",
+      "risk": "entitlement",
+      "notes": "Cannot bypass Telegram server-enforced limits.",
+      "platforms": {
+        "windows": "unverified",
+        "macos": "unverified",
+        "linux": "unverified",
+        "android": "unverified",
+        "ios": "unverified"
+      },
+      "signed_build_evidence": [],
+      "physical_device_evidence": []
+    },
+    {
+      "id": "show_registration_date",
+      "label": "Display verified public registration date, if available",
+      "origin": "exDesktop",
+      "status": "not_implemented",
+      "risk": "privacy",
+      "notes": "Official API may not supply reliable registration date.",
+      "platforms": {
+        "windows": "unverified",
+        "macos": "unverified",
+        "linux": "unverified",
+        "android": "unverified",
+        "ios": "unverified"
+      },
+      "signed_build_evidence": [],
+      "physical_device_evidence": []
+    },
+    {
+      "id": "hidden_group_members",
+      "label": "Reveal hidden group members",
+      "origin": "exDesktop",
+      "status": "blocked_claim",
+      "risk": "privacy",
+      "notes": "Do not circumvent Telegram/group privacy controls.",
+      "platforms": {
+        "windows": "unverified",
+        "macos": "unverified",
+        "linux": "unverified",
+        "android": "unverified",
+        "ios": "unverified"
+      },
+      "signed_build_evidence": [],
+      "physical_device_evidence": []
+    },
+    {
+      "id": "password_paste_warning",
+      "label": "Warn before sharing credentials/keys",
+      "origin": "exDesktop",
+      "status": "not_implemented",
+      "risk": "security",
+      "notes": "",
+      "platforms": {
+        "windows": "unverified",
+        "macos": "unverified",
+        "linux": "unverified",
+        "android": "unverified",
+        "ios": "unverified"
+      },
+      "signed_build_evidence": [],
+      "physical_device_evidence": []
+    },
+    {
+      "id": "phishing_link_analysis",
+      "label": "Detect suspicious links",
+      "origin": "exDesktop",
+      "status": "not_implemented",
+      "risk": "security",
+      "notes": "Offline heuristics and false positive review required.",
+      "platforms": {
+        "windows": "unverified",
+        "macos": "unverified",
+        "linux": "unverified",
+        "android": "unverified",
+        "ios": "unverified"
+      },
+      "signed_build_evidence": [],
+      "physical_device_evidence": []
+    },
+    {
+      "id": "tg_ws_proxy",
+      "label": "Optional Telegram proxy integrations",
+      "origin": "exDesktop",
+      "status": "not_implemented",
+      "risk": "network",
+      "notes": "User opt-in and security review.",
+      "platforms": {
+        "windows": "unverified",
+        "macos": "unverified",
+        "linux": "unverified",
+        "android": "unverified",
+        "ios": "unverified"
+      },
+      "signed_build_evidence": [],
+      "physical_device_evidence": []
+    },
+    {
+      "id": "transfer_acceleration",
+      "label": "Optimized legal media transfer",
+      "origin": "exDesktop",
+      "status": "not_implemented",
+      "risk": "network",
+      "notes": "Provider restrictions still apply.",
+      "platforms": {
+        "windows": "unverified",
+        "macos": "unverified",
+        "linux": "unverified",
+        "android": "unverified",
+        "ios": "unverified"
+      },
+      "signed_build_evidence": [],
+      "physical_device_evidence": []
+    },
+    {
+      "id": "custom_notifications",
+      "label": "Notification display rules",
+      "origin": "exDesktop",
+      "status": "not_implemented",
+      "risk": "privacy",
+      "notes": "",
+      "platforms": {
+        "windows": "unverified",
+        "macos": "unverified",
+        "linux": "unverified",
+        "android": "unverified",
+        "ios": "unverified"
+      },
+      "signed_build_evidence": [],
+      "physical_device_evidence": []
+    },
+    {
+      "id": "custom_notification_audio",
+      "label": "Custom notification sounds",
+      "origin": "exDesktop",
+      "status": "not_implemented",
+      "risk": "permissions",
+      "notes": "",
+      "platforms": {
+        "windows": "unverified",
+        "macos": "unverified",
+        "linux": "unverified",
+        "android": "unverified",
+        "ios": "unverified"
+      },
+      "signed_build_evidence": [],
+      "physical_device_evidence": []
+    },
+    {
+      "id": "auto_updates",
+      "label": "Signed client auto-update",
+      "origin": "exDesktop",
+      "status": "not_implemented",
+      "risk": "security",
+      "notes": "Requires verified signatures, revocation and rollback policy.",
+      "platforms": {
+        "windows": "unverified",
+        "macos": "unverified",
+        "linux": "unverified",
+        "android": "unverified",
+        "ios": "unverified"
+      },
+      "signed_build_evidence": [],
+      "physical_device_evidence": []
+    },
+    {
+      "id": "plugin_formats",
+      "label": "exteraGram .plugin/.elyx/.eaf compatibility",
+      "origin": "exDesktop",
+      "status": "not_implemented",
+      "risk": "code_execution",
+      "notes": "Do not execute unsigned Python/Java/Android compatibility code.",
+      "platforms": {
+        "windows": "unverified",
+        "macos": "unverified",
+        "linux": "unverified",
+        "android": "unverified",
+        "ios": "unverified"
+      },
+      "signed_build_evidence": [],
+      "physical_device_evidence": []
+    },
+    {
+      "id": "plugin_ai_port",
+      "label": "Automated plugin migration and AI porting",
+      "origin": "exDesktop",
+      "status": "not_implemented",
+      "risk": "code_execution",
+      "notes": "Requires static capability analysis and human review.",
+      "platforms": {
+        "windows": "unverified",
+        "macos": "unverified",
+        "linux": "unverified",
+        "android": "unverified",
+        "ios": "unverified"
+      },
+      "signed_build_evidence": [],
+      "physical_device_evidence": []
+    },
+    {
+      "id": "plugin_sandbox",
+      "label": "OS-level executable plugin sandbox",
+      "origin": "exDesktop",
+      "status": "not_implemented",
+      "risk": "code_execution",
+      "notes": "No working executable sandbox exists today.",
+      "platforms": {
+        "windows": "unverified",
+        "macos": "unverified",
+        "linux": "unverified",
+        "android": "unverified",
+        "ios": "unverified"
+      },
+      "signed_build_evidence": [],
+      "physical_device_evidence": []
+    },
+    {
+      "id": "plugin_permissions",
+      "label": "Per-package capability and permission model",
+      "origin": "exDesktop",
+      "status": "partial_source",
+      "risk": "code_execution",
+      "notes": "Offline signature preflight exists; no runtime sandbox/loader.",
+      "platforms": {
+        "windows": "unverified",
+        "macos": "unverified",
+        "linux": "unverified",
+        "android": "unverified",
+        "ios": "unverified"
+      },
+      "signed_build_evidence": [],
+      "physical_device_evidence": []
+    },
+    {
+      "id": "plugin_activity",
+      "label": "Plugin action activity audit",
+      "origin": "exDesktop",
+      "status": "not_implemented",
+      "risk": "code_execution",
+      "notes": "",
+      "platforms": {
+        "windows": "unverified",
+        "macos": "unverified",
+        "linux": "unverified",
+        "android": "unverified",
+        "ios": "unverified"
+      },
+      "signed_build_evidence": [],
+      "physical_device_evidence": []
+    },
+    {
+      "id": "plugin_guard",
+      "label": "AI/heuristic plugin malware detection",
+      "origin": "exDesktop",
+      "status": "not_implemented",
+      "risk": "code_execution",
+      "notes": "",
+      "platforms": {
+        "windows": "unverified",
+        "macos": "unverified",
+        "linux": "unverified",
+        "android": "unverified",
+        "ios": "unverified"
+      },
+      "signed_build_evidence": [],
+      "physical_device_evidence": []
+    },
+    {
+      "id": "ai_chat",
+      "label": "Opt-in AI chat",
+      "origin": "exDesktop",
+      "status": "not_implemented",
+      "risk": "privacy",
+      "notes": "Model/privacy/lawful API key management required.",
+      "platforms": {
+        "windows": "unverified",
+        "macos": "unverified",
+        "linux": "unverified",
+        "android": "unverified",
+        "ios": "unverified"
+      },
+      "signed_build_evidence": [],
+      "physical_device_evidence": []
+    },
+    {
+      "id": "unread_chat_filter",
+      "label": "Show only unread chats",
+      "origin": "dyrakDGram",
+      "status": "source_implemented",
+      "risk": "normal",
+      "notes": "New feature inspired by community customization, not a claimed upstream exact clone.",
+      "platforms": {
+        "windows": "unverified",
+        "macos": "unverified",
+        "linux": "unverified",
+        "android": "unverified",
+        "ios": "unverified"
+      },
+      "signed_build_evidence": [],
+      "physical_device_evidence": []
+    }
+  ]
+}
