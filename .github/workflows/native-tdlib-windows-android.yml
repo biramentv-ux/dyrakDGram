@@ -11,6 +11,9 @@ on:
       - "scripts/stage_android_tdlib.py"
       - "tests/test_multiplatform_native.py"
       - ".github/workflows/native-tdlib-windows-android.yml"
+      - "scripts/six_client_candidate.py"
+      - "tests/test_six_client_candidate.py"
+      - ".github/workflows/six-client-candidate.yml"
   push:
     branches: [main]
     paths:
@@ -20,6 +23,9 @@ on:
       - "scripts/build_official_tdlib_android.sh"
       - "tests/test_multiplatform_native.py"
       - ".github/workflows/native-tdlib-windows-android.yml"
+      - "scripts/six_client_candidate.py"
+      - "tests/test_six_client_candidate.py"
+      - ".github/workflows/six-client-candidate.yml"
 permissions:
   contents: read
 concurrency:

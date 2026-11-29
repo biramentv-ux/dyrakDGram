@@ -45,14 +45,23 @@ Invoke-Native (Join-Path $vcpkg 'bootstrap-vcpkg.bat') @('-disableMetrics')
 Invoke-Native (Join-Path $vcpkg 'vcpkg.exe') @('install','--triplet',$deps.vcpkg_windows.triplet,'openssl','zlib','gperf')
 $toolchain=Join-Path $vcpkg 'scripts/buildsystems/vcpkg.cmake'
 $build=Join-Path $Work 'build'
-Invoke-Native 'cmake' @('-S',$td,'-B',$build,'-G','Visual Studio 17 2022','-A','x64',
+# VS2022-only CMake generators fail on hosted VS2026 runners. Ninja uses
+# the MSVC cl/link toolchain set by ilammy/msvc-dev-cmd regardless of VS year.
+if (-not (Get-Command cl.exe -ErrorAction SilentlyContinue)) {
+  throw 'MSVC developer command environment is missing'
+}
+if (-not (Get-Command ninja.exe -ErrorAction SilentlyContinue)) {
+  throw 'Ninja is required for version-independent MSVC CMake builds'
+}
+Invoke-Native 'cmake' @('-S',$td,'-B',$build,'-G','Ninja',
+  '-DCMAKE_BUILD_TYPE=Release',
   "-DCMAKE_TOOLCHAIN_FILE=$toolchain",
   '-DVCPKG_TARGET_TRIPLET=x64-windows-static',
   '-DOPENSSL_USE_STATIC_LIBS=ON',
   '-DBUILD_TESTING=OFF','-DTD_ENABLE_JNI=OFF','-DTD_ENABLE_DOTNET=OFF')
 Invoke-Native 'cmake' @('--build',$build,'--config','Release','--target','tdjson','--parallel','3')
 $dll=Get-ChildItem -Path $build -Recurse -File -Filter 'tdjson.dll' | Where-Object {
-  $_.FullName -match 'Release'
+  $_.FullName -notmatch '(?i)[\\/]Debug[\\/]'
 } | Select-Object -First 1
 if (-not $dll) { throw 'Official TDLib build did not emit a Release tdjson.dll' }
 $dest=Join-Path $Output 'tdjson.dll'
