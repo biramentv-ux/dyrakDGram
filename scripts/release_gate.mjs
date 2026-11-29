@@ -3,6 +3,7 @@
 import {createHash, createPublicKey, verify} from 'node:crypto';
 import {readFileSync, lstatSync} from 'node:fs';
 import {canonical} from './plugin_security.mjs';
+import {verifyDependencyReviewReceipts} from './native_dependency_review.mjs';
 
 export const CI_REQUIRED = [
   'Telegram Desktop checks',
@@ -255,7 +256,11 @@ export function verifyCommunityScope(ledger, {release=false,commitSha=null}={}) 
 }
 
 export function verifyReleaseEvidence({catalog,scope,matrix,community,receipts,qaTrust,
-  artifactManifest,commitSha,hashFile=fileHash}) {
+  dependencyReviews,artifactManifest,commitSha,hashFile=fileHash}) {
+  // A signed app is not a dependency security audit. Require a separately signed
+  // report for all five native platforms AND Web, on the exact release SHA.
+  const dependencyStatus=verifyDependencyReviewReceipts(
+    dependencyReviews,qaTrust,commitSha,{hashFile});
   const communityStatus=verifyCommunityScope(community,{release:true,commitSha});
   const count=verifyFeatureCoverage(catalog,matrix);
   const scoped=verifyScopedInventory(scope,catalog,{release:true});
@@ -280,7 +285,8 @@ export function verifyReleaseEvidence({catalog,scope,matrix,community,receipts,q
   if(!RELEASE_PLATFORMS.every(p=>artifactPlatforms.has(p))){
     throw Error('All five signed desktop/mobile platform artifacts required');
   }
-  return {...count,...scoped,...communityStatus,...physical,artifacts:[...artifactPlatforms]};
+  return {...count,...scoped,...communityStatus,...physical,
+    dependency_reviews:dependencyStatus,artifacts:[...artifactPlatforms]};
 }
 
 function args(argv){
@@ -307,6 +313,7 @@ if(process.argv[1] && import.meta.url===new URL('file://'+process.argv[1]).href)
         community:loadJson('shared/community_feature_matrix.json'),
         receipts:loadJson('qa/evidence/device_receipts.json'),
         qaTrust:loadJson('qa/evidence/trusted_reviewers.json'),
+        dependencyReviews:loadJson('qa/evidence/dependency_reviews.json'),
         artifactManifest:loadJson('qa/evidence/release_artifacts.json'),
         commitSha:flags.commit,
       });

@@ -8,6 +8,23 @@ The verifier `scripts/release_gate.mjs` supports two different gates:
 
 Use GitHub Actions `Release evidence gate` workflow_dispatch on `main` to run against the current head SHA; use the `release` input for full criteria. No release tag is emitted by this verification workflow.
 
+## Independent six-platform dependency and real desktop signature evidence
+
+The strict signed-production gate additionally requires **six** Ed25519 signed
+dependency review receipts (Windows, macOS, Linux, Android, iOS, Web), each
+binding the same exact commit to a reviewed dependency report hash.
+The registry `qa/evidence/dependency_reviews.json` is empty until genuine
+independent reviewers have approved results. The review signer must hold the
+`independent_dependency_reviewer` role in the existing trusted public reviewer
+keyring. Unsigned source pins, CodeQL, an SPDX inventory, and CI smoke tests
+cannot satisfy this condition.
+
+Real publisher signature verification is available for Windows (existing
+Authenticode packager), Android/iOS (existing signed native mobile script),
+and now macOS Developer ID + notarization and Linux detached GPG signatures.
+None grants real-device Telegram login proof by itself. See
+[Production release verification](PRODUCTION_RELEASE_VERIFICATION.md).
+
 ## Real-device test IDs (each required on Android + iPhone)
 
 | Test ID | Expected independent proof |

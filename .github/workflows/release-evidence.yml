@@ -22,6 +22,21 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Generate transparent unsigned dependency blockers report
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --test tests/native_dependency_review.test.mjs
+          node scripts/native_dependency_review.mjs --commit "$(git rev-parse HEAD)" \
+            --output "$RUNNER_TEMP/native-dependency-report.json"
+      - name: Upload provisional dependency blockers (not an independent audit)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dependency-blockers-${{ github.sha }}
+          path: ${{ runner.temp }}/native-dependency-report.json
+          if-no-files-found: warn
+          retention-days: 14
       - name: Check main SHA and retrieve exact-commit workflow results
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

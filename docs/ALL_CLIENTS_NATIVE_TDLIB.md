@@ -37,6 +37,16 @@
 
 GitHub Actions трябва да завърши успешно на **точния commit SHA**, преди да се твърди, че са произведени и изпитани нативните binaries. Зелен Dart/Rust mock test сам по себе си не е доказателство за Telegram login.
 
+## Допълнителен продукционен security gate
+
+Добавени са реална проверка на външните подписи за macOS (Developer ID,
+notarization, stapling) и Linux (отделен GPG подпис с фиксиран публичен ключ).
+Съществуващите Windows, Android и iOS механизми проверяват съответните OS подписи.
+Отделният одит за всички **шест** клиента изисква подписан от доверен независим
+проверяващ отчет със SHA256 и точния Git SHA. Регистърът
+`qa/evidence/dependency_reviews.json` е празен и **не удостоверява одит**.
+Виж [Процедура за продукционен релийз](PRODUCTION_RELEASE_VERIFICATION.md).
+
 ## Оставащи задължителни условия за готов release
 
 Довършване на независим dependency audit и SBOM; актуализация на Apple OpenSSL; проверка на NSIS/MSIX/Android AAB/IPA/DMG и предоставените лицензи; валидни подписи и сертификати; real-hardware QA (iPhone, Android, Windows, macOS, Linux), два доброволни реални Telegram тестови акаунта, SMS/QR/2FA/възстановяване, изпращане/получаване, offline/reconnect, защита на ключове, логове и архиви. Готовият web клиент изисква HTTPS и privacy/cross-origin одит.
