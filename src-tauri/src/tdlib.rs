@@ -862,7 +862,7 @@ mod global_search_and_secret_chat_tests {
         zero["chat_id"]=json!(0);
         assert!(validate_global_search(&zero,"searchSecretMessages").is_err());
         let mut invalid=secret.clone();
-        invalid["chat_id"]=json!(-5);
+        invalid["chat_id"]=json!((1_i64 << 53) + 10);
         assert!(validate_global_search(&invalid,"searchSecretMessages").is_err());
         assert!(!allowed_request("closeSecretChat"));
         assert!(!allowed_request("discardCall"));
