@@ -23,9 +23,12 @@ try {
     const button=document.getElementById(id);
     if(button){button.disabled=true;button.hidden=true;}
   }
-  setInfo("🌐 Уеб режим: Telegram работи локално чрез TDWeb/WebAssembly. "+
-    "Без собствен backend и без запазена парола за базата. Ползвай личен браузър. "+
-    "Съвместимостта и сигурността на TDWeb изискват допълнителни реални проверки.");
+  const readyNotice =
+    "🌐 Уеб режим: Telegram работи локално чрез TDWeb/WebAssembly. " +
+    "Без собствен backend и без запазена парола за базата. Ползвай личен браузър. " +
+    "Съвместимостта и сигурността на TDWeb изискват допълнителни реални проверки.";
+  setInfo(tr(readyNotice));
+  window.addEventListener?.("dyrakdgram:languagechange", () => setInfo(tr(readyNotice)));
 } catch(error) {
   const detail=String(error?.message||tr("TDWeb не е наличен."));
   window.DyrakWebRuntime={
