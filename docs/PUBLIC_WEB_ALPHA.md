@@ -2,7 +2,7 @@
 
 **Status:** PUBLIC HTTPS alpha at **https://dyrakdgram-web-alpha.vercel.app/**.
 This is **not** a production-certified Telegram client. Source deployed from
-exact commit `e69354ffc038c05e4c009b3ddbbd270c9f38161c`. Real public-origin
+reviewed Ghost Mode commit `e7148253e27c528c4151ecd1617e630778621359`. Real public-origin
 Chromium smoke is green: https://github.com/biramentv-ux/dyrakDGram/actions/runs/46223988879.
 No successful Telegram login with a real account or physical iPhone/Safari
 end-to-end acceptance is claimed.
@@ -47,16 +47,24 @@ browser, with no dyrakDGram-managed Telegram credential backend.
 
 ## Publishing status and ongoing updates
 
-Initial **production deployment is READY**, publicly reachable with HTTP 200,
-no Vercel login requirement, and passing live Chromium startup/locale tests.
-It was deployed from the exact reviewed `main` SHA directly through Vercel's
-Git-source deployment API. However, the Vercel team's **GitHub App repository
-integration is not installed**, so **automatic deployment on future pushes is
-not enabled**. Subsequent `main` changes do NOT automatically update this
-public alpha: use a new explicit, reviewed Git-source Vercel deployment or
-install the GitHub integration with owner approval first. The public site can
-therefore intentionally remain on the validated `e69354f` snapshot while
-documentation and tests in the main repository continue to evolve.
+The latest Ghost Mode production deployment is **READY** and publicly reachable
+at https://dyrakdgram-web-alpha.vercel.app/ from GitHub `main` commit
+`e7148253e27c528c4151ecd1617e630778621359`
+(Vercel deployment `dpl_3iCmTZQi9vN4swTccucnasy3puDX`).
+The deployment built the complete TDWeb WASM bundle and passed 57 source
+tests, including opt-in Ghost journal event and privacy checks.
+An independent HTTPS probe confirmed live `ghost-mode`,
+`archive-deleted`, `ghost-journal-panel`, `ghost_journal.js`,
+TDWeb worker JS, locale bundles and strict CSP. No real Telegram login
+was performed during this probe.
+
+**GitHub connection has since been established:** Vercel now reports the
+`dyrakdgram-web-alpha` project linked to
+`github.com/biramentv-ux/dyrakDGram`. The reviewed Ghost Mode
+`main` commit was automatically deployed. Continuous delivery must still
+be gated on successful CI and reviewed changes; Vercel's Git integration is
+not a substitute for security, account, or device-level release approval.
+No GitHub Pages or custom-domain/DNS migration took place.
 
 Successful external verification (no Telegram secrets supplied): HTTP 200
 for `/`, `/tdweb.js`, `/browser_bootstrap.js`, `/i18n_packs.js`,
