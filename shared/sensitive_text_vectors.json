@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "description": "Only offline draft patterns; no raw secrets logged",
+  "cases": [
+    {
+      "id": "private_key",
+      "sample": "-----BEGIN PRIVATE KEY-----\nredacted",
+      "matches": [
+        "private_key"
+      ]
+    },
+    {
+      "id": "api_token",
+      "sample": "sk-aaaaaaaaaaaaaaaaaaaaaaaa",
+      "matches": [
+        "api_token"
+      ]
+    },
+    {
+      "id": "ghp_token",
+      "sample": "ghp_zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz",
+      "matches": [
+        "api_token"
+      ]
+    },
+    {
+      "id": "bot_token",
+      "sample": "123456789:xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "matches": [
+        "telegram_bot_token"
+      ]
+    },
+    {
+      "id": "password_assignment",
+      "sample": "password=examplepass123",
+      "matches": [
+        "password_assignment"
+      ]
+    },
+    {
+      "id": "ordinary_text",
+      "sample": "Please send the project update.",
+      "matches": []
+    },
+    {
+      "id": "ordinary_term",
+      "sample": "Discuss Telegram bot token security.",
+      "matches": []
+    },
+    {
+      "id": "short_fake",
+      "sample": "sk-123",
+      "matches": []
+    },
+    {
+      "id": "emoji",
+      "sample": "🔒 password is an important concept",
+      "matches": []
+    }
+  ]
+}
