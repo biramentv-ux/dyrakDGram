@@ -18,6 +18,18 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Inspect GitHub Pages configuration (read only, no DNS changes)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if SITE=$(gh api "repos/${GITHUB_REPOSITORY}/pages" 2>/dev/null); then
+            echo "::notice::Pages build_type=$(jq -r '.build_type // "unknown"' <<< \"$SITE\")"
+            echo "::notice::Pages configured custom domain=$(jq -r '.cname // "none"' <<< \"$SITE\")"
+          else
+            echo "::notice::Pages settings inaccessible to this CI token; deployment remains explicitly gated."
+          fi
       - name: Check exact browser sources and build scripts
         run: |
           node --check web/app/browser_runtime.js
