@@ -8,9 +8,11 @@ const MIME={".html":"text/html; charset=utf-8",".js":"text/javascript; charset=u
 ".mjs":"text/javascript; charset=utf-8",".css":"text/css; charset=utf-8",
 ".wasm":"application/wasm",".json":"application/json; charset=utf-8",
 ".webmanifest":"application/manifest+json",".png":"image/png",".ico":"image/x-icon"};
-export function createBrowserPreview({directory=root}={}){
+export function createBrowserPreview({directory=root,apiHandler=null}={}){
   const base=resolve(directory);
   return createServer(async(req,res)=>{
+    if(apiHandler && new URL(req.url,"http://localhost").pathname==="/api/web3")
+      return apiHandler(req,res);
     const send=(code,message)=>{res.writeHead(code,{"Content-Type":"text/plain; charset=utf-8","Cache-Control":"no-store"});res.end(message);};
     if(req.method!=="GET"&&req.method!=="HEAD")return send(405,"Method not allowed");
     let path;
