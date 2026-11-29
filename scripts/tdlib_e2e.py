@@ -18,6 +18,7 @@ import json
 import os
 from pathlib import Path
 import secrets
+import stat
 import sys
 import time
 
@@ -26,12 +27,20 @@ DEFAULT_TIMEOUT = 180
 
 
 def safe_state_root(root: Path, production: bool) -> Path:
-    if not root.is_absolute() or root.is_symlink():
-        raise ValueError("Use an absolute, non-symlink state directory")
+    # Path.resolve() also catches symlinked ancestors, not just root itself.
+    if not root.is_absolute() or root != root.resolve(strict=False):
+        raise ValueError("Use an absolute canonical non-symlink state directory")
+    root.mkdir(parents=True, exist_ok=True, mode=0o700)
     chosen = root / ("production-dc" if production else "test-dc")
     if chosen.is_symlink():
         raise ValueError("Refusing symbolic-link TDLib state directory")
     chosen.mkdir(parents=True, exist_ok=True, mode=0o700)
+    if not root.is_dir() or not chosen.is_dir():
+        raise ValueError("TDLib state root must be a private directory")
+    if os.name != "nt":
+        for folder in (root, chosen):
+            if stat.S_IMODE(folder.stat().st_mode) & 0o077:
+                raise ValueError("TDLib state directory must be owner-only (chmod 700)")
     return chosen
 
 
@@ -39,11 +48,21 @@ def database_key(root: Path, password: str) -> str:
     if len(password) < 12:
         raise ValueError("Local database passphrase must contain at least 12 characters")
     path = root / "e2e.salt"
+    if path.is_symlink():
+        raise ValueError("Refusing symlinked TDLib database salt")
+    nofollow = getattr(os, "O_NOFOLLOW", 0)
     try:
-        salt = path.read_bytes()
+        fd = os.open(path, os.O_RDONLY | nofollow)
+        with os.fdopen(fd, "rb") as reader:
+            info = os.fstat(reader.fileno())
+            if not stat.S_ISREG(info.st_mode):
+                raise ValueError("TDLib database salt is not a regular file")
+            if os.name != "nt" and stat.S_IMODE(info.st_mode) & 0o077:
+                raise ValueError("TDLib salt must be owner-only (chmod 600)")
+            salt = reader.read(17)
     except FileNotFoundError:
         salt = secrets.token_bytes(16)
-        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | nofollow, 0o600)
         with os.fdopen(fd, "wb") as writer:
             writer.write(salt)
             writer.flush()
