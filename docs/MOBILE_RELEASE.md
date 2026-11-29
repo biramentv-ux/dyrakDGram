@@ -21,6 +21,10 @@ Any claim of 100% feature parity or 100% test coverage requires evidence, not a 
 | iOS signed IPA/TestFlight | Not built | Native TDLib + signing + on-device tests required |
 | 100% tests/feature coverage | Not achieved/verified | Measured LCOV and all gates required |
 
+## Apple Simulator startup and separate macOS package previews
+
+The optional [Apple developer previews](APPLE_SIMULATOR_PREVIEW.md) workflow creates a fresh Xcode iPhone Simulator, installs and launches an actual Flutter simulator `.app` (with TDLib unavailable), packages an unsigned iPhone device `.app` separately, and bundles a real Tauri macOS `.app`. They are **review artifacts only**, with SHA256 checksums; no signed IPA, native TDLib, TestFlight submission, notarization, or physical phone/account QA is inferred.
+
 ## CI stages
 
 `mobile.yml` regenerates standard Flutter Android/iOS project scaffolds, resolves packages, analyzes Dart, runs unit tests, writes LCOV, and attempts native debug compilations on Linux and macOS runners. These builds intentionally **do not** include unverified native TDLib and **must not** be distributed as working Telegram clients.
