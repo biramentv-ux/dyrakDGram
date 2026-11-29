@@ -131,7 +131,9 @@ def check_ios(path: Path, expected_team_id: str) -> dict:
                     shutil.copyfileobj(source, target, length=1024 * 1024)
         app = base / "Payload/Runner.app"
         exe = app / "Runner"
-        if exe.read_bytes()[:4] not in (
+        with exe.open("rb") as binary_stream:
+            magic = binary_stream.read(4)
+        if magic not in (
             b"\xcf\xfa\xed\xfe", b"\xfe\xed\xfa\xcf",
             b"\xca\xfe\xba\xbe", b"\xbe\xba\xfe\xca",
         ):
