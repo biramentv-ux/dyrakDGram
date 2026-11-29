@@ -104,3 +104,11 @@ test("manual workflow requires exact owner confirmation, refuses custom domains 
   assert.match(workflow,/actions\/deploy-pages@v4/);
   assert.doesNotMatch(workflow,/^\s+push:/m,"publishing must NEVER auto-replace the existing Pages site");
 });
+
+test("mobile source checks run on EVERY main push so exact-SHA Pages release gates can pass",()=>{
+  const workflow=readFileSync(new URL("../.github/workflows/mobile.yml",import.meta.url),"utf8");
+  const push=workflow.split("  push:")[1]?.split("  pull_request:")[0];
+  assert.ok(push,"Mobile workflow needs main push trigger");
+  assert.match(push,/branches:\s*\[main/);
+  assert.doesNotMatch(push,/\bpaths:/,"Mobile must not be skipped for web-only main changes");
+});
