@@ -36,7 +36,7 @@ done
 mkdir -p "$OUT"
 ALIGNED="$OUT/.aligned-for-signing.apk"
 SIGNED="$OUT/dyrakDGram-android-signed-${SHA:0:12}.apk"
-# Never use apksigner --ks-pass pass:SECRET, which would expose it in process args.
+# Signing passwords come only from local environment variables, not argv.
 zipalign -f -p 4 "$INPUT" "$ALIGNED"
 apksigner sign --ks "$KEYSTORE" --ks-key-alias "$ALIAS" \
   --ks-pass env:ANDROID_KEYSTORE_PASSWORD \
