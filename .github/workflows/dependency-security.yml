@@ -36,6 +36,8 @@ jobs:
           toolchain: '1.99.1'
       - name: Install pinned RustSec cargo-audit
         run: cargo install cargo-audit --version 0.23.0 --locked
+      - name: Check ZIP9 security floor and fail-closed archive inspection
+        run: python3 -m unittest discover -s tests -p 'test_zip_security.py'
       - name: Detect known Rust advisories (never suppress exit status)
         shell: bash
         run: |
