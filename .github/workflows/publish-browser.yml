@@ -38,10 +38,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          # GitHub Pages Actions ignores the source-branch CNAME. Never edit
+          # it or assume it proves that a custom domain is actively configured.
+          # Only GitHub's actual Pages settings determine whether deploy is safe.
           if [[ -e CNAME ]]; then
-            echo "::error::Root CNAME is present. The Pages site may serve dyrakarmy.eu."
-            echo "::error::Do not replace the existing custom-domain site. Remove CNAME only after a deliberate domain-migration decision."
-            exit 1
+            echo "::notice::Source branch contains CNAME; GitHub Pages Actions ignores it, and staged artifact excludes it."
           fi
           # Inspect actual Pages configuration, not just repo homepage metadata.
           PAGES="$(gh api "repos/${GITHUB_REPOSITORY}/pages")" || {
