@@ -33,6 +33,17 @@ test("staged /dyrakDGram/ Pages bundle starts real TDWeb in Chromium with CSP",a
     assert.match(await page.title(),/dyrakDGram Web/);
     assert.equal(await page.locator("meta[http-equiv='Content-Security-Policy']").count(),1);
     assert.equal(await page.locator("#profile-create").isVisible(),false);
+    const qr=await page.evaluate(()=>{
+      const canvas=document.createElement("canvas");
+      const generator=window.DyrakQrLogin;
+      const rendered=generator?.render(canvas,"tg://login?token="+"A".repeat(48));
+      const dimensions=canvas.width;
+      generator?.clear(canvas);
+      return {hasEncoder:typeof window.qrcode==="function",
+        drawn:!!rendered && dimensions>80,
+        wiped:canvas.width===1 && canvas.hidden};
+    });
+    assert.deepEqual(qr,{hasEncoder:true,drawn:true,wiped:true});
     assert.equal(await page.locator("#browser-notice").isVisible(),true);
     await page.waitForFunction(()=>{
       const setup=document.getElementById("setup");
