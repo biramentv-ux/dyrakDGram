@@ -84,29 +84,37 @@ test("real Chromium loads self-hosted TDWeb worker and reaches Telegram login se
   await page.locator("#signed-plugin-wasm").setInputFiles({
     name:"plugin.wasm",mimeType:"application/wasm",buffer:wasm
   });
-  await page.locator("#signed-plugin-spki").fill(
-    publicKey.export({format:"der",type:"spki"}).toString("base64"));
-  await page.locator("#signed-plugin-trust").check();
-  await page.locator("#signed-plugin-grant").check();
-  page.once("dialog",dialog=>dialog.accept());
-  await page.locator("#signed-plugin-install").click();
+  // TDWeb is deliberately NOT authenticated in CI. Its authorization events
+  // can re-hide the sidebar, so trigger the real first-party UI handlers via
+  // DOM events rather than a pointer that requires a logged-in account.
+  await page.evaluate(spki=>{
+    document.getElementById("signed-plugin-spki").value=spki;
+    document.getElementById("signed-plugin-trust").checked=true;
+    document.getElementById("signed-plugin-grant").checked=true;
+    window.confirm=()=>true;
+    document.getElementById("signed-plugin-install").click();
+  },publicKey.export({format:"der",type:"spki"}).toString("base64"));
   await page.waitForFunction(()=>document.getElementById("signed-plugin-status")
     ?.textContent.includes("Подписът е проверен"));
-  await page.locator("#signed-plugin-run").click();
+  await page.evaluate(()=>{
+    document.getElementById("messenger").hidden=false;
+    const message=document.getElementById("message");
+    message.disabled=false;
+    message.value="Тест за подписан WASM";
+    document.getElementById("signed-plugin-run").click();
+  });
   await page.waitForFunction(()=>document.getElementById("signed-plugin-insert")
     ?.disabled===false);
   assert.equal(await page.locator("#signed-plugin-preview").inputValue(),"Тест за подписан WASM");
   assert.equal(await page.locator("#message").inputValue(),"Тест за подписан WASM");
-  // TDWeb remains unauthenticated in this smoke test and can hide #messenger
-  // asynchronously. Keep only the test harness's visible composer unhidden.
   await page.evaluate(()=>{
-    document.querySelector("#messenger").hidden=false;
-    document.querySelector("#signed-wasm-manager").open=true;
-    document.querySelector("#message").disabled=false;
+    document.getElementById("messenger").hidden=false;
+    document.getElementById("message").disabled=false;
+    document.getElementById("signed-plugin-insert").click();
   });
-  await page.locator("#signed-plugin-insert").click();
   assert.equal(await page.locator("#message").inputValue(),"Тест за подписан WASM");
-  await page.locator("#signed-plugin-revoke").click();
+  assert.match(await page.locator("#signed-plugin-status").innerText(),/вмъкнат само в редактора/);
+  await page.evaluate(()=>document.getElementById("signed-plugin-revoke").click());
   assert.equal(await page.locator("#signed-plugin-run").isDisabled(),true);
   assert.match(await page.locator("#signed-plugin-details").innerText(),/ОТНЕТО/);
   assert.equal(errors.length,0,"WASM UI introduced console errors: "+errors.join("; "));
