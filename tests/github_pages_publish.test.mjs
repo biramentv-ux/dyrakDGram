@@ -39,6 +39,13 @@ test("Pages publishes actual TDWeb at requested project ROOT, not a placeholder 
     assert.ok(existsSync(join(output,path)),path);
   }
   assert.equal(existsSync(join(output,"CNAME")),false);
+  const listing=JSON.parse(readFileSync(join(output,"browser-assets.json"),"utf8"));
+  assert.equal(listing.schema_version,1);
+  assert.equal(listing.target,"https://biramentv-ux.github.io/dyrakDGram/");
+  assert.ok(listing.assets.some(asset=>asset.path==="index.html"));
+  assert.ok(listing.assets.some(asset=>asset.path==="tdweb.js"));
+  assert.ok(listing.assets.some(asset=>asset.path==="client.wasm"));
+  assert.ok(listing.assets.every(asset=>/^[a-f0-9]{64}$/.test(asset.sha256) && asset.bytes>0));
   assert.equal(existsSync(join(output,"app")),false,"no extra /app redirect base");
   const html=readFileSync(join(output,"index.html"),"utf8");
   assert.match(html,/http-equiv="Content-Security-Policy"/);
