@@ -75,6 +75,16 @@ until a reviewed front-end/CDN is in place.
 
 Browser CI independently tests staged content and boots **real TDWeb WASM in Chromium** without Telegram credentials. It uploads a **Pages-ready artifact** without modifying hosting. The separate **Publish audited TDWeb** workflow can deploy after a complete exact-main CI pass, only when the Pages API confirms no active custom domain and the GitHub Actions source; it verifies the public URL after release. This is not a signed production release.
 
+## QR login published with the browser alpha
+
+The static project-root bundle now includes the pinned local
+`qr_generator.js` and `qr_login.js` along with TDWeb WASM. CI verifies
+the files and includes them in the exact-commit SHA-256 public asset
+manifest. Browser Chromium tests exercise QR matrix generation and canvas
+wipe **without collecting any Telegram account credentials**. Only
+official TDLib authorization updates can supply the rotating QR token.
+Real mobile scan/confirmation and 2FA testing are separate acceptance gates.
+
 ## Browser scope and privacy
 
 The website is a client-side TDWeb alpha; it has **no dyrakDGram-owned

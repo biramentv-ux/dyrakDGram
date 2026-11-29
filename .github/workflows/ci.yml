@@ -75,8 +75,11 @@ jobs:
           node --check web/app/message_schedule.js
           node --check web/app/sensitive_text_guard.js
           node --check web/app/spotify_links.js
+          node --check web/app/qr_login.js
       - name: Test community privacy, unread filter and character-count primitives
         run: node --test tests/community_features.test.mjs tests/ghost_journal.test.mjs tests/encrypted_ghost_archive.test.mjs
+      - name: Validate QR auth local rendering, strict token format and no remote relay
+        run: node --test tests/qr_login.test.mjs tests/browser_runtime.test.mjs
       - name: Validate Spotify share links and no unlicensed media actions
         run: node --test tests/spotify_links.test.mjs
       - name: Test local credential warning and shared JS patterns

@@ -37,7 +37,7 @@ test("deployed github.io /dyrakDGram/ publishes the exact verified TDWeb SHA and
   assert.equal(listing.schema_version,1);
   assert.ok(listing.assets.some(x=>/\.wasm$/.test(x.path)));
   assert.ok(listing.assets.some(x=>/\.worker\.js$/.test(x.path)));
-  const required=new Set(["index.html","tdweb.js","browser_bootstrap.js","i18n_packs.js"]);
+  const required=new Set(["index.html","tdweb.js","browser_bootstrap.js","i18n_packs.js","qr_generator.js","qr_login.js"]);
   for(const asset of listing.assets){
     if(!required.has(asset.path) && !/\.worker\.js$|\.wasm$/i.test(asset.path))continue;
     const remote=await get(asset.path,true);

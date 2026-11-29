@@ -2451,6 +2451,51 @@
       "bg": "Вмъкни безопасен Spotify линк, без сваляне или изпращане",
       "en": "Insert a safe Spotify link without downloading or sending",
       "ru": "Вставить безопасную ссылку Spotify без скачивания или отправки"
+    },
+    "📱 Вход с QR код": {
+      "bg": "📱 Вход с QR код",
+      "en": "📱 Sign in with QR code",
+      "ru": "📱 Войти по QR-коду"
+    },
+    "Вече имаш Telegram на телефона? Свържи този браузър, без да въвеждаш телефонния номер.": {
+      "bg": "Вече имаш Telegram на телефона? Свържи този браузър, без да въвеждаш телефонния номер.",
+      "en": "Already using Telegram on your phone? Sign in to this browser without typing your phone number.",
+      "ru": "Уже используете Telegram на телефоне? Войдите в браузере без ввода номера телефона."
+    },
+    "Вход с Telegram QR код": {
+      "bg": "Вход с Telegram QR код",
+      "en": "Sign in with a Telegram QR code",
+      "ru": "Вход по QR-коду Telegram"
+    },
+    "Отвори Telegram на телефона → Настройки → Устройства → Свържи настолно устройство → Сканирай кода.": {
+      "bg": "Отвори Telegram на телефона → Настройки → Устройства → Свържи настолно устройство → Сканирай кода.",
+      "en": "Open Telegram on your phone → Settings → Devices → Link Desktop Device → Scan the code.",
+      "ru": "Откройте Telegram на телефоне → Настройки → Устройства → Подключить устройство → Сканируйте код."
+    },
+    "QR код за вход в Telegram": {
+      "bg": "QR код за вход в Telegram",
+      "en": "Telegram sign-in QR code",
+      "ru": "QR-код для входа в Telegram"
+    },
+    "⚠️ Сканирането разрешава достъп до Telegram от този браузър. Не показвай кода на други хора. Кодът се обновява автоматично от Telegram.": {
+      "bg": "⚠️ Сканирането разрешава достъп до Telegram от този браузър. Не показвай кода на други хора. Кодът се обновява автоматично от Telegram.",
+      "en": "⚠️ Scanning authorizes Telegram access from this browser. Never share the QR code. Telegram rotates it automatically.",
+      "ru": "⚠️ Сканирование разрешает доступ к Telegram из этого браузера. Никому не показывайте QR-код. Telegram обновляет его автоматически."
+    },
+    "Сканирай QR кода в Telegram и потвърди влизането на телефона.": {
+      "bg": "Сканирай QR кода в Telegram и потвърди влизането на телефона.",
+      "en": "Scan the QR code in Telegram and confirm sign-in on your phone.",
+      "ru": "Отсканируйте QR-код в Telegram и подтвердите вход на телефоне."
+    },
+    "QR кодът не е наличен. Опитай ново влизане.": {
+      "bg": "QR кодът не е наличен. Опитай ново влизане.",
+      "en": "QR code unavailable. Start a new sign-in attempt.",
+      "ru": "QR-код недоступен. Начните вход заново."
+    },
+    "QR входът не може да започне. Опитай отново или влез с телефон.": {
+      "bg": "QR входът не може да започне. Опитай отново или влез с телефон.",
+      "en": "Cannot start QR sign-in. Try again or sign in by phone.",
+      "ru": "Не удалось начать вход по QR-коду. Повторите попытку или войдите по номеру телефона."
     }
   }
 }

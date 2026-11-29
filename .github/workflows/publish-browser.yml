@@ -124,7 +124,7 @@ jobs:
       - name: Verify source tests, translations, and Pages isolation
         run: |
           python3 scripts/generate_i18n.py --check
-          node --test tests/browser_runtime.test.mjs tests/browser_build.test.mjs tests/signed_wasm_web.test.mjs tests/ghost_journal.test.mjs tests/encrypted_ghost_archive.test.mjs tests/spotify_links.test.mjs tests/i18n_browser.test.mjs tests/github_pages_publish.test.mjs web/app/app.test.mjs
+          node --test tests/browser_runtime.test.mjs tests/browser_build.test.mjs tests/signed_wasm_web.test.mjs tests/ghost_journal.test.mjs tests/encrypted_ghost_archive.test.mjs tests/spotify_links.test.mjs tests/qr_login.test.mjs tests/i18n_browser.test.mjs tests/github_pages_publish.test.mjs web/app/app.test.mjs
       - name: Install official TDWeb without running dependency install scripts
         run: npm install --prefix web/browser --ignore-scripts --no-audit --no-fund
       - name: Build and stage project-root TDWeb WebAssembly
@@ -137,6 +137,8 @@ jobs:
           node scripts/stage_github_pages.mjs
           test -s web/pages-dist/index.html
           test -s web/pages-dist/tdweb.js
+          test -s web/pages-dist/qr_generator.js
+          test -s web/pages-dist/qr_login.js
           test -s web/pages-dist/browser_bootstrap.js
           test -f web/pages-dist/.nojekyll
           test ! -e web/pages-dist/CNAME

@@ -13,6 +13,11 @@ class Node {
     this.children = [];
     this.listeners = new Map();
     this.classList = { add() {}, remove() {} };
+    this.drawCount=0;
+  }
+  getContext(kind) {
+    if(kind!=="2d")return null;
+    return {set fillStyle(_value){},fillRect:()=>{this.drawCount++;}};
   }
   addEventListener(name, callback) {
     this.listeners.set(name, callback);
@@ -154,6 +159,11 @@ function client(initialProfiles = null, initialTemplates = [], confirmation = tr
   runInNewContext(readFileSync(new URL("./message_schedule.js", import.meta.url), "utf8"), sandbox, {filename:"message_schedule.js"});
   runInNewContext(readFileSync(new URL("./sensitive_text_guard.js", import.meta.url), "utf8"), sandbox, {filename:"sensitive_text_guard.js"});
   runInNewContext(readFileSync(new URL("./spotify_links.js", import.meta.url), "utf8"), sandbox, {filename:"spotify_links.js"});
+  sandbox.window.qrcode=()=>({
+    addData(){},make(){},getModuleCount(){return 21;},isDark(row,col){return row===col;}
+  });
+  runInNewContext(readFileSync(new URL("./qr_login.js",import.meta.url),"utf8"),sandbox,
+    {filename:"qr_login.js"});
   const code = readFileSync(new URL("./app.js", import.meta.url), "utf8");
   runInNewContext(code, sandbox, { filename: "app.js" });
   const emit = (payload) => handlers.get("telegram:event")({ payload });
@@ -1117,4 +1127,58 @@ test("safe Spotify link is inserted into the draft only, never sent automaticall
   assert.equal(app.get("message").value,
     "https://open.spotify.com/track/"+"a".repeat(22));
   assert.equal(app.sends("sendMessage").length,0);
+});
+
+
+test("QR authorization uses official TDLib request, rotating scannable local canvas and secure cleanup",async()=>{
+  const app=client();
+  await new Promise(resolve=>setImmediate(resolve));
+  app.emit({"@type":"updateAuthorizationState",authorization_state:{
+    "@type":"authorizationStateWaitPhoneNumber"
+  }});
+  assert.equal(app.get("qr-login-choice").hidden,false);
+  assert.equal(app.get("qr-login-panel").hidden,true);
+  await app.get("qr-login-start").click();
+  assert.equal(app.sends("requestQrCodeAuthentication").length,1);
+  assert.equal(app.sends("requestQrCodeAuthentication")[0].other_user_ids.length,0);
+  const first="tg://login?token="+"A".repeat(48);
+  const second="tg://login?token="+"B".repeat(48);
+  app.emit({"@type":"updateAuthorizationState",authorization_state:{
+    "@type":"authorizationStateWaitOtherDeviceConfirmation",link:first
+  }});
+  assert.equal(app.get("login").hidden,true);
+  assert.equal(app.get("qr-login-choice").hidden,true);
+  assert.equal(app.get("qr-login-panel").hidden,false);
+  assert.equal(app.get("qr-login-canvas").hidden,false);
+  assert.equal(app.get("qr-login-canvas").width>1,true);
+  const before=app.get("qr-login-canvas").drawCount;
+  app.emit({"@type":"updateAuthorizationState",authorization_state:{
+    "@type":"authorizationStateWaitOtherDeviceConfirmation",link:second
+  }});
+  assert.equal(app.get("qr-login-canvas").drawCount>before,true);
+  for(const id of ["qr-login-status","qr-login-choice","qr-login-panel"]){
+    assert.equal(app.get(id).textContent.includes(first),false);
+    assert.equal(app.get(id).textContent.includes(second),false);
+  }
+  app.emit({"@type":"updateAuthorizationState",authorization_state:{
+    "@type":"authorizationStateReady"
+  }});
+  assert.equal(app.get("qr-login-panel").hidden,true);
+  assert.equal(app.get("qr-login-canvas").hidden,true);
+  assert.equal(app.get("qr-login-canvas").width,1);
+  assert.equal(app.get("qr-login-canvas").height,1);
+  await app.get("qr-login-start").click();
+  assert.equal(app.sends("requestQrCodeAuthentication").length,1,"auth already complete");
+});
+test("QR invalid or absent TDLib tokens fail closed with no canvas display",async()=>{
+  const app=client();
+  await new Promise(resolve=>setImmediate(resolve));
+  app.emit({"@type":"updateAuthorizationState",authorization_state:{
+    "@type":"authorizationStateWaitOtherDeviceConfirmation",link:"https://evil.test/qr?token=x"
+  }});
+  assert.equal(app.get("qr-login-panel").hidden,false);
+  assert.equal(app.get("qr-login-canvas").hidden,true);
+  assert.equal(app.get("qr-login-canvas").width,1);
+  assert.match(app.get("qr-login-status").textContent,/QR/);
+  assert.equal(app.sends("requestQrCodeAuthentication").length,0);
 });

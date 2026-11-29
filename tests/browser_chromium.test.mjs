@@ -33,6 +33,21 @@ test("real Chromium loads self-hosted TDWeb worker and reaches Telegram login se
   assert.match(await page.title(),/dyrakDGram Web/);
   assert.equal(await page.locator("#browser-notice").isVisible(),true);
   assert.equal(await page.locator("#profile-create").isVisible(),false);
+  // Real packaged MIT QR encoder must work entirely offline, not call an image API.
+  const qrProbe=await page.evaluate(()=>{
+    const canvas=document.createElement("canvas");
+    const generator=window.DyrakQrLogin;
+    const sample="tg://login?token="+"a".repeat(48);
+    const result=generator?.render(canvas,sample);
+    const ok=!!result && canvas.width>64 && canvas.height===canvas.width;
+    generator?.clear(canvas);
+    return {ok,cleared:canvas.width===1 && canvas.hidden,
+      moduleCount:result?.modules,hasLocalGenerator:typeof window.qrcode==="function"};
+  });
+  assert.equal(qrProbe.hasLocalGenerator,true);
+  assert.equal(qrProbe.ok,true);
+  assert.equal(qrProbe.cleared,true);
+  assert.ok(qrProbe.moduleCount>=21);
   // Exercise actual DOM translations in Chromium before Telegram/WASM checks.
   // Force BG for the legacy WASM safety assertions, regardless of runner locale.
   assert.equal(await page.evaluate(()=>window.DyrakI18n.setLanguage("en")),true);

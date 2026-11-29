@@ -9,7 +9,8 @@ import {fileURLToPath, pathToFileURL} from "node:url";
 const REPOSITORY=resolve(dirname(fileURLToPath(import.meta.url)),"..");
 const REQUIRED=[
   "index.html","browser_bootstrap.js","browser_runtime.js","app.js",
-  "tdweb.js","i18n_packs.js","manifest.webmanifest","icon.png",
+  "tdweb.js","i18n_packs.js","qr_generator.js","qr_login.js",
+  "manifest.webmanifest","icon.png",
 ];
 const CONTROLLED_CSP=[
   "default-src 'none'","base-uri 'none'","object-src 'none'",
@@ -86,7 +87,7 @@ export function stageGithubPages({source=join(REPOSITORY,"web/browser-dist"),
   if(existsSync(join(output,"CNAME")))throw Error("Unexpected custom domain in GitHub Pages output");
   const critical=paths.filter(path=>[
     "index.html","tdweb.js","browser_bootstrap.js","browser_runtime.js",
-    "i18n_packs.js","manifest.webmanifest",
+    "i18n_packs.js","qr_generator.js","qr_login.js","manifest.webmanifest",
   ].includes(path) || /\.worker\.js$|\.wasm$/i.test(path));
   const listing={
     schema_version:1,

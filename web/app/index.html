@@ -13,6 +13,7 @@
 <script defer src="message_schedule.js"></script>
 <script defer src="sensitive_text_guard.js"></script>
 <script defer src="spotify_links.js"></script>
+<script defer src="qr_login.js"></script>
 <script type="module" src="signed_plugins_ui.js"></script>
 <script type="module" src="app.js"></script>
 </head>
@@ -52,6 +53,19 @@
 <input id="auth-value" type="text" required autocomplete="off">
 <button>Продължи</button>
 </form>
+<div id="qr-login-choice" hidden>
+  <button id="qr-login-start" type="button">📱 Вход с QR код</button>
+  <p class="hint">Вече имаш Telegram на телефона? Свържи този браузър, без да въвеждаш телефонния номер.</p>
+</div>
+<section id="qr-login-panel" class="qr-login-panel" aria-labelledby="qr-login-title" hidden>
+  <h2 id="qr-login-title">Вход с Telegram QR код</h2>
+  <p>Отвори Telegram на телефона → Настройки → Устройства → Свържи настолно устройство → Сканирай кода.</p>
+  <div class="qr-login-frame">
+    <canvas id="qr-login-canvas" width="1" height="1" role="img" aria-label="QR код за вход в Telegram" hidden></canvas>
+  </div>
+  <p id="qr-login-status" class="qr-login-status" role="status" aria-live="polite"></p>
+  <p class="hint">⚠️ Сканирането разрешава достъп до Telegram от този браузър. Не показвай кода на други хора. Кодът се обновява автоматично от Telegram.</p>
+</section>
 <form id="register" hidden><h2>Регистрация</h2><p>Telegram изисква данни за новия акаунт.</p><label>Име <input id="first-name" required maxlength="64"></label><label>Фамилия <input id="last-name" maxlength="64"></label><button>Създай акаунт</button></form>
 </section>
 <section id="messenger" hidden>

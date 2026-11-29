@@ -140,3 +140,13 @@ body:has(.browser-notice) main{height:calc(100dvh - 140px)}
 .chat-title-actions{display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap}
 .chat-title-actions h2{margin:0}
 #new-secret-chat{margin:0;padding:6px 10px;border:1px solid #628e85;border-radius:7px;background:#20584f;font-size:11px}
+
+/* QR login: token stays in canvas pixels, never in an HTML attribute or link. */
+#qr-login-choice{margin-top:10px}
+#qr-login-start{width:100%;background:#237fba}
+.qr-login-panel{margin-top:20px;padding-top:16px;border-top:1px solid #415878}
+.qr-login-frame{display:flex;justify-content:center;align-items:center;min-height:208px;margin:14px 0;padding:12px;border:1px solid #496580;border-radius:12px;background:#122740}
+#qr-login-canvas{display:block;max-width:100%;height:auto;border-radius:6px;image-rendering:pixelated}
+#qr-login-canvas[hidden]{display:none}
+.qr-login-status{font-size:13px;line-height:1.5;color:#cde0f5;overflow-wrap:anywhere}
+@media(max-width:430px){.qr-login-frame{padding:7px}.qr-login-panel{padding-top:9px}}

@@ -13,9 +13,11 @@ function collect(dir){
   return found;
 }
 export function buildBrowser({vendor=join(repo,"web/browser/node_modules/tdweb/dist"),
+  qrGenerator=join(repo,"web/browser/node_modules/qrcode-generator/qrcode.js"),
   output=join(repo,"web/browser-dist")}={}){
   const source=join(repo,"web/app"),runtime=join(vendor,"tdweb.js");
   if(!existsSync(runtime))throw Error("Install browser dependencies: npm install --prefix web/browser --ignore-scripts");
+  if(!existsSync(qrGenerator))throw Error("Local QR generator missing; cannot expose a fake QR login");
   const files=collect(vendor);
   if(!files.some(path=>/\.wasm$/i.test(path)))throw Error("TDWeb WASM missing; cannot pretend this is a functional browser client");
   rmSync(output,{recursive:true,force:true});
@@ -25,11 +27,16 @@ export function buildBrowser({vendor=join(repo,"web/browser/node_modules/tdweb/d
   // resolves against the DOCUMENT URL, not the tdweb.js URL.
   // Keep ALL worker and WASM assets beside the generated index.html.
   cpSync(vendor,output,{recursive:true,force:true});
+  // QR login tokens are drawn offline. Never send them to third-party QR services.
+  cpSync(qrGenerator,join(output,"qr_generator.js"));
   cpSync(join(repo,"src-tauri/icons/icon.png"),join(output,"icon.png"));
   const sourceHtml=readFileSync(join(source,"index.html"),"utf8");
   const anchor='<script type="module" src="app.js"></script>';
-  if(!sourceHtml.includes(anchor))throw Error("Desktop entry point changed; update browser build explicitly");
+  const qrAnchor='<script defer src="qr_login.js"></script>';
+  if(!sourceHtml.includes(anchor) || !sourceHtml.includes(qrAnchor))
+    throw Error("Desktop auth entry point changed; update browser build explicitly");
   const html=sourceHtml
+    .replace(qrAnchor,'<script defer src="qr_generator.js"></script>\n'+qrAnchor)
     .replace(anchor,'<script defer src="tdweb.js"></script>\n<script type="module" src="browser_bootstrap.js"></script>')
     .replace('<title>dyrakDGram | Telegram</title>','<title>dyrakDGram Web | Telegram</title>\n<link rel="manifest" href="manifest.webmanifest">')
     .replace('<header><strong>✦ dyrakDGram</strong>','<p id="browser-notice" class="browser-notice" role="status">🌐 Браузърна версия: зареждане на TDWeb…</p>\n<header><strong>✦ dyrakDGram Web</strong>')

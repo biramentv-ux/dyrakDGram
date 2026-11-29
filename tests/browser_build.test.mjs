@@ -11,12 +11,14 @@ const fixture=()=>{
  writeFileSync(join(vendor,"tdweb.js"),"/* test stub, not a Telegram client */");
  writeFileSync(join(vendor,"worker.test.js"),"/* local worker fixture */");
  writeFileSync(join(vendor,"td_wasm.test.wasm"),Buffer.from([0,97,115,109,1,0,0,0]));
- return {dir,vendor,output:join(dir,"out")};
+ const qrGenerator=join(dir,"qrcode.js");
+ writeFileSync(qrGenerator,"/* test-only QR encoder stub, not published */");
+ return {dir,vendor,output:join(dir,"out"),qrGenerator};
 };
 test("build stages self-hosted TDWeb JS/worker/WASM, not a fake web UI",()=>{
- const {dir,vendor,output}=fixture();
+ const {dir,vendor,output,qrGenerator}=fixture();
  try{
-   const build=buildBrowser({vendor,output});
+   const build=buildBrowser({vendor,output,qrGenerator});
    assert.equal(build.wasm_assets,1);
    const html=readFileSync(join(output,"index.html"),"utf8");
    assert.match(html,/browser_bootstrap\.js/);
@@ -26,23 +28,28 @@ test("build stages self-hosted TDWeb JS/worker/WASM, not a fake web UI",()=>{
    assert.equal(existsSync(join(output,"browser_runtime.js")),true);
    assert.equal(existsSync(join(output,"stars_lab.js")),true);
    assert.equal(existsSync(join(output,"icon.png")),true);
+   assert.equal(existsSync(join(output,"qr_login.js")),true);
+   assert.equal(existsSync(join(output,"qr_generator.js")),true);
+   assert.match(html,/src="qr_generator\.js"/);
+   assert.ok(html.indexOf('src="qr_generator.js"')<html.indexOf('src="qr_login.js"'));
+   assert.match(html,/id="qr-login-canvas"/);
    const manifest=JSON.parse(readFileSync(join(output,"manifest.webmanifest"),"utf8"));
    assert.equal(manifest.start_url,"./");
  }finally{rmSync(dir,{recursive:true,force:true});}
 });
 test("build fails if TDWeb WASM is absent (no false functionality claim)",()=>{
- const {dir,vendor,output}=fixture();
+ const {dir,vendor,output,qrGenerator}=fixture();
  try{
    rmSync(join(vendor,"td_wasm.test.wasm"));
-   assert.throws(()=>buildBrowser({vendor,output}),/WASM missing/);
+   assert.throws(()=>buildBrowser({vendor,output,qrGenerator}),/WASM missing/);
  }finally{rmSync(dir,{recursive:true,force:true});}
 });
 test("localhost preview serves WASM correctly and refuses privileged paths",async()=>{
- const {dir,vendor,output}=fixture();
+ const {dir,vendor,output,qrGenerator}=fixture();
  const {createServer}=await import("node:http");
  let server;
  try{
-   buildBrowser({vendor,output});
+   buildBrowser({vendor,output,qrGenerator});
    server=createBrowserPreview({directory:output});
    await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));
    const port=server.address().port,base="http://127.0.0.1:"+port;

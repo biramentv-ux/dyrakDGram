@@ -12,7 +12,7 @@ function fixture(){
   mkdirSync(source);
   for(const path of [
     "app.js","browser_runtime.js","browser_bootstrap.js","tdweb.js","i18n_packs.js",
-    "icon.png","session.worker.js",
+    "icon.png","session.worker.js","qr_generator.js","qr_login.js",
   ])writeFileSync(join(source,path),"/* public self-hosted fixture */");
   writeFileSync(join(source,"client.wasm"),Buffer.from([0,97,115,109,1,0,0,0]));
   writeFileSync(join(source,"manifest.webmanifest"),JSON.stringify({
@@ -35,7 +35,8 @@ test("Pages publishes actual TDWeb at requested project ROOT, not a placeholder 
   assert.equal(report.wasm_files,1);
   assert.equal(report.workers,1);
   for(const path of ["index.html","tdweb.js","browser_bootstrap.js","browser_runtime.js",
-    "i18n_packs.js","client.wasm","session.worker.js","manifest.webmanifest",".nojekyll"]){
+    "i18n_packs.js","qr_generator.js","qr_login.js","client.wasm",
+    "session.worker.js","manifest.webmanifest",".nojekyll"]){
     assert.ok(existsSync(join(output,path)),path);
   }
   assert.equal(existsSync(join(output,"CNAME")),false);
@@ -44,6 +45,8 @@ test("Pages publishes actual TDWeb at requested project ROOT, not a placeholder 
   assert.equal(listing.target,"https://biramentv-ux.github.io/dyrakDGram/");
   assert.ok(listing.assets.some(asset=>asset.path==="index.html"));
   assert.ok(listing.assets.some(asset=>asset.path==="tdweb.js"));
+  assert.ok(listing.assets.some(asset=>asset.path==="qr_generator.js"));
+  assert.ok(listing.assets.some(asset=>asset.path==="qr_login.js"));
   assert.ok(listing.assets.some(asset=>asset.path==="client.wasm"));
   assert.ok(listing.assets.every(asset=>/^[a-f0-9]{64}$/.test(asset.sha256) && asset.bytes>0));
   assert.equal(existsSync(join(output,"app")),false,"no extra /app redirect base");

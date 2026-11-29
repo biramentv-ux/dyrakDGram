@@ -2,6 +2,41 @@
 
 **Status:** Public HTTPS alpha deployed at **https://dyrakdgram-web-alpha.vercel.app/**. Externally verified in real Chromium: TDWeb WASM starts to Telegram authorization setup and BG/EN/RU language switching works. **Not a production-certified browser release; no completed sign-in/chat test with a real Telegram account or iPhone Safari has been claimed.** GitHub Pages and dyrakarmy.eu were not modified.
 
+## QR login with an existing Telegram phone session
+
+1. Open the public browser alpha on a **personal** browser at
+   https://biramentv-ux.github.io/dyrakDGram/.
+2. Enter your own Telegram `api_id` and `api_hash` in the initial
+   TDWeb setup. For an ordinary phone account leave **Telegram test
+   network** unchecked; real Telegram sessions cannot approve test-DC tokens.
+3. When TDLib asks for a phone number, select **📱 Вход с QR код** instead.
+   TDLib's `requestQrCodeAuthentication(other_user_ids: [])` asks Telegram
+   for a one-time authorization token.
+4. Open Telegram on the **already logged-in mobile device** → **Settings →
+   Devices → Link Desktop Device**, scan the QR on the computer, review the
+   device authorization notice and explicitly approve it.
+5. The QR is redrawn on
+   `authorizationStateWaitOtherDeviceConfirmation.link` updates, including
+   Telegram token rotation. If Telegram requests an additional 2FA password
+   or code, use its official authorization form. Success is only confirmed
+   when TDLib emits `authorizationStateReady`. On state changes, the canvas
+   containing the authorization token is immediately erased.
+
+The QR library (`qrcode-generator@1.4.4`, MIT) is installed as a pinned
+browser dependency and **self-hosted** as `qr_generator.js`; it does not
+fetch remote QR images. Tokens are accepted only as official
+`tg://login?token=...` links and are never written into DOM text,
+attributes, localStorage, analytics, access logs or a dyrakDGram backend.
+This QR mode is available only where the QR generator is bundled, currently
+the web client. Native platforms require a separately bundled renderer.
+
+**Security:** scanning the QR grants a Telegram session to this browser.
+Never send someone a screenshot of the QR, approve an unexpected link or
+sign in from a shared PC. You can revoke the session from Telegram's
+**Settings → Devices**. This implementation still needs independent live
+Telegram login/2FA/session-revocation tests and a review of the aged TDWeb
+dependency. Browser QR rendering tests alone are not account verification.
+
 ## Architecture
 
 The browser mode reuses the actual chat interface from `web/app/`, loaded from `browser_bootstrap.js`. It creates TDWeb's official `TdClient` in a WebAssembly Web Worker on the current browser origin. The independent `browser_runtime.js` implements a narrow subset of the app's native IPC commands, routing user-authorized TDLib methods directly to the worker and forwarding genuine Telegram updates and results to the existing UI.
