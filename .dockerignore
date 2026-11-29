@@ -1,0 +1,9 @@
+# Publish only the audited static TDWeb artifact and its HTTP server config.
+# This also prevents accidental inclusion of Telegram data, keys, .git or node_modules.
+**
+!packaging/
+!packaging/Dockerfile
+!packaging/nginx.conf
+!web/
+!web/pages-dist/
+!web/pages-dist/**

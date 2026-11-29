@@ -1,0 +1,165 @@
+name: Publish verified TDWeb to GitHub Packages (GHCR)
+
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows:
+      - Telegram Desktop checks
+      - iOS and Android mobile source checks
+      - CodeQL Advanced
+      - Telegram Browser TDWeb checks
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: dyrakdgram-ghcr-main
+  cancel-in-progress: false
+
+jobs:
+  preflight:
+    # workflow_run grants write-capable privileges: only trusted push/main sources.
+    if: >-
+      ${{ github.repository == 'biramentv-ux/dyrakDGram' &&
+          ( (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+            (github.event_name == 'workflow_run' &&
+              github.event.workflow_run.event == 'push' &&
+              github.event.workflow_run.head_branch == 'main' &&
+              github.event.workflow_run.conclusion == 'success' &&
+              github.event.workflow_run.head_repository.full_name == github.repository) ) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      ready: ${{ steps.gate.outputs.ready }}
+      sha: ${{ steps.gate.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Require latest main and all four successful exact-SHA push suites
+        id: gate
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          SHA="$(git rev-parse HEAD)"
+          MAIN="$(gh api "repos/${GITHUB_REPOSITORY}/branches/main" --jq '.commit.sha')"
+          if [[ "$SHA" != "$MAIN" ]]; then
+            echo "::notice::GHCR skip: validated SHA is not current main."
+            exit 0
+          fi
+          gh api "repos/${GITHUB_REPOSITORY}/actions/runs?head_sha=$SHA&event=push&per_page=100" > "$RUNNER_TEMP/ghcr-ci-runs.json"
+          if ! node scripts/release_gate.mjs --ci-snapshot "$RUNNER_TEMP/ghcr-ci-runs.json" --commit "$SHA"; then
+            echo "::notice::GHCR skip: Desktop, Mobile, CodeQL and Browser checks not all green for exact main."
+            exit 0
+          fi
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+
+  package:
+    needs: preflight
+    if: needs.preflight.outputs.ready == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    permissions:
+      contents: read
+      actions: read
+      packages: write
+    env:
+      VALIDATED_SHA: ${{ needs.preflight.outputs.sha }}
+      IMAGE: ghcr.io/biramentv-ux/dyrakdgram-web
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.preflight.outputs.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify QR authentication, browser contracts and package isolation
+        run: |
+          set -euo pipefail
+          node --test tests/qr_login.test.mjs tests/browser_runtime.test.mjs tests/browser_build.test.mjs tests/github_pages_publish.test.mjs tests/github_packages.test.mjs
+          python3 scripts/generate_i18n.py --check
+      - name: Install TDWeb and local QR encoder without install scripts
+        run: npm install --prefix web/browser --ignore-scripts --no-audit --no-fund
+      - name: Stage exact TDWeb WASM, Workers and QR code
+        env:
+          GITHUB_SHA: ${{ needs.preflight.outputs.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          node scripts/build_browser.mjs
+          node scripts/stage_github_pages.mjs
+          test -s web/pages-dist/index.html
+          test -s web/pages-dist/qr_login.js
+          test -s web/pages-dist/qr_generator.js
+          test -s web/pages-dist/tdweb.js
+          find web/pages-dist -maxdepth 1 -name '*.wasm' -size +0c | grep -q .
+          test "$(node -p 'require("./web/pages-dist/browser-assets.json").source_commit')" = "$VALIDATED_SHA"
+      - name: Real Chromium exercises TDWeb and QR with restrictive CSP
+        env:
+          CHROMIUM_EXECUTABLE: /usr/bin/google-chrome
+        run: node --test tests/github_pages_chromium.test.mjs
+      - name: Build only audited static files into non-root container
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker build --pull --build-arg "SOURCE_COMMIT=$VALIDATED_SHA" \
+            -f packaging/Dockerfile -t "$IMAGE:sha-${VALIDATED_SHA:0:12}" .
+      - name: Smoke-test real container HTTP, WASM MIME, QR files and security headers
+        shell: bash
+        run: |
+          set -euo pipefail
+          TAG="sha-${VALIDATED_SHA:0:12}"
+          CID="$(docker run -d -p 127.0.0.1:8180:8080 "$IMAGE:$TAG")"
+          trap 'docker rm -f "$CID" >/dev/null 2>&1 || true' EXIT
+          for i in {1..30}; do
+            if curl -fsS -D "$RUNNER_TEMP/ghcr-headers.txt" -o "$RUNNER_TEMP/ghcr-index.html" http://127.0.0.1:8180/; then break; fi
+            sleep 1
+          done
+          test -s "$RUNNER_TEMP/ghcr-index.html"
+          grep -q 'http-equiv="Content-Security-Policy"' "$RUNNER_TEMP/ghcr-index.html"
+          grep -qi '^x-frame-options: DENY' "$RUNNER_TEMP/ghcr-headers.txt"
+          grep -qi '^x-content-type-options: nosniff' "$RUNNER_TEMP/ghcr-headers.txt"
+          for path in tdweb.js browser_bootstrap.js qr_login.js qr_generator.js; do
+            curl -fsS --output /dev/null "http://127.0.0.1:8180/$path"
+          done
+          WASM="$(find web/pages-dist -maxdepth 1 -name '*.wasm' -type f -print -quit)"
+          test -n "$WASM"
+          curl -fsSI "http://127.0.0.1:8180/$(basename "$WASM")" | grep -qi '^Content-Type: application/wasm'
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8180/.nojekyll)" = 404
+          test "$(docker image inspect --format '{{ index .Config.Labels "org.opencontainers.image.revision" }}' "$IMAGE:$TAG")" = "$VALIDATED_SHA"
+      - name: Recheck latest main and exact-SHA CI gate immediately before registry push
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$VALIDATED_SHA"
+          test "$(gh api "repos/${GITHUB_REPOSITORY}/branches/main" --jq '.commit.sha')" = "$VALIDATED_SHA"
+          gh api "repos/${GITHUB_REPOSITORY}/actions/runs?head_sha=$VALIDATED_SHA&event=push&per_page=100" > "$RUNNER_TEMP/ghcr-final-runs.json"
+          node scripts/release_gate.mjs --ci-snapshot "$RUNNER_TEMP/ghcr-final-runs.json" --commit "$VALIDATED_SHA"
+      - name: Authenticate to GitHub Container Registry without a PAT
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publish reviewed SHA and main image tags to GitHub Packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          TAG="sha-${VALIDATED_SHA:0:12}"
+          docker push "$IMAGE:$TAG"
+          docker tag "$IMAGE:$TAG" "$IMAGE:main"
+          docker push "$IMAGE:main"
+          echo "Published $IMAGE:$TAG (main is moving)."
