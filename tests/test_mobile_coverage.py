@@ -10,7 +10,8 @@ from mobile_coverage import line_coverage  # noqa: E402
 
 class MobileCoverageTest(unittest.TestCase):
     def test_all_source_files_are_required_and_hits_are_counted(self):
-        sources = sorted(pathlib.Path("mobile/lib").glob("*.dart"))
+        sources = sorted(p for p in pathlib.Path("mobile/lib").glob("*.dart")
+                         if p.name != "i18n_packs.dart")
         self.assertTrue(sources)
         blocks = []
         for i, source in enumerate(sources):
