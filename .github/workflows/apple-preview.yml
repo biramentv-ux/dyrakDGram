@@ -1,0 +1,194 @@
+name: Apple developer previews (iOS Simulator + macOS)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "mobile/**"
+      - "src-tauri/**"
+      - "web/app/**"
+      - "scripts/apple_simulator_ci.py"
+      - "tests/test_apple_simulator_ci.py"
+      - ".github/workflows/apple-preview.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "mobile/**"
+      - "src-tauri/**"
+      - "web/app/**"
+      - "scripts/apple_simulator_ci.py"
+      - "tests/test_apple_simulator_ci.py"
+      - ".github/workflows/apple-preview.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: apple-preview-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ios-simulator:
+    name: Build and boot real iOS Simulator (no native TDLib)
+    runs-on: macos-latest
+    timeout-minutes: 70
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate simulator selector and workflow contract
+        run: python3 -m unittest discover -s tests -p "test_apple_simulator_ci.py"
+      - name: Record Xcode and installed iOS runtimes
+        run: |
+          set -euo pipefail
+          xcodebuild -version
+          xcrun simctl list runtimes
+          xcrun simctl list devicetypes
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.50.1'
+          cache: true
+      - name: Regenerate iOS native project and apply storage/backup policy
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd mobile
+          flutter create --platforms=ios --project-name dyrakdgram_mobile --org eu.dyrakarmy .
+          rm -f test/widget_test.dart
+          cd ..
+          python3 scripts/mobile_platform_config.py --platform ios
+          python3 scripts/mobile_platform_audit.py --platform ios
+      - name: Analyze and test actual Flutter source with fake TDLib
+        working-directory: mobile
+        run: |
+          flutter pub get
+          flutter analyze
+          flutter test
+      - name: Build iOS Simulator .app (not an IPA, no TDLib)
+        working-directory: mobile
+        run: flutter build ios --simulator --debug --no-codesign
+      - name: CREATE and boot a fresh available iPhone Simulator
+        shell: bash
+        run: |
+          set -euo pipefail
+          udid="$(python3 scripts/apple_simulator_ci.py)"
+          test -n "$udid"
+          echo "SIMULATOR_UDID=$udid" >> "$GITHUB_ENV"
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid" -b
+          xcrun simctl list devices booted
+      - name: Install, launch and photograph the actual Flutter app
+        shell: bash
+        run: |
+          set -euo pipefail
+          app="mobile/build/ios/iphonesimulator/Runner.app"
+          test -s "$app/Runner"
+          id="$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist")"
+          test -n "$id"
+          xcrun simctl install "$SIMULATOR_UDID" "$app"
+          xcrun simctl launch "$SIMULATOR_UDID" "$id"
+          xcrun simctl get_app_container "$SIMULATOR_UDID" "$id" app
+          mkdir -p release-out
+          xcrun simctl io "$SIMULATOR_UDID" screenshot release-out/ios-simulator-startup.png
+          echo "::notice::iOS simulator app launched without native TDLib. This is a UI/startup smoke test, not Telegram account verification."
+      - name: Package portable Simulator .app ZIP, with checksum
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -d mobile/build/ios/iphonesimulator/Runner.app
+          name="dyrakDGram-ios-simulator-${GITHUB_SHA:0:12}-${{ runner.arch }}-NO-TDLIB-NOT-IPA.zip"
+          ditto -c -k --sequesterRsrc --keepParent mobile/build/ios/iphonesimulator/Runner.app "release-out/$name"
+          unzip -tq "release-out/$name"
+      - name: Build unsigned physical-device .app (NOT signed IPA)
+        working-directory: mobile
+        run: flutter build ios --release --no-codesign
+      - name: Package unsigned iOS device .app ZIP
+        shell: bash
+        run: |
+          set -euo pipefail
+          app="mobile/build/ios/iphoneos/Runner.app"
+          test -s "$app/Runner"
+          name="dyrakDGram-ios-device-unsigned-${GITHUB_SHA:0:12}-NO-TDLIB-NOT-IPA.zip"
+          ditto -c -k --sequesterRsrc --keepParent "$app" "release-out/$name"
+          unzip -tq "release-out/$name"
+          cat > release-out/README.txt <<'NOTICE'
+          iOS CI preview: iOS Simulator and unsigned iPhone device .app bundles.
+          Neither includes official native TDLib, real-account QA, App Store signing,
+          provisioning, or a distributable IPA. Do not upload these builds to stores.
+          NOTICE
+          (cd release-out && shasum -a 256 *.zip > SHA256SUMS && shasum -a 256 -c SHA256SUMS)
+      - name: Shut down and remove ephemeral Simulator
+        if: always()
+        shell: bash
+        run: |
+          if [ -n "${SIMULATOR_UDID:-}" ]; then
+            xcrun simctl shutdown "$SIMULATOR_UDID" || true
+            xcrun simctl delete "$SIMULATOR_UDID" || true
+          fi
+      - name: Upload review-only iOS builds and simulator startup screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-simulator-and-device-unsigned-${{ github.sha }}
+          path: release-out/
+          if-no-files-found: warn
+          retention-days: 7
+
+  macos-app:
+    name: Package native macOS Tauri .app (no native TDLib)
+    runs-on: macos-latest
+    timeout-minutes: 70
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.99.1'
+      - name: Verify toolchain and Tauri app resource scope
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcodebuild -version
+          rustc --version
+          cargo --version
+          test -s src-tauri/tauri.conf.json
+          test -s src-tauri/resources/tdlib/README.txt
+          python3 -m unittest discover -s tests -p "test_apple_simulator_ci.py"
+      - name: Install pinned Tauri v1 CLI (real app bundler)
+        run: cargo install tauri-cli --version 1.6.3 --locked
+      - name: Build real macOS .app via Tauri v1
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo tauri build --bundles app
+          test -d target/release/bundle/macos/dyrakDGram.app
+          test -s target/release/bundle/macos/dyrakDGram.app/Contents/Info.plist
+          test -d target/release/bundle/macos/dyrakDGram.app/Contents/MacOS
+      - name: Verify and package unsigned macOS developer .app
+        shell: bash
+        run: |
+          set -euo pipefail
+          app="target/release/bundle/macos/dyrakDGram.app"
+          id="$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Contents/Info.plist")"
+          test "$id" = "eu.dyrakarmy.dyrakdgram"
+          # TDLib binary is not staged: DO NOT advertise a functional native Telegram app.
+          if find "$app" -type f -name 'libtdjson*' | grep -q .; then
+            echo "::error::Unexpected unreviewed native TDLib binary in macOS preview."
+            exit 1
+          fi
+          mkdir -p release-out
+          name="dyrakDGram-macos-${GITHUB_SHA:0:12}-${{ runner.arch }}-NO-TDLIB-NOT-NOTARIZED.zip"
+          ditto -c -k --sequesterRsrc --keepParent "$app" "release-out/$name"
+          unzip -tq "release-out/$name"
+          cat > release-out/README.txt <<'NOTICE'
+          macOS Tauri developer .app bundle, compiled on a hosted macOS runner.
+          No verified native TDLib dylib, Apple Developer signature, notarization,
+          real-account login, or physical macOS QA. This is NOT a production release.
+          NOTICE
+          (cd release-out && shasum -a 256 *.zip > SHA256SUMS && shasum -a 256 -c SHA256SUMS)
+      - name: Upload review-only macOS .app bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: macos-unsigned-tauri-app-${{ github.sha }}
+          path: release-out/
+          if-no-files-found: error
+          retention-days: 7
