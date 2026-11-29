@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_localizations/flutter_localizations.dart' as flutter_l10n;
 
 import 'app_i18n.dart';
 
@@ -51,9 +51,10 @@ class _DyrakMobileAppState extends State<DyrakMobileApp> {
           locale: Locale(language),
           supportedLocales: const [Locale('bg'), Locale('en'), Locale('ru')],
           localizationsDelegates: const [
-            GlobalMaterialLocalizations.delegate,
-            GlobalWidgetsLocalizations.delegate,
-            GlobalCupertinoLocalizations.delegate,
+            flutter_l10n.GlobalMaterialLocalizations.delegate,
+            flutter_l10n.GlobalWidgetsLocalizations.delegate,
+            // ignore: deprecated_member_use
+            flutter_l10n.GlobalCupertinoLocalizations.delegate,
           ],
         title: 'dyrakDGram',
         debugShowCheckedModeBanner: false,
@@ -194,8 +195,7 @@ class _MobileHomeState extends State<MobileHome> {
                 for(final entry in widget.controller.foreignQuarantine.reports)
                   ListTile(
                     title: I18nText('${entry.name} (.${entry.format})'),
-                    subtitle: Text('${entry.id} · SHA256 ${entry.sha256.substring(0,12)}… · ' +
-                        AppLanguage.t('КАРАНТИНА (не се изпълнява)')),
+                    subtitle: Text('${entry.id} · SHA256 ${entry.sha256.substring(0,12)}… · ${AppLanguage.t('КАРАНТИНА (не се изпълнява)')}'),
                     trailing: IconButton(
                       icon: const Icon(Icons.delete_outline),
                       tooltip: AppLanguage.t('Премахни пакета от карантината'),
