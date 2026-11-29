@@ -2,9 +2,9 @@
 
 **Telegram Desktop client built with Rust, Tauri v1 and the official TDLib API.**
 
-> **Development / Alpha 0.4.0-alpha.2.** This branch is not a completed Telegram Desktop replacement. It builds in CI but has not yet passed a native TDLib end-to-end login test or a security review. Please use a dedicated test account until the production release gates are met.
+> **Development / Alpha 0.5.0-alpha.1.** This branch is not a completed Telegram Desktop replacement. It builds in CI but has not yet passed a native TDLib end-to-end login test or a security review. Please use a dedicated test account until the production release gates are met.
 
-[Browser TDWeb alpha setup](docs/BROWSER_APP.md) · [Alpha releases](https://github.com/biramentv-ux/dyrakDGram/releases) · [Release instructions](docs/RELEASE_ALPHA.md) · [Technical guide](docs/TELEGRAM_CLIENT.md) · [Native TDLib installation](docs/NATIVE_TDLIB.md) · [Delivery roadmap](docs/ROADMAP.md) · [Test plan](docs/TEST_PLAN.md) · [Controlled native TDLib E2E](docs/CONTROLLED_E2E.md) · [Security boundaries](docs/SECURITY_MODEL.md)
+[Browser TDWeb alpha setup](docs/BROWSER_APP.md) · [Omnibus v0.5.0-alpha.1 release notes](docs/RELEASE_050_ALPHA1.md) · [Alpha releases](https://github.com/biramentv-ux/dyrakDGram/releases) · [Release instructions](docs/RELEASE_ALPHA.md) · [Technical guide](docs/TELEGRAM_CLIENT.md) · [Native TDLib installation](docs/NATIVE_TDLIB.md) · [Delivery roadmap](docs/ROADMAP.md) · [Test plan](docs/TEST_PLAN.md) · [Controlled native TDLib E2E](docs/CONTROLLED_E2E.md) · [Security boundaries](docs/SECURITY_MODEL.md)
 
 ## Implemented
 
@@ -56,15 +56,15 @@ MIT for the repository's own code. Redistributed native libraries retain their o
 
 ## Developer preview release
 
-GitHub Actions publishes v0.4.0-alpha.2 only after green CI for the exact versioned commit contained in main history and successful preview compiles and tests on Windows, Linux and macOS. These downloadable executables **require a trusted native TDLib library supplied by the tester** and are not signed installers. Read [the exact limitations and installation instructions](docs/RELEASE_ALPHA.md). Do not advertise as production-ready.
+GitHub Actions prepares **v0.5.0-alpha.1** with six developer packages (Windows, macOS, Linux, Web TDWeb, Android debug APK and unsigned iOS app archive) from **exactly one verified main SHA** only after green Desktop, Mobile, Browser and CodeQL workflows. All files receive SHA256SUMS and a machine-readable release manifest. Desktop executables require a trusted separately supplied native TDLib library; Android and iOS developer packages deliberately **do not include native TDLib** and cannot be advertised as working Telegram clients. No archive is a production-signed installer. Read [release limitations](docs/RELEASE_050_ALPHA1.md).
 
 ## Android and iOS (new engineering preview)
 
-A separate [Flutter mobile source application](mobile/README.md) now provides Android/iOS UI, a worker-isolate bridge to the **official native TDLib JSON API**, login inputs, chat listing and text messaging code paths. Its CI tests use a mocked TDLib transport. **This is not a tested APK/IPA, not app-store-ready and not full Telegram feature parity.** Native TDLib binaries, controlled on-device delivery tests, security review and signing are required. See [mobile release criteria](docs/MOBILE_RELEASE.md) and [mobile CI](.github/workflows/mobile.yml). No mobile package is distributed until the release gate passes.
+A separate [Flutter mobile source application](mobile/README.md) now provides Android/iOS UI, a worker-isolate bridge to the **official native TDLib JSON API**, login inputs, chat listing and text messaging code paths. Its CI tests use a mocked TDLib transport. **The v0.5.0-alpha.1 developer preview includes a debug Android APK and an unsigned iOS .app ZIP, not a distributable signed IPA.** Neither mobile package has the native TDLib binary and neither represents a functional Telegram app ready for real accounts. Automated source/mock tests and compilation have passed, but native TDLib, controlled on-device delivery tests, security review and production signing are required. See [mobile release criteria](docs/MOBILE_RELEASE.md) and [mobile CI](.github/workflows/mobile.yml).
 
 ## Cross-platform plugin integration status
 
-The original 105 plugin names are audited in [the explicit platform catalogue](shared/plugins/legacy_catalog.json) and [plugin integration security contract](docs/PLUGIN_INTEGRATION.md). **105 working plugins are not shipped.** Data-only manual-insertion message templates are the narrow supported extension type; no legacy Premium/Stars bypass or unofficial Spotify downloader is enabled. Platform-specific source, native-device and security checks are required before any feature can be advertised as 100% working.
+The original 105 plugin names are audited in [the explicit platform catalogue](shared/plugins/legacy_catalog.json) and [plugin integration security contract](docs/PLUGIN_INTEGRATION.md). **105 working plugins are not shipped.** Data-only manual-insertion templates and explicitly consented **signed zero-import `wasm_pure`/`text.transform_local`** transforms are the narrow implemented extension types across desktop WebView, TDWeb and Flutter Android/iOS (separate per-platform runtimes); no legacy Premium/Stars bypass or unofficial Spotify downloader is enabled. Neither WASM Worker nor Flutter isolate has passed a third-party OS sandbox audit. Platform-specific source, native-device and security checks are required before any feature can be advertised as 100% working.
 
 ## AyuGram / exDesktop-inspired independent development
 
@@ -72,7 +72,7 @@ The source contains initial **session-only** streamer UI redaction, unread-only 
 
 ## 🌐 Browser app (TDLib in WebAssembly)
 
-The same conversation UI can be packaged as a static **browser app** using the official MIT-licensed `tdweb` wrapper. It needs HTTPS (or localhost), users' own Telegram API credentials and Telegram login; no dyrakDGram server stores or relays their messages. The web mode uses a separate ephemeral browser TDLib instance and intentionally excludes native desktop pickers, executable plugins and multi-profile switching. It is **not** claimed browser production-ready without network, device and dependency review.
+The same conversation UI can be packaged as a static **browser app** using the official MIT-licensed `tdweb` wrapper. It needs HTTPS (or localhost), users' own Telegram API credentials and Telegram login; no dyrakDGram server stores or relays their messages. The web mode uses a separate ephemeral browser TDLib instance, supports only the narrow signed zero-import WASM text-transform Worker after opt-in, and excludes native desktop pickers, general-purpose executable plugins and multi-profile switching. It is **not** claimed browser production-ready without network, device and dependency review.
 
 See [setup, security boundaries and opt-in GitHub Pages deployment](docs/BROWSER_APP.md). Static Pages cannot perform native Tauri IPC; the browser bundle includes TDWeb Worker/WASM assets and must not be replaced with `web/app/index.html` alone.
 
