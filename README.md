@@ -65,3 +65,7 @@ A separate [Flutter mobile source application](mobile/README.md) now provides An
 ## Cross-platform plugin integration status
 
 The original 105 plugin names are audited in [the explicit platform catalogue](shared/plugins/legacy_catalog.json) and [plugin integration security contract](docs/PLUGIN_INTEGRATION.md). **105 working plugins are not shipped.** Data-only manual-insertion message templates are the narrow supported extension type; no legacy Premium/Stars bypass or unofficial Spotify downloader is enabled. Platform-specific source, native-device and security checks are required before any feature can be advertised as 100% working.
+
+## AyuGram / exDesktop-inspired independent development
+
+The source contains initial **session-only** streamer UI redaction, unread-only chat filtering, Unicode composer counter and opt-in send confirmation on desktop and Flutter. These do not equal complete upstream feature parity or OS-level recording protection. All 64 non-duplicated upstream-inspired product capabilities, platform evidence and GPL/MIT boundaries are tracked in [the integration inventory](docs/AYUGRAM_EXDESKTOP_INTEGRATION.md).

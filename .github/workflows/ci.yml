@@ -46,6 +46,8 @@ jobs:
         run: node --test web/app/app.test.mjs
       - name: Test native entitlement and privacy manifest policy
         run: python -m unittest discover -s tests -p "test_mobile_platform_audit.py"
+      - name: Validate AyuGram and exDesktop feature parity ledger
+        run: python -m unittest discover -s tests -p "test_community_feature_scope.py"
       - name: Validate canonical feature scope without double counting
         run: python -m unittest discover -s tests -p "test_plugin_scope.py"
       - name: Validate truthful 105-plugin inventory
