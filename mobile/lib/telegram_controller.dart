@@ -141,7 +141,9 @@ class TelegramController extends ChangeNotifier {
     if (nextCodeDeliveryChannel != null && seconds > 0) {
       _codeResendTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
         if (authorizationState != 'authorizationStateWaitCode' ||
-            codeResendSeconds == 0) timer.cancel();
+            codeResendSeconds == 0) {
+          timer.cancel();
+        }
         notifyListeners();
       });
     }
