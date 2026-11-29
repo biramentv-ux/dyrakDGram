@@ -230,6 +230,7 @@ class TDLIBE2ETests(unittest.TestCase):
             library = Path(temp).resolve() / "tdjson-test-fixture.bin"
             library.write_bytes(b"synthetic stub: NEVER load this as real tdjson")
             pinned = hashlib.sha256(library.read_bytes()).hexdigest()
+            observed = {}
             for mode, peer, expected_result in [
                 ("send", 222, "message_send_succeeded"),
                 ("receive", 111, "message_received"),
@@ -245,6 +246,7 @@ class TDLIBE2ETests(unittest.TestCase):
                       patch.object(probe.getpass, "getpass",
                                    side_effect=["e2e-local-passphrase", "a" * 32])):
                     result = probe.run(args)
+                observed[mode] = result
                 self.assertTrue(result[expected_result])
                 self.assertTrue(client.closed)
                 self.assertNotIn("message", result)
@@ -253,6 +255,19 @@ class TDLIBE2ETests(unittest.TestCase):
                 if mode == "identify":
                     self.assertFalse(result["message_received"])
                     self.assertFalse(result["message_send_succeeded"])
+            # This is a simulated protocol run, not network proof. Ensure
+            # the real probe code itself emits pairable, redacted HMAC IDs.
+            self.assertEqual(observed["send"]["account_fingerprint"],
+                             observed["receive"]["peer_fingerprint"])
+            self.assertEqual(observed["receive"]["account_fingerprint"],
+                             observed["send"]["peer_fingerprint"])
+            self.assertEqual(observed["send"]["marker_sha256"],
+                             observed["receive"]["marker_sha256"])
+            self.assertNotEqual(observed["send"]["state_directory_fingerprint"],
+                                observed["receive"]["state_directory_fingerprint"])
+            self.assertNotIn("account_fingerprint", observed["identify"])
+            self.assertEqual(observed["send"]["evidence_schema_version"], 2)
+            self.assertEqual(observed["receive"]["evidence_schema_version"], 2)
             client = SimulatedTDLib("receive", private=False)
             args = SimpleNamespace(data_dir=str(Path(temp).resolve() / "reject"),
                 library=str(library), library_sha256=pinned,
