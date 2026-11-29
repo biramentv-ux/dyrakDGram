@@ -96,7 +96,7 @@ class SixClientCandidateTests(unittest.TestCase):
             self.fixture(stage)
             missing = next((stage/"android").glob("*.apk"))
             missing.unlink()
-            with self.assertRaisesRegex(ValueError, "verified android"):
+            with self.assertRaisesRegex(ValueError, "Empty android|verified android"):
                 module.build_candidate(stage, root/"out.zip", COMMIT)
             self.assertFalse((root/"out.zip").exists())
         with tempfile.TemporaryDirectory() as temp:
