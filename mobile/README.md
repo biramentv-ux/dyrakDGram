@@ -16,6 +16,10 @@ This folder contains a shared Flutter client with the official TDLib JSON C API 
 
 **Not yet complete:** cross-platform binary linking and on-device smoke tests, working media capture/preview, voice/video calls, push/background notifications, simultaneous accounts, network reconnect torture tests, secret chat UX, all Telegram features, security audit, app-store signing. This is not 100% feature or test coverage.
 
+## Apple Simulator and macOS developer build artifacts
+
+A separate GitHub Actions workflow can now **create and boot an actual iOS Simulator**, install/launch the Flutter UI, and upload a simulator `.app` ZIP alongside an unsigned iPhone `.app` build. The independent macOS runner packages a Tauri `.app`. These remain **NO-TDLIB, unsigned developer previews** and are not signed IPAs or notarized Mac apps. [Instructions, exact artifacts and limitations](../docs/APPLE_SIMULATOR_PREVIEW.md).
+
 ## Generate native Android and iOS project files
 
 Install Flutter 3.50.1, Android SDK and (for iOS) Xcode on macOS. This project uses the official standalone Material UI package introduced with modern Flutter.
