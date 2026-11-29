@@ -2711,6 +2711,66 @@
       "bg": "🔔 Нови наблюдавани входящи трансфери: {count}",
       "en": "🔔 Newly observed incoming transfers: {count}",
       "ru": "🔔 Новые обнаруженные входящие переводы: {count}"
+    },
+    "Избери начин на влизане": {
+      "bg": "Избери начин на влизане",
+      "en": "Choose how to sign in",
+      "ru": "Выберите способ входа"
+    },
+    "Начин на влизане в dyrakDGram": {
+      "bg": "Начин на влизане в dyrakDGram",
+      "en": "dyrakDGram sign-in method",
+      "ru": "Способ входа в dyrakDGram"
+    },
+    "📞 С телефонен номер": {
+      "bg": "📞 С телефонен номер",
+      "en": "📞 With phone number",
+      "ru": "📞 По номеру телефона"
+    },
+    "📱 QR код от Telegram": {
+      "bg": "📱 QR код от Telegram",
+      "en": "📱 Telegram QR code",
+      "ru": "📱 QR-код Telegram"
+    },
+    "Вход с телефонен номер. Telegram ще определи как да достави кода.": {
+      "bg": "Вход с телефонен номер. Telegram ще определи как да достави кода.",
+      "en": "Sign in with your phone number. Telegram chooses how to deliver the code.",
+      "ru": "Вход по номеру телефона. Telegram выберет способ доставки кода."
+    },
+    "Вход с QR код от вече вписан Telegram на друго устройство. Потвърди влизането там.": {
+      "bg": "Вход с QR код от вече вписан Telegram на друго устройство. Потвърди влизането там.",
+      "en": "Sign in using a QR code scanned by Telegram on another device. Approve sign-in there.",
+      "ru": "Войдите с помощью QR-кода, отсканированного Telegram на другом устройстве. Подтвердите вход на нём."
+    },
+    "За независимия dyrakDGram и двата метода изискват приложен Telegram API ID и hash. Попълни ги по-долу. Браузърът не ги запазва в localStorage.": {
+      "bg": "За независимия dyrakDGram и двата метода изискват приложен Telegram API ID и hash. Попълни ги по-долу. Браузърът не ги запазва в localStorage.",
+      "en": "Both methods require an application Telegram API ID and hash for this independent dyrakDGram client. Enter them below. The browser does not save them in localStorage.",
+      "ru": "Для независимого клиента dyrakDGram оба способа требуют API ID и hash приложения Telegram. Введите их ниже. Браузер не сохраняет их в localStorage."
+    },
+    "🌐 Отвори официалния Telegram Web": {
+      "bg": "🌐 Отвори официалния Telegram Web",
+      "en": "🌐 Open official Telegram Web",
+      "ru": "🌐 Открыть официальный Telegram Web"
+    },
+    "Официалният Telegram Web е отделно приложение. Влизането там няма да те впише в dyrakDGram.": {
+      "bg": "Официалният Telegram Web е отделно приложение. Влизането там няма да те впише в dyrakDGram.",
+      "en": "Official Telegram Web is a separate app. Signing in there does not sign you in to dyrakDGram.",
+      "ru": "Официальный Telegram Web — отдельное приложение. Вход в него не авторизует вас в dyrakDGram."
+    },
+    "Отвори Telegram на": {
+      "bg": "Отвори Telegram на",
+      "en": "Open Telegram on",
+      "ru": "Откройте Telegram на"
+    },
+    "друго устройство": {
+      "bg": "друго устройство",
+      "en": "another device",
+      "ru": "другом устройстве"
+    },
+    "→ Настройки → Устройства → Свържи настолно устройство → Сканирай кода. Ако ползваш само този телефон, избери вход с номер.": {
+      "bg": "→ Настройки → Устройства → Свържи настолно устройство → Сканирай кода. Ако ползваш само този телефон, избери вход с номер.",
+      "en": "→ Settings → Devices → Link Desktop Device → Scan the code. If you only have this phone, choose phone login.",
+      "ru": "→ Настройки → Устройства → Подключить устройство → Отсканировать код. Если у вас только этот телефон, выберите вход по номеру."
     }
   }
 }

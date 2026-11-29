@@ -26,6 +26,9 @@ let pendingGlobalOpen=null;
 const HISTORY_SIZE = 40;
 let loginMethod = null;
 let currentState = "";
+// Explicit user choice only; never persist credentials or generate QR tokens.
+let preferredAuthMethod = "phone";
+let qrAutoAttempted = false;
 let toastTimer = null;
 let profileSwitchPending = false;
 let streamerMode = false;
@@ -662,6 +665,36 @@ async function resendAuthCode() {
   }
 }
 
+function qrLoginAvailable() {
+  return typeof window.DyrakQrLogin?.render==="function" &&
+    typeof window.qrcode==="function";
+}
+function updateAuthMethodControls() {
+  const selectable = currentState==="authorizationStateWaitTdlibParameters" ||
+    currentState==="authorizationStateWaitPhoneNumber";
+  $("auth-methods").hidden = !selectable || profileSwitchPending;
+  $("auth-method-qr").hidden = !qrLoginAvailable();
+  if (preferredAuthMethod==="qr" && !qrLoginAvailable()) preferredAuthMethod="phone";
+  $("auth-method-phone").setAttribute("aria-pressed",String(preferredAuthMethod==="phone"));
+  $("auth-method-qr").setAttribute("aria-pressed",String(preferredAuthMethod==="qr"));
+  $("auth-method-help").textContent = preferredAuthMethod==="qr"
+    ? tr("Вход с QR код от вече вписан Telegram на друго устройство. Потвърди влизането там.")
+    : tr("Вход с телефонен номер. Telegram ще определи как да достави кода.");
+}
+function chooseAuthMethod(method) {
+  if (!["phone","qr"].includes(method) || profileSwitchPending ||
+      !["authorizationStateWaitTdlibParameters","authorizationStateWaitPhoneNumber"].includes(currentState) ||
+      (method==="qr" && !qrLoginAvailable())) return;
+  preferredAuthMethod=method;
+  updateAuthMethodControls();
+  if (currentState==="authorizationStateWaitPhoneNumber") {
+    if (method==="qr") {
+      // One attempt per auth state transition. Manual retry remains possible.
+      qrAutoAttempted=true;
+      void beginQrLogin();
+    } else $("auth-value").focus?.();
+  } else $("api-id").focus?.();
+}
 let qrRequestPending=false;
 function clearQrLogin() {
   $("qr-login-panel").hidden=true;
@@ -706,7 +739,9 @@ function authorization(state, details=null) {
     $("chat-title").textContent = tr("Избери разговор");
   }
   currentState = state;
+  if (state==="authorizationStateWaitTdlibParameters") qrAutoAttempted=false;
   clearCodeDelivery();
+  updateAuthMethodControls();
   const showingQr=state==="authorizationStateWaitOtherDeviceConfirmation";
   // Hide the QR option in native builds that do not bundle the renderer.
   $("qr-login-choice").hidden=state!=="authorizationStateWaitPhoneNumber" ||
@@ -746,6 +781,15 @@ function authorization(state, details=null) {
   const form = formStates[state];
   $("login").hidden = !form;
   $("register").hidden = state !== "authorizationStateWaitRegistration";
+  if (state==="authorizationStateWaitPhoneNumber" &&
+      preferredAuthMethod==="qr" && qrLoginAvailable() && !qrAutoAttempted) {
+    qrAutoAttempted=true;
+    // Request is valid only once TDLib actually reaches WaitPhoneNumber.
+    Promise.resolve().then(() => {
+      if (currentState==="authorizationStateWaitPhoneNumber" &&
+          preferredAuthMethod==="qr") return beginQrLogin();
+    });
+  }
   if (form) {
     $("auth-title").textContent = form[0];
     $("auth-hint").textContent = form[1];
@@ -1746,6 +1790,8 @@ async function boot() {
     try { await activateProfile($("profile-picker").value); }
     catch (error) { toast(tr("Профил: ") + String(error)); }
   });
+  $("auth-method-phone").addEventListener("click",()=>chooseAuthMethod("phone"));
+  $("auth-method-qr").addEventListener("click",()=>chooseAuthMethod("qr"));
   $("setup").addEventListener("submit", configure);
   $("login").addEventListener("submit", login);
   $("qr-login-start").addEventListener("click", beginQrLogin);

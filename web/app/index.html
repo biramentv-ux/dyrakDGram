@@ -39,6 +39,17 @@
 <h1>Telegram клиент</h1>
 <p>Реална TDLib интеграция. Няма симулирани Premium, Stars или плащания.</p>
 <p id="error" class="error" hidden></p>
+<section id="auth-methods" class="auth-methods" aria-labelledby="auth-methods-title" hidden>
+<h2 id="auth-methods-title">Избери начин на влизане</h2>
+<div class="auth-method-options" role="group" aria-label="Начин на влизане в dyrakDGram">
+<button id="auth-method-phone" type="button" aria-pressed="true">📞 С телефонен номер</button>
+<button id="auth-method-qr" type="button" aria-pressed="false" hidden>📱 QR код от Telegram</button>
+</div>
+<p id="auth-method-help" role="status" aria-live="polite">Вход с телефонен номер. Telegram ще определи как да достави кода.</p>
+<p class="auth-method-hint">За независимия dyrakDGram и двата метода изискват приложен Telegram API ID и hash. Попълни ги по-долу. Браузърът не ги запазва в localStorage.</p>
+<p class="auth-external-link"><a href="https://web.telegram.org/a/" target="_blank" rel="noopener noreferrer">🌐 Отвори официалния Telegram Web</a></p>
+<p class="hint">Официалният Telegram Web е отделно приложение. Влизането там няма да те впише в dyrakDGram.</p>
+</section>
 <form id="setup" hidden>
 <h2>Telegram API ключове</h2><p>Използвай собствените си API ID и hash от <a href="https://my.telegram.org">my.telegram.org</a>.</p>
 <label>API ID <input id="api-id" type="number" min="1" required></label>
@@ -67,7 +78,7 @@
 </div>
 <section id="qr-login-panel" class="qr-login-panel" aria-labelledby="qr-login-title" hidden>
   <h2 id="qr-login-title">Вход с Telegram QR код</h2>
-  <p>Отвори Telegram на телефона → Настройки → Устройства → Свържи настолно устройство → Сканирай кода.</p>
+  <p>Отвори Telegram на <strong>друго устройство</strong> → Настройки → Устройства → Свържи настолно устройство → Сканирай кода. Ако ползваш само този телефон, избери вход с номер.</p>
   <div class="qr-login-frame">
     <canvas id="qr-login-canvas" width="1" height="1" role="img" aria-label="QR код за вход в Telegram" hidden></canvas>
   </div>

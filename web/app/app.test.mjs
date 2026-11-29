@@ -22,6 +22,10 @@ class Node {
   addEventListener(name, callback) {
     this.listeners.set(name, callback);
   }
+  setAttribute(name,value) {
+    this[name] = String(value);
+  }
+  focus() { this.focused = true; }
   replaceChildren(...nodes) {
     this.children = [...nodes];
   }
@@ -1257,4 +1261,61 @@ test("Telegram decides if an SMS fallback exists; app never requests SMS prematu
     "@type":"authorizationStateWaitPhoneNumber"
   }});
   assert.equal(app.get("auth-code-delivery").hidden,true);
+});
+
+test("auth-choice starts official QR only AFTER TDLib parameters and supports phone choice",async()=>{
+  const app=client();
+  await new Promise(resolve=>setImmediate(resolve));
+  app.emit({"@type":"updateAuthorizationState",authorization_state:{
+    "@type":"authorizationStateWaitTdlibParameters"
+  }});
+  assert.equal(app.get("auth-methods").hidden,false);
+  assert.equal(app.get("auth-method-qr").hidden,false);
+  await app.get("auth-method-qr").click();
+  assert.match(app.get("auth-method-help").textContent,/QR/);
+  assert.equal(app.sends("requestQrCodeAuthentication").length,0,
+    "a QR request before API parameters is invalid and must never be sent");
+  app.get("api-id").value="12345";
+  app.get("api-hash").value="a".repeat(32);
+  app.get("database-passphrase").value="test-password-12-characters";
+  await app.get("setup").submit();
+  assert.equal(app.sends("requestQrCodeAuthentication").length,0);
+  app.emit({"@type":"updateAuthorizationState",authorization_state:{
+    "@type":"authorizationStateWaitPhoneNumber"
+  }});
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(app.sends("requestQrCodeAuthentication").length,1);
+  assert.deepEqual([...app.sends("requestQrCodeAuthentication")[0].other_user_ids],[]);
+  app.emit({"@type":"updateAuthorizationState",authorization_state:{
+    "@type":"authorizationStateWaitPhoneNumber"
+  }});
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(app.sends("requestQrCodeAuthentication").length,1,
+    "duplicate waitPhoneNumber update must not trigger QR twice");
+  await app.get("auth-method-phone").click();
+  assert.match(app.get("auth-method-help").textContent,/телефон/);
+  app.get("auth-value").value="+359888123456";
+  await app.get("login").submit();
+  assert.equal(app.sends("setAuthenticationPhoneNumber").length,1);
+  assert.equal(app.sends("setAuthenticationPhoneNumber")[0].phone_number,"+359888123456");
+});
+test("phone-first login never starts QR until user asks for it",async()=>{
+  const app=client();
+  await new Promise(resolve=>setImmediate(resolve));
+  app.emit({"@type":"updateAuthorizationState",authorization_state:{
+    "@type":"authorizationStateWaitTdlibParameters"
+  }});
+  await app.get("auth-method-phone").click();
+  app.emit({"@type":"updateAuthorizationState",authorization_state:{
+    "@type":"authorizationStateWaitPhoneNumber"
+  }});
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(app.sends("requestQrCodeAuthentication").length,0);
+  await app.get("auth-method-qr").click();
+  assert.equal(app.sends("requestQrCodeAuthentication").length,1);
+  app.emit({"@type":"updateAuthorizationState",authorization_state:{
+    "@type":"authorizationStateReady"
+  }});
+  assert.equal(app.get("auth-methods").hidden,true);
+  assert.equal(app.get("qr-login-canvas").hidden,true);
 });
