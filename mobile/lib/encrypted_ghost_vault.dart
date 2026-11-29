@@ -177,10 +177,14 @@ class EncryptedGhostVault {
 
   Future<void> append(GhostTextEntry entry) => _perform(() async {
     if (entry.text.runes.length > 4096 ||
-        (entry.kind != 'deleted' && entry.kind != 'edited')) return;
+        (entry.kind != 'deleted' && entry.kind != 'edited')) {
+      return;
+    }
     if (entry.kind == 'deleted' && _entries.any((r) =>
         r.kind == 'deleted' && r.chatId == entry.chatId &&
-        r.messageId == entry.messageId)) return;
+        r.messageId == entry.messageId)) {
+      return;
+    }
     _entries = _prune([..._entries, entry]);
     if (_entries.length > maxEntries) {
       _entries.removeRange(0, _entries.length - maxEntries);
