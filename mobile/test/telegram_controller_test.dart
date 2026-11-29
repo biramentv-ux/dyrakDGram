@@ -378,7 +378,7 @@ void main() {
     app.setTyping(true);
     app.setTyping(false);
     fake.emit({'@type': 'updateNewMessage',
-      'message': message('501', 'Original text',)});
+      'message': message('501', '200', 'Original text')});
     expect(fake.sent.length, before,
         reason: 'Ghost Mode must not send typing or view requests');
 
@@ -391,7 +391,7 @@ void main() {
     expect(app.ghostJournal.entriesForChat('200').single.text, 'Original text');
 
     fake.emit({'@type': 'updateNewMessage',
-      'message': message('503', 'Cache-only text')});
+      'message': message('503', '200', 'Cache-only text')});
     fake.emit({'@type': 'updateDeleteMessages',
       'chat_id': 200, 'message_ids': [503],
       'is_permanent': false, 'from_cache': true});
@@ -406,7 +406,7 @@ void main() {
     expect(app.ghostJournal.size, 0);
     app.setGhostArchive(true);
     fake.emit({'@type': 'updateNewMessage',
-      'message': message('502', 'Another text')});
+      'message': message('502', '200', 'Another text')});
     fake.emit({'@type': 'updateDeleteMessages',
       'chat_id': 200, 'message_ids': [502], 'is_permanent': true});
     expect(app.ghostJournal.size, 1);
