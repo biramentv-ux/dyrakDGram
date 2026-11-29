@@ -4,8 +4,18 @@ import argparse
 import pathlib
 import sys
 
+from generate_i18n import build_files, load_catalog, DART
+
+# A generated const map is deliberately absent from Dart's executable LCOV.
+# Exempt ONLY this file, after validating its complete byte-for-byte source.
+GENERATED_DATA_ONLY = {"i18n_packs.dart"}
+
 
 def line_coverage(path: pathlib.Path) -> tuple[int, int]:
+    generated = pathlib.Path("mobile/lib/i18n_packs.dart")
+    if (not generated.is_file() or
+            generated.read_text(encoding="utf-8") != build_files(load_catalog())[DART]):
+        raise ValueError("Generated i18n data-only source differs from audited language catalogue")
     total = 0
     hit = 0
     in_source = False
@@ -14,7 +24,8 @@ def line_coverage(path: pathlib.Path) -> tuple[int, int]:
         if line.startswith("SF:"):
             # Count production code only, never generated or test files.
             filename = line[3:].replace("\\", "/")
-            in_source = "/lib/" in filename or filename.startswith("lib/")
+            base_name = filename.split("lib/")[-1]
+            in_source = ("/lib/" in filename or filename.startswith("lib/")) and (base_name not in GENERATED_DATA_ONLY)
             if in_source:
                 seen_sources.add(filename.split("lib/")[-1])
         elif line.startswith("DA:") and in_source:
@@ -26,7 +37,7 @@ def line_coverage(path: pathlib.Path) -> tuple[int, int]:
                 hit += int(parts[1]) > 0
             except (ValueError, IndexError) as exc:
                 raise ValueError(f"Invalid LCOV line: {line}") from exc
-    expected = {p.name for p in pathlib.Path("mobile/lib").glob("*.dart")}
+    expected = {p.name for p in pathlib.Path("mobile/lib").glob("*.dart")} - GENERATED_DATA_ONLY
     missing = expected - seen_sources
     if missing:
         raise ValueError("LCOV does not include all mobile production files: " +
