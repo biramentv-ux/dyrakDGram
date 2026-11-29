@@ -509,7 +509,9 @@ class TelegramController extends ChangeNotifier {
   void loadMoreGlobalMessages({bool first=false}) {
     if (authorizationState != 'authorizationStateReady' || streamerMask ||
         globalSearchQuery.isEmpty || globalSearchLoading ||
-        (!first && globalSearchNextOffset.isEmpty)) return;
+        (!first && globalSearchNextOffset.isEmpty)) {
+      return;
+    }
     final offset=first ? '' : globalSearchNextOffset;
     globalSearchLoading=true;
     transport.send({
@@ -569,7 +571,7 @@ class TelegramController extends ChangeNotifier {
     }
     final pending=Completer<String>();
     _pendingSecretCreate=pending;
-    _pendingSecretExtra='mobile-secret-create:'+(++_sequence).toString();
+    _pendingSecretExtra='mobile-secret-create:${++_sequence}';
     transport.send({
       '@type':'createNewSecretChat','user_id':userId,
       '@extra':_pendingSecretExtra,
@@ -893,7 +895,7 @@ class TelegramController extends ChangeNotifier {
           globalSearchLoading = false;
           for (final msg in (event['messages'] as List? ?? [])) {
             if (msg is Map && msg['chat_id'] != null && msg['id'] != null) {
-              final key = msg['chat_id'].toString() + ':' + msg['id'].toString();
+              final key = "${msg['chat_id']}:${msg['id']}";
               if (_globalResultIds.add(key)) {
                 globalSearchResults.add(Map<String,dynamic>.from(msg));
               }
