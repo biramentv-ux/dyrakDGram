@@ -20,6 +20,7 @@
 - Data-only local JSON message-template extensions, imported through the OS picker and inserted into the composer only after explicit user choice. No plugin code is executed, no automatic sends; see [extension schema and restrictions](docs/DATA_ONLY_EXTENSIONS.md).
 - Automated Rust and frontend behavior tests on Linux, Windows and macOS. These checks mock network events and **do not prove Telegram network connectivity**.
 - Script to stage **trusted official** TDLib binaries and produce a Windows NSIS installer. Native binaries are not distributed in this repository.
+- **Source implementation:** safe Spotify content link sharing on desktop/TDWeb and Flutter: accept canonical `open.spotify.com` HTTPS content URLs, drop tracking parameters, insert into drafts only. No Spotify account access, streaming, scraping or downloads.
 - **Source implementation:** opt-in native Secret Chat creation from an existing private contact in desktop and Flutter Android/iOS. Desktop TDLib secret-chat database support is enabled; browser TDWeb intentionally keeps Secret Chats off. Only official Secret Chat conversations offer E2EE, not ordinary Telegram cloud chats.
 
 ## Not yet implemented or validated
