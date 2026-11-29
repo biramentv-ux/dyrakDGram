@@ -119,7 +119,8 @@ def check_ios(path: Path, expected_team_id: str) -> dict:
             names = set(archive.namelist())
             binary = "Payload/Runner.app/Runner"
             required = {binary,
-                        "Payload/Runner.app/embedded.mobileprovision"}
+                        "Payload/Runner.app/embedded.mobileprovision",
+                        "Payload/Runner.app/Frameworks/libtdjson.dylib"}
             if not required.issubset(names):
                 raise ValueError("Unsigned .app ZIP or incomplete IPA, not a signed device IPA")
             for item in archive.infolist():
@@ -144,15 +145,37 @@ def check_ios(path: Path, expected_team_id: str) -> dict:
                           details.stdout + "\n" + details.stderr)
         if not match or match.group(1) != expected_team_id:
             raise ValueError("iOS app is not signed by the expected Apple Developer Team")
-        symbols = execute(["nm", "-gU", str(exe)])
+        # The official CocoaPods XCFramework is a dynamically linked dylib:
+        # exports reside in Frameworks/libtdjson.dylib, not in Runner itself.
+        # Checking nm on Runner previously rejected legitimate native builds.
+        native = app / "Frameworks/libtdjson.dylib"
+        with native.open("rb") as binary_stream:
+            native_magic = binary_stream.read(4)
+        if native_magic not in (
+            b"\xcf\xfa\xed\xfe", b"\xfe\xed\xfa\xcf",
+            b"\xca\xfe\xba\xbe", b"\xbe\xba\xfe\xca",
+        ):
+            raise ValueError("Embedded iOS TDLib is not a Mach-O dylib")
+        execute(["codesign", "--verify", "--strict", "--verbose=2", str(native)])
+        linked_team = execute(["codesign", "-dv", "--verbose=4", str(native)])
+        match = re.search(r"TeamIdentifier=([A-Z0-9]+)",
+                          linked_team.stdout + "\n" + linked_team.stderr)
+        if not match or match.group(1) != expected_team_id:
+            raise ValueError("Embedded TDLib is not signed by expected Apple Developer Team")
+        arches = execute(["lipo", "-archs", str(native)]).stdout.split()
+        if "arm64" not in arches:
+            raise ValueError("Signed iPhone TDLib dylib lacks ARM64")
+        symbols = execute(["nm", "-gU", str(native)])
         exported = set(re.findall(
             r"\b_(td_create_client_id|td_send|td_receive)\b",
             symbols.stdout,
         ))
         if exported != REQUIRED:
-            raise ValueError("iOS signed Runner lacks required linked official TDLib C exports")
+            raise ValueError("Signed iOS TDLib dylib lacks official JSON C exports")
         return {"platform": "ios", "team_id": expected_team_id,
                 "signature_tool": "codesign --verify",
+                "native_library_sha256": sha256(native),
+                "native_architectures": arches,
                 "native_symbols": sorted(exported)}
 
 
