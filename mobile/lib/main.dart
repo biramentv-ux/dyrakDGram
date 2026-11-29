@@ -501,7 +501,9 @@ class _ChatScreenState extends State<ChatScreen> {
 
   Future<bool> _confirmSensitiveDraft() async {
     if (!widget.controller.warnSecrets ||
-        !SensitiveTextGuard.flagged(_composer.text)) return true;
+        !SensitiveTextGuard.flagged(_composer.text)) {
+      return true;
+    }
     final approved = await showDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
@@ -522,6 +524,7 @@ class _ChatScreenState extends State<ChatScreen> {
   Future<void> _send() async {
     if (_composer.text.trim().isEmpty) return;
     if (!await _confirmSensitiveDraft()) return;
+    if (!mounted) return;
     if (widget.controller.confirmBeforeSend) {
       final approved = await showDialog<bool>(
         context: context,
@@ -545,9 +548,11 @@ class _ChatScreenState extends State<ChatScreen> {
       _composer.clear();
       _typingChanged('');
     } catch (err) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(err.toString())),
-      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(err.toString())),
+        );
+      }
     }
   }
 
@@ -556,6 +561,7 @@ class _ChatScreenState extends State<ChatScreen> {
   Future<void> _scheduleText() async {
     if (_composer.text.trim().isEmpty) return;
     if (!await _confirmSensitiveDraft()) return;
+    if (!mounted) return;
     final now = DateTime.now();
     final day = await showDatePicker(
       context: context,
