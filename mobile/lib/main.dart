@@ -794,7 +794,7 @@ class _ChatScreenState extends State<ChatScreen> {
       ));
     }catch(_){
       if (mounted) {
-        ScaffoldMessenger.of(this.context).showSnackBar(SnackBar(
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text(AppLanguage.t('Невалиден официален Spotify линк.')),
         ));
       }
