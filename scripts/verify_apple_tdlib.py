@@ -28,7 +28,7 @@ def check_dependencies(output: str) -> None:
     # EVERY architecture, not just the first line. Those absolute file paths
     # describe the file being inspected, not a dylib it depends upon.
     # Do not skip actual absolute dependency lines with compatibility versions.
-    headers = re.compile(r"^.+\\.dylib(?: \\(architecture [A-Za-z0-9_-]+\\))?:$")
+    headers = re.compile(r"^.+\.dylib(?: \(architecture [A-Za-z0-9_-]+\))?:$")
     saw_header = False
     for line in output.splitlines():
         stripped = line.strip()
