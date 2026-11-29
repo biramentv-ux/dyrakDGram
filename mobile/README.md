@@ -41,6 +41,10 @@ Build official TDLib JSON for Android using https://github.com/tdlib/td/tree/mas
 
 Only then: `flutter build appbundle --release` or `flutter build apk --release`. Signing/Play Console enrollment is separate.
 
+## Opt-in official TDLib iOS Simulator and device linking
+
+The project now contains [source-pinned native Apple TDLib build/verification](../docs/APPLE_NATIVE_TDLIB.md), including an iOS XCFramework staging plugin and an integration test that runs real TDLib from an Xcode Simulator. Normal Flutter builds still do not contain native TDLib; the dedicated workflow must build, verify and stage the XCFramework. Neither path is an App Store IPA or verified with a real Telegram account.
+
 ## iOS native dependency gate
 
 Build official TDLib for iOS arm64 and simulator, signed for the correct targets, with an audited toolchain. Link its exportable C JSON symbols into the generated Runner app; `DynamicLibrary.process()` must resolve `td_create_client_id`, `td_send` and `td_receive`. Static linking without exported symbols will fail. Add the correct XCFramework/framework and required system dependencies in Xcode; do not ship the stock scaffold without TDLib. Confirm runtime dynamic symbol lookup on a **real iPhone** and simulator, including device reboots and application termination.

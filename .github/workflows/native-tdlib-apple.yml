@@ -1,0 +1,232 @@
+name: Official pinned TDLib Apple ABI and native developer previews
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - "mobile/native/tdlib.lock.json"
+      - "mobile/lib/td_transport.dart"
+      - "mobile/integration_test/apple_native_tdlib_test.dart"
+      - "mobile/pubspec.yaml"
+      - "apple/tdlib_flutter_plugin/**"
+      - "scripts/build_official_tdlib_apple.sh"
+      - "scripts/verify_apple_tdlib.py"
+      - "scripts/stage_apple_tdlib_flutter.py"
+      - "tests/test_apple_native_tdlib.py"
+      - ".github/workflows/native-tdlib-apple.yml"
+  push:
+    branches: [main]
+    paths:
+      - "mobile/native/tdlib.lock.json"
+      - "mobile/lib/td_transport.dart"
+      - "mobile/integration_test/apple_native_tdlib_test.dart"
+      - "mobile/pubspec.yaml"
+      - "apple/tdlib_flutter_plugin/**"
+      - "scripts/build_official_tdlib_apple.sh"
+      - "scripts/verify_apple_tdlib.py"
+      - "scripts/stage_apple_tdlib_flutter.py"
+      - "tests/test_apple_native_tdlib.py"
+      - ".github/workflows/native-tdlib-apple.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: native-apple-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  TDLIB_APPLE_BUILD_JOBS: '3'
+
+jobs:
+  macos-tdlib:
+    name: Compile official macOS TDLib, embed in Tauri and run C ABI smoke
+    runs-on: macos-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate audit and native linker tests before build
+        run: |
+          python3 -m unittest discover -s tests -p 'test_apple_native_tdlib.py'
+          python3 -m unittest discover -s tests -p 'test_tdlib_native_smoke.py'
+          python3 -m py_compile scripts/verify_apple_tdlib.py scripts/stage_apple_tdlib_flutter.py
+          bash -n scripts/build_official_tdlib_apple.sh
+      - name: Install Apple native build dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          brew install cmake ninja gperf openssl@3
+          xcodebuild -version
+          cmake --version
+      - name: Compile genuine pinned TDLib source into macOS Mach-O
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash scripts/build_official_tdlib_apple.sh macos \
+            "$RUNNER_TEMP/official-tdlib-macos-$GITHUB_RUN_ID" \
+            "$GITHUB_WORKSPACE/apple-native-stage/macos"
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.99.1'
+      - name: Install pinned Tauri v1 app bundler
+        run: cargo install tauri-cli --version 1.6.3 --locked
+      - name: Stage EXACT source-built library into Tauri resource bundle
+        shell: bash
+        run: |
+          set -euo pipefail
+          test ! -e src-tauri/resources/tdlib/libtdjson.dylib
+          cp apple-native-stage/macos/libtdjson.dylib src-tauri/resources/tdlib/libtdjson.dylib
+          cmp -s apple-native-stage/macos/libtdjson.dylib src-tauri/resources/tdlib/libtdjson.dylib
+          python3 scripts/tdlib_native_smoke.py \
+            --library "$GITHUB_WORKSPACE/src-tauri/resources/tdlib/libtdjson.dylib" --timeout 30
+      - name: Build genuine macOS .app bundle WITH official TDLib
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo tauri build --bundles app
+          bundle="target/release/bundle/macos/dyrakDGram.app"
+          library="$bundle/Contents/Resources/resources/tdlib/libtdjson.dylib"
+          test -s "$bundle/Contents/Info.plist"
+          test -s "$library"
+          python3 scripts/verify_apple_tdlib.py --library "$library" --platform macos
+          python3 scripts/tdlib_native_smoke.py --library "$PWD/$library" --timeout 30
+          echo "::notice::Official native TDLib is present in macOS .app and responds to getAuthorizationState. No real-account E2E was performed."
+      - name: Package native macOS developer .app and provenance
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p release-native-macos
+          name="dyrakDGram-macos-native-TDLib-${GITHUB_SHA:0:12}-NOT-SIGNED-NO-REAL-ACCOUNT.zip"
+          ditto -c -k --sequesterRsrc --keepParent \
+            target/release/bundle/macos/dyrakDGram.app "release-native-macos/$name"
+          unzip -tq "release-native-macos/$name"
+          cp apple-native-stage/macos/TDLIB_APPLE_PROVENANCE.json release-native-macos/
+          cp apple-native-stage/macos/TDLIB_LICENSE_1_0.txt release-native-macos/
+          (cd release-native-macos && shasum -a 256 *.zip > SHA256SUMS && shasum -a 256 -c SHA256SUMS)
+      - name: Upload audited-source, unsigned macOS TDLib .app
+        uses: actions/upload-artifact@v4
+        with:
+          name: macos-official-tdlib-unsigned-${{ github.sha }}
+          path: release-native-macos/
+          if-no-files-found: error
+          retention-days: 7
+
+  ios-native:
+    name: Compile iOS device+Simulator XCFramework and execute real FFI on Simulator
+    runs-on: macos-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check source, native linker and dependency safety contracts
+        run: |
+          python3 -m unittest discover -s tests -p 'test_apple_native_tdlib.py'
+          python3 -m unittest discover -s tests -p 'test_apple_simulator_ci.py'
+          python3 -m py_compile scripts/verify_apple_tdlib.py scripts/stage_apple_tdlib_flutter.py
+          bash -n scripts/build_official_tdlib_apple.sh
+      - name: Install official TDLib/Apple build prerequisites
+        shell: bash
+        run: |
+          set -euo pipefail
+          brew install cmake ninja gperf coreutils openssl@3
+          xcodebuild -version
+          xcrun simctl list runtimes
+      - name: Compile pinned official TDLib for iPhone ARM64 and iOS Simulator
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash scripts/build_official_tdlib_apple.sh ios \
+            "$RUNNER_TEMP/official-tdlib-ios-$GITHUB_RUN_ID" \
+            "$GITHUB_WORKSPACE/apple-native-stage/ios"
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.50.1'
+          cache: true
+      - name: Regenerate native iOS project and enforce security policy
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd mobile
+          flutter create --platforms=ios --project-name dyrakdgram_mobile --org eu.dyrakarmy .
+          rm -f test/widget_test.dart
+          cd ..
+          python3 scripts/mobile_platform_config.py --platform ios
+          python3 scripts/mobile_platform_audit.py --platform ios
+      - name: Attach independently hash-checked XCFramework to Flutter CocoaPods
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/stage_apple_tdlib_flutter.py \
+            --source "$GITHUB_WORKSPACE/apple-native-stage/ios" \
+            --mobile "$GITHUB_WORKSPACE/mobile" \
+            --plugin "$GITHUB_WORKSPACE/apple/tdlib_flutter_plugin"
+          (cd mobile && flutter pub get && flutter analyze && flutter test)
+      - name: Build real native TDLib-enabled iOS Simulator app
+        working-directory: mobile
+        run: flutter build ios --simulator --debug --no-codesign
+      - name: Verify the built iOS Simulator APP embeds genuine TDLib
+        shell: bash
+        run: |
+          set -euo pipefail
+          app="mobile/build/ios/iphonesimulator/Runner.app"
+          test -s "$app/Runner"
+          library="$app/Frameworks/libtdjson.dylib"
+          test -s "$library"
+          python3 scripts/verify_apple_tdlib.py --library "$library" --platform ios-simulator
+          echo "::notice::Real official TDLib Mach-O is embedded in iOS Simulator Runner.app."
+      - name: Create and boot fresh iPhone Simulator
+        shell: bash
+        run: |
+          set -euo pipefail
+          udid="$(python3 scripts/apple_simulator_ci.py)"
+          test -n "$udid"
+          echo "SIMULATOR_UDID=$udid" >> "$GITHUB_ENV"
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid" -b
+      - name: Run real native TDLib symbols and authorization-state smoke ON iOS Simulator
+        working-directory: mobile
+        shell: bash
+        run: |
+          set -euo pipefail
+          flutter test -d "$SIMULATOR_UDID" integration_test/apple_native_tdlib_test.dart
+          echo "::notice::iOS Simulator executed real official TDLib and returned an authorization state. No Telegram account/login tested."
+      - name: Build device ARM64 app with pinned official TDLib (unsigned, not IPA)
+        working-directory: mobile
+        run: flutter build ios --release --no-codesign
+      - name: Validate device-targeted library and package both iOS .app files
+        shell: bash
+        run: |
+          set -euo pipefail
+          simulator="mobile/build/ios/iphonesimulator/Runner.app"
+          device="mobile/build/ios/iphoneos/Runner.app"
+          test -s "$device/Runner"
+          test -s "$device/Frameworks/libtdjson.dylib"
+          python3 scripts/verify_apple_tdlib.py \
+            --library "$device/Frameworks/libtdjson.dylib" --platform ios-device
+          mkdir -p release-native-ios
+          ditto -c -k --sequesterRsrc --keepParent "$simulator" \
+            "release-native-ios/dyrakDGram-ios-simulator-TDLib-${GITHUB_SHA:0:12}-NOT-SIGNED-NO-REAL-ACCOUNT.zip"
+          ditto -c -k --sequesterRsrc --keepParent "$device" \
+            "release-native-ios/dyrakDGram-ios-device-TDLib-${GITHUB_SHA:0:12}-NOT-SIGNED-NO-REAL-ACCOUNT.zip"
+          ditto -c -k --sequesterRsrc --keepParent apple-native-stage/ios/libtdjson.xcframework \
+            "release-native-ios/official-tdlib-ios-xcframework-${GITHUB_SHA:0:12}.zip"
+          cp apple-native-stage/ios/TDLIB_APPLE_PROVENANCE.json release-native-ios/
+          cp apple-native-stage/ios/TDLIB_LICENSE_1_0.txt release-native-ios/
+          for archive in release-native-ios/*.zip; do unzip -tq "$archive"; done
+          (cd release-native-ios && shasum -a 256 *.zip > SHA256SUMS && shasum -a 256 -c SHA256SUMS)
+      - name: Shut down and remove temporary iPhone simulator
+        if: always()
+        shell: bash
+        run: |
+          if [ -n "${SIMULATOR_UDID:-}" ]; then
+            xcrun simctl shutdown "$SIMULATOR_UDID" || true
+            xcrun simctl delete "$SIMULATOR_UDID" || true
+          fi
+      - name: Upload unsigned official TDLib iOS Simulator, device and XCFramework
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-official-tdlib-unsigned-${{ github.sha }}
+          path: release-native-ios/
+          if-no-files-found: error
+          retention-days: 7
