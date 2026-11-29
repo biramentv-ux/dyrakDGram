@@ -674,7 +674,9 @@ class _ChatScreenState extends State<ChatScreen> {
 
   Future<void> _runSignedWasm() async {
     if (!widget.controller.signedWasmReady ||
-        widget.controller.activeChatId != widget.chatId) return;
+        widget.controller.activeChatId != widget.chatId) {
+      return;
+    }
     final source=_composer.text;
     if(source.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -691,7 +693,9 @@ class _ChatScreenState extends State<ChatScreen> {
     if(!mounted||result==null ||
         widget.controller.authorizationState!='authorizationStateReady' ||
         widget.controller.activeChatId!=widget.chatId ||
-        _composer.text!=source) return;
+        _composer.text!=source) {
+      return;
+    }
     setState(()=>_composer.text=result);
   }
 
