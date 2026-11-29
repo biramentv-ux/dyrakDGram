@@ -59,6 +59,14 @@
 <label class="search-label">Търси в разговорите<input id="chat-search" type="search" maxlength="200" placeholder="Име на разговор…"></label>
 <button id="chat-search-server" type="button" class="server-search-button">Търси и в Telegram</button>
 <p id="known-chat-hint" role="status" class="search-hint"></p>
+<form id="global-message-search" class="global-message-search" role="search">
+<label for="global-search-query">🔎 Търси съобщения във всички чатове</label>
+<input id="global-search-query" type="search" maxlength="200" placeholder="Търси в Telegram…" disabled>
+<button id="global-search-submit" type="submit" disabled>Търси навсякъде</button>
+</form>
+<p id="global-search-status" class="search-hint" role="status" aria-live="polite"></p>
+<div id="global-search-results" class="global-search-results" hidden aria-label="Общи резултати от Telegram"></div>
+<button id="global-search-more" class="global-search-more" type="button" disabled hidden>Зареди още резултати</button>
 <div class="community-settings" aria-label="AyuGram и exDesktop настройки">
 <label class="privacy-toggle"><input id="streamer-mode" type="checkbox"> 🕶️ Скрий съдържанието в интерфейса <small>Локално замъгляване на имена, текстове и полето за писане. Не защитава от запис на екрана на ниво ОС.</small></label>
 <label class="privacy-toggle"><input id="unread-filter" type="checkbox"> Само непрочетени разговори</label>
@@ -153,7 +161,10 @@
 <div id="chats"></div><button class="logout" id="logout">Изход</button>
 </aside>
 <div class="conversation">
+<div class="chat-title-actions">
 <h2 id="chat-title">Избери разговор</h2>
+<button id="new-secret-chat" type="button" disabled hidden>🔐 Нова тайна беседа</button>
+</div>
 <div id="connection" role="status"></div>
 <form id="message-search" class="message-search" role="search">
 <input id="search-query" type="search" maxlength="200" placeholder="Търси съобщения в разговора" aria-label="Търси съобщения" disabled>
