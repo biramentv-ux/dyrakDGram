@@ -44,3 +44,8 @@ portable/
 **/tdlib-data/
 **/database.salt
 **/tdlib/db.sqlite*
+
+# Locally generated plugin publisher private keys
+publisher-private.pem
+*-private.pem
+*.ed25519.key
