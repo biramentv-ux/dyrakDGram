@@ -173,8 +173,72 @@ export function verifyScopedInventory(scope, catalog, {release = false} = {}) {
   return {catalog_claims:105,unique_delivery_units:canonical.size};
 }
 
-export function verifyReleaseEvidence({catalog,scope,matrix,receipts,qaTrust,
+// The 64-capability AyuGram/exDesktop ledger is independent from the older
+// 105-claim plugin catalog. Blocked privacy/server-bypass ideas never count as
+// delivery. Reviews, signed artifacts and physical evidence must be explicit.
+export function verifyCommunityScope(ledger, {release=false,commitSha=null}={}) {
+  if(ledger?.schema_version!==2 || ledger?.count!==64 ||
+     !Array.isArray(ledger.features) || ledger.features.length!==64) {
+    throw Error('64-item community feature acceptance ledger missing');
+  }
+  const seen=new Set(),counts={};
+  let eligible=0;
+  for(const entry of ledger.features){
+    if(!entry || typeof entry.id!=='string' || seen.has(entry.id) ||
+       !entry.acceptance?.functional?.length || !entry.acceptance?.negative?.length ||
+       !entry.data_handling?.account_isolation || !entry.consent?.activation ||
+       !entry.release_review || !entry.platform_behavior ||
+       !RELEASE_PLATFORMS.every(p=>entry.platform_behavior[p] &&
+          entry.platforms?.[p])) {
+      throw Error('Incomplete or duplicated 64-feature acceptance entry');
+    }
+    seen.add(entry.id);
+    counts[entry.status]=(counts[entry.status]||0)+1;
+    if(entry.status==='blocked_claim'){
+      if(entry.consent.activation!=='not_permitted' ||
+         entry.release_review.owner_approved===true) {
+        throw Error('Blocked Telegram restrictions may not be approved');
+      }
+      continue;
+    }
+    eligible++;
+    if(release){
+      if(!SHA40.test(commitSha||'') || entry.status!=='device_verified' ||
+         entry.release_review.owner_approved!==true ||
+         entry.release_review.legal!=='approved' ||
+         entry.release_review.security!=='approved' ||
+         entry.release_review.privacy!=='approved') {
+        throw Error(`Community feature not independently approved: ${entry.id}`);
+      }
+      if(!Array.isArray(entry.signed_build_evidence) ||
+         !Array.isArray(entry.physical_device_evidence) ||
+         !RELEASE_PLATFORMS.every(p=>{
+           const target=entry.platform_behavior[p];
+           if(target.target==='not_applicable') return true;
+           return target.verified_on_device===true &&
+             entry.platforms[p]==='device_verified' &&
+             entry.signed_build_evidence.some(e=>e.platform===p &&
+               e.commit_sha===commitSha && e.signature_verified===true &&
+               SHA64.test(e.sha256||'')) &&
+             entry.physical_device_evidence.some(e=>e.platform===p &&
+               e.commit_sha===commitSha && e.reviewer_signature_verified===true &&
+               SHA64.test(e.artifact_sha256||''));
+         })) {
+         throw Error(`Missing per-platform signed/device community feature evidence: ${entry.id}`);
+      }
+    }
+  }
+  if(JSON.stringify(Object.entries(counts).sort())!==
+     JSON.stringify(Object.entries(ledger.status_totals||{}).sort()) ||
+     eligible!==62){
+    throw Error('64-feature scope inflated or status counts inconsistent');
+  }
+  return {community_claims:64,eligible_capabilities:eligible,blocked_claims:2};
+}
+
+export function verifyReleaseEvidence({catalog,scope,matrix,community,receipts,qaTrust,
   artifactManifest,commitSha,hashFile=fileHash}) {
+  const communityStatus=verifyCommunityScope(community,{release:true,commitSha});
   const count=verifyFeatureCoverage(catalog,matrix);
   const scoped=verifyScopedInventory(scope,catalog,{release:true});
   const physical=verifyDeviceReceipts(receipts,qaTrust,commitSha,{hashFile});
@@ -198,7 +262,7 @@ export function verifyReleaseEvidence({catalog,scope,matrix,receipts,qaTrust,
   if(!RELEASE_PLATFORMS.every(p=>artifactPlatforms.has(p))){
     throw Error('All five signed desktop/mobile platform artifacts required');
   }
-  return {...count,...scoped,...physical,artifacts:[...artifactPlatforms]};
+  return {...count,...scoped,...communityStatus,...physical,artifacts:[...artifactPlatforms]};
 }
 
 function args(argv){
@@ -222,6 +286,7 @@ if(process.argv[1] && import.meta.url===new URL('file://'+process.argv[1]).href)
         catalog:loadJson('shared/plugins/legacy_catalog.json'),
         scope:loadJson('shared/plugins/release_scope.json'),
         matrix:loadJson('mobile/FEATURE_MATRIX.json'),
+        community:loadJson('shared/community_feature_matrix.json'),
         receipts:loadJson('qa/evidence/device_receipts.json'),
         qaTrust:loadJson('qa/evidence/trusted_reviewers.json'),
         artifactManifest:loadJson('qa/evidence/release_artifacts.json'),

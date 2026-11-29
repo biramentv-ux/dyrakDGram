@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {generateKeyPairSync, sign, createHash} from 'node:crypto';
 import {canonical} from '../scripts/plugin_security.mjs';
 import {verifyCiRuns,verifyDeviceReceipts,verifyFeatureCoverage,
-  DEVICE_TESTS,verifyScopedInventory} from '../scripts/release_gate.mjs';
+  DEVICE_TESTS,verifyScopedInventory,verifyCommunityScope} from '../scripts/release_gate.mjs';
 const sha='a'.repeat(40);
 function runs() {return {workflow_runs:[
   ...['Telegram Desktop checks','iOS and Android mobile source checks','CodeQL Advanced']
@@ -80,4 +80,23 @@ test('105 labels must be accounted for without claiming 105 distinct units',()=>
   assert.throws(()=>verifyScopedInventory(scope,catalog,{release:true}),/approval/);
   scope.entries[71].canonical_delivery_id='legacy-999';
   assert.throws(()=>verifyScopedInventory(scope,catalog),/Ambiguous/);
+});
+
+test('64-feature release gate never confuses source acceptance with physical approval',()=>{
+  const ledger=JSON.parse(readFileSync(new URL('../shared/community_feature_matrix.json',import.meta.url),'utf8'));
+  assert.deepEqual(verifyCommunityScope(ledger),{
+    community_claims:64,eligible_capabilities:62,blocked_claims:2
+  });
+  assert.throws(()=>verifyCommunityScope(ledger,{release:true,commitSha:sha}),/independently approved/);
+  const clone=structuredClone(ledger);
+  clone.features[0].release_review.owner_approved=true;
+  clone.features[0].status='device_verified';
+  assert.throws(()=>verifyCommunityScope(clone),/status counts inconsistent/);
+  const blocked=structuredClone(ledger);
+  const forbidden=blocked.features.find(f=>f.id==='hidden_group_members');
+  forbidden.release_review.owner_approved=true;
+  assert.throws(()=>verifyCommunityScope(blocked),/Blocked Telegram restrictions/);
+  const incomplete=structuredClone(ledger);
+  delete incomplete.features[2].acceptance.negative;
+  assert.throws(()=>verifyCommunityScope(incomplete),/Incomplete or duplicated/);
 });
