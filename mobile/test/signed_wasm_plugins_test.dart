@@ -28,7 +28,7 @@ class _Fixture {
   final String spki;
 }
 
-Future<_Fixture> _fixture({Uint8List? wasm, String platform='android'}) async {
+Future<_Fixture> _fixture({Uint8List? wasm}) async {
   final content=wasm??_identity;
   final algo=Ed25519(),key=await Ed25519().newKeyPair();
   final pub=await key.extractPublicKey();
