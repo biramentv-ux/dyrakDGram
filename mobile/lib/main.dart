@@ -6,6 +6,7 @@ import 'td_transport.dart';
 import 'telegram_controller.dart';
 import 'template_extensions.dart';
 import 'stars_payment_security_lab.dart';
+import 'message_schedule.dart';
 import 'community_features.dart';
 
 void main() {
@@ -520,6 +521,58 @@ class _ChatScreenState extends State<ChatScreen> {
     }
   }
 
+  // Native date/time selectors; Telegram schedules on its own servers.
+  // Requires another explicit confirmation, no background automation.
+  Future<void> _scheduleText() async {
+    if (_composer.text.trim().isEmpty) return;
+    final now = DateTime.now();
+    final day = await showDatePicker(
+      context: context,
+      initialDate: now.add(const Duration(days: 1)),
+      firstDate: now,
+      lastDate: now.add(const Duration(days: 367)),
+    );
+    if (!mounted || day == null) return;
+    final clock = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(now.add(const Duration(hours: 1))),
+    );
+    if (!mounted || clock == null) return;
+    final chosen=DateTime(day.year,day.month,day.day,clock.hour,clock.minute);
+    try {
+      MessageSchedule.options(chosen); // fail closed before asking for consent
+      final approved = await showDialog<bool>(
+        context: context,
+        builder: (dialog) => AlertDialog(
+          title: const Text('Планирано изпращане'),
+          content: Text('Telegram ще изпрати това съобщение на '
+              '${chosen.day}.${chosen.month}.${chosen.year} '
+              '${clock.format(context)}. Да продължа?'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialog, false),
+                child: const Text('Отказ')),
+            TextButton(onPressed: () => Navigator.pop(dialog, true),
+                child: const Text('Планирай')),
+          ],
+        ),
+      );
+      if (!mounted || approved != true) return;
+      widget.controller.sendText(_composer.text,
+        scheduledAt: chosen,
+        replyToMessageId: widget.controller.pendingReplyMessageId);
+      widget.controller.clearReply();
+      _composer.clear();
+      _typingChanged('');
+      setState(() {});
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Планирането не е изпълнено: $error')),
+        );
+      }
+    }
+  }
+
   Future<void> _insertTemplate() async {
     final templates = widget.controller.templateExtensions.enabledTemplates;
     if (templates.isEmpty) {
@@ -735,6 +788,12 @@ class _ChatScreenState extends State<ChatScreen> {
                           tooltip: 'Вмъкни шаблон',
                           icon: const Icon(Icons.text_snippet_outlined),
                           onPressed: _insertTemplate,
+                        ),
+                        IconButton(
+                          key: const Key('schedule-message'),
+                          tooltip: 'Планирай съобщение чрез Telegram',
+                          icon: const Icon(Icons.schedule_send_outlined),
+                          onPressed: _scheduleText,
                         ),
                         IconButton(
                           tooltip: 'Изпрати',
