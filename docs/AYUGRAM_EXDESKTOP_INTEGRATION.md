@@ -14,6 +14,7 @@ The machine-readable release ledger is [shared/community_feature_matrix.json](..
 - **Streamer privacy masking (UI-only):** toggle replaces loaded chat titles and message bodies with neutral labels, masks composer input and filenames where applicable. Desktop search results are cleared. Flutter also hides message text in chat bubbles. **This is NOT the AyuGram Windows OS-level capture-blocking Streamer Mode**, and is not guaranteed to mask system notifications, previews from other apps, logs, recordings, or screenshots.
 - **Only-unread chat filter:** local view over existing TDLib chat objects; does not delete, archive or mark messages read.
 - **Composer character counter:** counts Unicode code points; does not permit oversized Telegram messages.
+- **Suppress typing notifications:** Flutter optionally stops issuing its own `sendChatAction` requests, with no promise of hiding online presence. Desktop currently does not emit typing actions.
 - **Confirm before send:** optional local confirmation before calling the normal TDLib `sendMessage`; denial results in no send attempt.
 - **Existing partial features:** basic quick reactions, normal per-chat message actions, safe JSON template insertion and optional suppression of this client's explicit read requests are already present; these are not equivalent to AyuGram/exDesktop's complete behavior.
 
