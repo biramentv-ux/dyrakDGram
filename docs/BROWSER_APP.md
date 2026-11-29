@@ -23,13 +23,13 @@ node scripts/serve_browser.mjs
 
 Open **http://127.0.0.1:8080**. A normal double-click of `index.html` over `file://` does **not** meet origin requirements. Browser use should happen on HTTPS or localhost. Enter your **own Telegram API ID and API hash** and finish Telegram's actual phone/2FA authorization in TDWeb. No successful login is invented by the application.
 
-The build script refuses to produce a publishable bundle when TDWeb's `tdweb.js` or WebAssembly artifact is missing. All TDWeb worker, JS and WASM files are copied from the installed npm package to the same served origin. **Do not commit `node_modules` or distributable WebAssembly binaries to the source tree.**
+The build script refuses to produce a publishable bundle when TDWeb's `tdweb.js` or WebAssembly artifact is missing. All TDWeb worker, JS and WASM files are copied **next to `index.html`**, because the official packaged webpack worker loader resolves worker filenames relative to the document URL. **Do not commit `node_modules` or distributable WebAssembly binaries to the source tree.**
 
 ## Publishing to dyrakarmy.eu/app/
 
 The repository currently has **no verified active `gh-pages` branch or working public deployment in this task**. To publish, a repository administrator must first review the TDWeb dependency, test real Telegram login in a controlled account, and configure **Settings → Pages → Build and deployment → GitHub Actions**. Verify the actual configured custom domain and HTTPS before publishing. The optional [manual Pages workflow](../.github/workflows/publish-browser.yml) requires typing `PUBLISH_TDWEB_ALPHA`, because **it replaces the current GitHub Pages site contents** and serves the new app at `/app/`. Do **not** run it if an unrelated website currently occupies that Pages site or its custom domain.
 
-The browser artifact can also be hosted at any trusted static HTTPS origin under a dedicated path; copy the **entire** `web/browser-dist/` directory, including `vendor/tdweb/` WASM and worker files, not just the HTML. Static hosting alone is enough because TDLib executes in the browser worker.
+The browser artifact can also be hosted at any trusted static HTTPS origin under a dedicated path; copy the **entire** `web/browser-dist/` directory, including the root-level `tdweb.js`, hashed Worker files and WASM, not just the HTML. Static hosting alone is enough because TDLib executes in the browser worker.
 
 ## Security and capability boundaries
 

@@ -35,8 +35,8 @@ jobs:
         run: |
           test -s web/browser-dist/index.html
           test -s web/browser-dist/browser_bootstrap.js
-          test -s web/browser-dist/vendor/tdweb/tdweb.js
-          find web/browser-dist/vendor/tdweb -name '*.wasm' -size +0c | grep -q .
+          test -s web/browser-dist/tdweb.js
+          find web/browser-dist -maxdepth 1 -name '*.wasm' -size +0c | grep -q .
           ! grep -q 'src="app.js"' web/browser-dist/index.html
       - name: Verify a real Chromium runs TDWeb WASM to Telegram authorization setup
         env:

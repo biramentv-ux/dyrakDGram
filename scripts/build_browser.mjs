@@ -21,14 +21,16 @@ export function buildBrowser({vendor=join(repo,"web/browser/node_modules/tdweb/d
   rmSync(output,{recursive:true,force:true});
   mkdirSync(output,{recursive:true});
   cpSync(source,output,{recursive:true});
-  mkdirSync(join(output,"vendor"),{recursive:true});
-  cpSync(vendor,join(output,"vendor/tdweb"),{recursive:true});
+  // TDWeb 1.8.0's webpack publicPath is empty, so new Worker("hash.worker.js")
+  // resolves against the DOCUMENT URL, not the tdweb.js URL.
+  // Keep ALL worker and WASM assets beside the generated index.html.
+  cpSync(vendor,output,{recursive:true,force:true});
   cpSync(join(repo,"src-tauri/icons/icon.png"),join(output,"icon.png"));
   const sourceHtml=readFileSync(join(source,"index.html"),"utf8");
   const anchor='<script type="module" src="app.js"></script>';
   if(!sourceHtml.includes(anchor))throw Error("Desktop entry point changed; update browser build explicitly");
   const html=sourceHtml
-    .replace(anchor,'<script defer src="vendor/tdweb/tdweb.js"></script>\n<script type="module" src="browser_bootstrap.js"></script>')
+    .replace(anchor,'<script defer src="tdweb.js"></script>\n<script type="module" src="browser_bootstrap.js"></script>')
     .replace('<title>dyrakDGram | Telegram</title>','<title>dyrakDGram Web | Telegram</title>\n<link rel="manifest" href="manifest.webmanifest">')
     .replace('<header><strong>✦ dyrakDGram</strong>','<p id="browser-notice" class="browser-notice" role="status">🌐 Браузърна версия: зареждане на TDWeb…</p>\n<header><strong>✦ dyrakDGram Web</strong>')
     .replace('TDLib • експериментална версия','TDWeb • браузърна alpha версия')

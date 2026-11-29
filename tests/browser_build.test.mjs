@@ -22,7 +22,7 @@ test("build stages self-hosted TDWeb JS/worker/WASM, not a fake web UI",()=>{
    assert.match(html,/browser_bootstrap\.js/);
    assert.match(html,/vendor\/tdweb\/tdweb\.js/);
    assert.doesNotMatch(html,/<script type="module" src="app\.js"><\/script>/);
-   assert.equal(existsSync(join(output,"vendor","tdweb","td_wasm.test.wasm")),true);
+   assert.equal(existsSync(join(output,"td_wasm.test.wasm")),true);
    assert.equal(existsSync(join(output,"browser_runtime.js")),true);
    assert.equal(existsSync(join(output,"stars_lab.js")),true);
    assert.equal(existsSync(join(output,"icon.png")),true);
@@ -46,7 +46,7 @@ test("localhost preview serves WASM correctly and refuses privileged paths",asyn
    server=createBrowserPreview({directory:output});
    await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));
    const port=server.address().port,base="http://127.0.0.1:"+port;
-   const wasm=await fetch(base+"/vendor/tdweb/td_wasm.test.wasm");
+   const wasm=await fetch(base+"/td_wasm.test.wasm");
    assert.equal(wasm.status,200);
    assert.equal(wasm.headers.get("content-type"),"application/wasm");
    assert.equal(wasm.headers.get("cache-control"),"no-store");
