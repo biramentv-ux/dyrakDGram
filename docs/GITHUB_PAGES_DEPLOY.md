@@ -6,7 +6,7 @@
 **project-site root**, without a redirect to an obsolete demo landing page:
 https://biramentv-ux.github.io/dyrakDGram/
 
-**As of 29 November 2026: configured for staging, NOT a verified live deployment.**
+**Initial implementation: automatic CI-gated deployment is configured in source; not a verified live deployment until GitHub Actions has deployed and post-deploy smoke succeeds.**
 The current main branch contains **CNAME = `dyrakarmy.eu`** and older release
 notes identify a pre-existing GitHub Pages custom-domain website. Replacing
 this Pages deployment or unbinding its domain can disrupt that site.
