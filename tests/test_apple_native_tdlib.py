@@ -123,7 +123,9 @@ class AppleNativeSafetyTests(unittest.TestCase):
                          "integration_test/apple_native_tdlib_test.dart",
                          "simctl boot", "cargo tauri build --bundles app",
                          "tdlib_native_smoke.py", "actions/upload-artifact@v4",
-                         "SHA256SUMS", "NOT-SIGNED", "NO-REAL-ACCOUNT"):
+                         "SHA256SUMS", "NOT-SIGNED", "NO-REAL-ACCOUNT",
+                         "xcodebuild -workspace", "-archivePath",
+                         "CODE_SIGNING_ALLOWED=NO", ".xcarchive.zip"):
             self.assertIn(contract, workflow)
         for dangerous in ("APPLE_CERTIFICATE", "APPLE_ID_PASSWORD",
                           "gh release create", "flutter build ipa",
