@@ -6,6 +6,8 @@
 
 - web/app/ is a local Tauri renderer. Telegram data is rendered as text, not interpreted as arbitrary HTML. Its IPC is exposed only through explicitly registered Rust commands.
 - src-tauri/src/tdlib.rs contains native C FFI; it dynamically loads official tdjson.dll, libtdjson.so, or libtdjson.dylib. DLL search paths and DYRAKDGRAM_TDLIB_LIBRARY are powerful native code execution boundaries. Only trusted TDLib builds are acceptable.
+- Official native desktop TDLib Secret Chats are enabled in the TDLib configuration; Flutter also enables them. The browser TDWeb client explicitly disables Secret Chats. **Only** Secret Chat conversations can offer Telegram E2EE. Native creation and search need physical-device E2E/key-verification tests.
+- Global TDLib cloud message search is opt-in, limits query length and cursors, and excludes Secret Chats. Client-only result lists and cursors reset on logout, privacy masking and account change. Spotify draft sharing accepts only public HTTPS `open.spotify.com` links without accessing Spotify credentials or media.
 - Each local account profile has a random, opaque identifier and isolated TDLib SQLite, files, and Argon2 salt. The original primary profile keeps its legacy path, and the Telegram test DC uses another directory.
 - Switching profiles forces a process relaunch and rejects outgoing requests from the previously launched TDLib worker. UI state and late events from the previous account are cleared/ignored. **Only one TDLib account is online in each process.**
 - The profile registry stores only profile IDs, labels and selected profile. It never stores Telegram phone numbers, API secrets, passwords, encryption keys, or message contents.
