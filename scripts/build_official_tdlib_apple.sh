@@ -19,17 +19,16 @@ for tool in git cmake ninja python3 nm otool xcrun xcodebuild brew; do
   command -v "$tool" >/dev/null || { echo "Missing Apple build tool: $tool" >&2; exit 2; }
 done
 mkdir -p "$WORK" "$OUTPUT"
-readarray -t PIN < <(python3 - "$ROOT/mobile/native/tdlib.lock.json" <<'PY'
+PINS="$(python3 - "$ROOT/mobile/native/tdlib.lock.json" <<'PY'
 import json,sys
 with open(sys.argv[1],encoding="utf8") as file: lock=json.load(file)
 s=lock["source"]
 assert s["repository"]=="https://github.com/tdlib/td.git" and s["license"]=="BSL-1.0"
 assert len(s["revision"])==len(s["git_tree"])==40
-print(s["revision"])
-print(s["git_tree"])
+print(s["revision"], s["git_tree"])
 PY
-)
-REV="${PIN[0]}"; TREE="${PIN[1]}"
+)"
+REV="${PINS%% *}"; TREE="${PINS##* }"
 TD="$WORK/tdlib"
 git init -q "$TD"
 git -C "$TD" remote add origin https://github.com/tdlib/td.git
