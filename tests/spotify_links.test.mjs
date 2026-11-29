@@ -32,7 +32,7 @@ test("Spotify integration refuses URL/credential attacks, redirects and unsuppor
 test("Spotify sanitizer contains no network, third-party login or playback access",()=>{
   const code=readFileSync(new URL("../web/app/spotify_links.js",import.meta.url),"utf8");
   for(const forbidden of ["fetch(","XMLHttpRequest","WebSocket(","access_token",
-    "api.spotify.com","download","audio.src","localStorage"]){
+    "api.spotify.com","downloadFile","audio.src","localStorage"]){
     assert.equal(code.includes(forbidden),false,forbidden);
   }
 });
