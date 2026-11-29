@@ -4,7 +4,7 @@
 
 > **Development / Alpha 0.5.0-alpha.1.** This branch is not a completed Telegram Desktop replacement. It builds in CI but has not yet passed a native TDLib end-to-end login test or a security review. Please use a dedicated test account until the production release gates are met.
 
-[Public browser alpha: isolated HTTPS deployment](docs/PUBLIC_WEB_ALPHA.md) · [Browser TDWeb alpha setup](docs/BROWSER_APP.md) · [Omnibus v0.5.0-alpha.1 release notes](docs/RELEASE_050_ALPHA1.md) · [Alpha releases](https://github.com/biramentv-ux/dyrakDGram/releases) · [Release instructions](docs/RELEASE_ALPHA.md) · [Technical guide](docs/TELEGRAM_CLIENT.md) · [Native TDLib installation](docs/NATIVE_TDLIB.md) · [Delivery roadmap](docs/ROADMAP.md) · [Test plan](docs/TEST_PLAN.md) · [Controlled native TDLib E2E](docs/CONTROLLED_E2E.md) · [Security boundaries](docs/SECURITY_MODEL.md)
+[🌐 Open live dyrakDGram Web alpha](https://dyrakdgram-web-alpha.vercel.app/) · [Public browser alpha: isolated HTTPS deployment](docs/PUBLIC_WEB_ALPHA.md) · [Browser TDWeb alpha setup](docs/BROWSER_APP.md) · [Omnibus v0.5.0-alpha.1 release notes](docs/RELEASE_050_ALPHA1.md) · [Alpha releases](https://github.com/biramentv-ux/dyrakDGram/releases) · [Release instructions](docs/RELEASE_ALPHA.md) · [Technical guide](docs/TELEGRAM_CLIENT.md) · [Native TDLib installation](docs/NATIVE_TDLIB.md) · [Delivery roadmap](docs/ROADMAP.md) · [Test plan](docs/TEST_PLAN.md) · [Controlled native TDLib E2E](docs/CONTROLLED_E2E.md) · [Security boundaries](docs/SECURITY_MODEL.md)
 
 ## Implemented
 
