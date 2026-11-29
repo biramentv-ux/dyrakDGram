@@ -1,6 +1,6 @@
 # dyrakDGram in a web browser (TDWeb alpha)
 
-**Status:** Source implementation of a real browser Telegram TDLib client. **Not a production-certified browser release, not yet deployed or tested with a live Telegram account or iPhone browser.** Do not assume that GitHub Pages contains a functional messenger until a complete WebAssembly bundle has been built and intentionally deployed.
+**Status:** Public HTTPS alpha deployed at **https://dyrakdgram-web-alpha.vercel.app/**. Externally verified in real Chromium: TDWeb WASM starts to Telegram authorization setup and BG/EN/RU language switching works. **Not a production-certified browser release; no completed sign-in/chat test with a real Telegram account or iPhone Safari has been claimed.** GitHub Pages and dyrakarmy.eu were not modified.
 
 ## Architecture
 
@@ -25,11 +25,30 @@ Open **http://127.0.0.1:8080**. A normal double-click of `index.html` over `file
 
 The build script refuses to produce a publishable bundle when TDWeb's `tdweb.js` or WebAssembly artifact is missing. All TDWeb worker, JS and WASM files are copied **next to `index.html`**, because the official packaged webpack worker loader resolves worker filenames relative to the document URL. **Do not commit `node_modules` or distributable WebAssembly binaries to the source tree.**
 
-## Publishing to dyrakarmy.eu/app/
+## Public browser alpha: separate HTTPS host
 
-The repository currently has **no verified active `gh-pages` branch or working public deployment in this task**. To publish, a repository administrator must first review the TDWeb dependency, test real Telegram login in a controlled account, and configure **Settings → Pages → Build and deployment → GitHub Actions**. Verify the actual configured custom domain and HTTPS before publishing. The optional [manual Pages workflow](../.github/workflows/publish-browser.yml) requires typing `PUBLISH_TDWEB_ALPHA`, because **it replaces the current GitHub Pages site contents** and serves the new app at `/app/`. Do **not** run it if an unrelated website currently occupies that Pages site or its custom domain.
+**Live link:** [dyrakDGram Web alpha](https://dyrakdgram-web-alpha.vercel.app/)
 
-The browser artifact can also be hosted at any trusted static HTTPS origin under a dedicated path; copy the **entire** `web/browser-dist/` directory, including the root-level `tdweb.js`, hashed Worker files and WASM, not just the HTML. Static hosting alone is enough because TDLib executes in the browser worker.
+Built from GitHub `main`, reviewed commit `e69354f`, through an isolated
+Vercel project. The full self-hosted TDWeb worker/WASM set is live, with
+verified HTTP 200, correct `application/wasm`, CSP and privacy headers.
+An independent public-origin Chromium smoke test passed without any account
+credentials: [verified live browser check](https://github.com/biramentv-ux/dyrakDGram/actions/runs/46223988879).
+Read [public release and tester precautions](PUBLIC_WEB_ALPHA.md).
+
+There is **no automatic Vercel Git deployment yet**, because Vercel's GitHub
+integration has not been installed. New `main` changes require another
+explicit reviewed deployment to update the live site.
+
+The existing GitHub Pages `CNAME` is `dyrakarmy.eu`. The optional
+[manual GitHub Pages workflow](../.github/workflows/publish-browser.yml)
+**replaces the entire existing Pages website** and was deliberately not run.
+Do not use it for this public browser alpha or change the existing website's
+custom domain or DNS.
+
+A static host must serve the **whole** generated `web/browser-dist/`, not
+only `index.html`. TDWeb's hashed Worker JS and WASM are resolved relative
+to the browser document path.
 
 ## Security and capability boundaries
 
