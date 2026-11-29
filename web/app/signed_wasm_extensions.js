@@ -159,11 +159,13 @@ export class SignedWasmPluginHost {
     return {...info,granted:true};
   }
   revokeGrant(packageId){
+    this.#epoch++;
     const pkg=this.#installed.get(packageId);
     if(!pkg) return;
     pkg.granted=false; this.#stop(packageId,'Разрешението е отнето.');
   }
   revokeSigner(signerId){
+    this.#epoch++;
     this.#trusted.delete(signerId);
     for(const [id,pkg] of this.#installed) {
       if(pkg.info.signer===signerId){
@@ -172,6 +174,7 @@ export class SignedWasmPluginHost {
     }
   }
   remove(packageId){
+    this.#epoch++;
     this.#stop(packageId,'Плъгинът е премахнат.');
     this.#installed.delete(packageId);
   }
