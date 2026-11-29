@@ -147,7 +147,7 @@ class _SignedWasmManagerPageState extends State<SignedWasmManagerPage> {
           onTap:allowed&&!working?()=>_pick('wasm'):null),
         TextField(controller:spki,minLines:1,maxLines:3,enabled:allowed&&!working,
           onChanged:(_)=>setState(_invalidate),
-          decoration:const InputDecoration(labelText: AppLanguage.t('3. Ed25519 SPKI ключ (base64)'),
+          decoration:InputDecoration(labelText: AppLanguage.t('3. Ed25519 SPKI ключ (base64)'),
             helperText:'Вземи публичния ключ от издателя, не от непроверен пакет.',
             border:OutlineInputBorder())),
         const SizedBox(height:8),
@@ -170,9 +170,7 @@ class _SignedWasmManagerPageState extends State<SignedWasmManagerPage> {
           padding:const EdgeInsets.all(8),child:Column(
           crossAxisAlignment:CrossAxisAlignment.start,children:[
           I18nText('${info.id} v${info.version}',style:Theme.of(context).textTheme.titleMedium),
-          Text(AppLanguage.t('Подписал: ') + info.signer + '\n' +
-               AppLanguage.t('Разрешение: ') +
-               AppLanguage.t(info.granted ? 'АКТИВНО' : 'ОТНЕТО')),
+          Text('${AppLanguage.t('Подписал: ')}${info.signer}\n${AppLanguage.t('Разрешение: ')}${AppLanguage.t(info.granted ? 'АКТИВНО' : 'ОТНЕТО')}'),
           Wrap(spacing:6,children:[
             OutlinedButton(onPressed:info.granted?()=>_revoke(info.id):null,
               child:const I18nText('Отнеми разрешението')),
