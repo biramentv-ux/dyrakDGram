@@ -263,6 +263,20 @@ class TDLIBE2ETests(unittest.TestCase):
                     probe.run(args)
             self.assertTrue(client.closed)
 
+    def test_wrong_native_library_digest_fails_before_state_or_credentials(self):
+        from types import SimpleNamespace
+        with tempfile.TemporaryDirectory() as temp:
+            base = Path(temp).resolve()
+            binary = base / "untrusted.bin"
+            binary.write_bytes(b"not actually TDLib")
+            args = SimpleNamespace(
+                library=str(binary), library_sha256="0" * 64,
+                data_dir=str(base / "uncreated"), production=False,
+            )
+            with self.assertRaisesRegex(ValueError, "mismatches"):
+                probe.run(args)
+            self.assertFalse((base / "uncreated").exists())
+
     def test_default_parameters_use_test_dc_and_no_secret_chats_claim(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp).resolve()
