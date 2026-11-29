@@ -35,3 +35,15 @@ For each entry in the machine-readable ledger:
 4. signed distributables and independent privacy/security review.
 
 Every platform is marked `unverified`. Do not claim complete AyuGram or exDesktop parity from source-only commits.
+
+## Per-feature acceptance and permission specification (schema v2)
+
+Each of the 64 canonical features now includes a distinct functional acceptance test and explicit fail-closed negative test, expected evidence types, per-platform target status, privacy/retention/backup policy, opt-in or direct-action requirement, and separate security/privacy/legal approval flags. **These are implementation requirements, not completed reviews or signed evidence.** No owner approvals or physical-device passes are recorded.
+
+### One-shot scheduling increment
+
+The supported subset of upstream message scheduling uses official TDLib `messageSendOptions.scheduling_state=messageSchedulingStateSendAtDate`. It supports explicit, user-confirmed, non-recurring text messages, scheduled between 60 seconds and 367 days ahead, on desktop and Flutter. The native Tauri send boundary rejects unknown options, repeat-period settings, paid broadcasts, payment-Star flags, and invalid timestamps. This feature cannot schedule secret-chat, paid-chat, direct-channel or self-destructing message types where Telegram disallows scheduling, and it **does not** guarantee offline or invisible status. Details: [TDLib messageSendOptions](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1message_send_options.html), [send-at-date](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1message_scheduling_state_send_at_date.html).
+
+### Evidence gate
+
+A feature is not production-ready until its native platform behavior is reviewed, explicit privacy/storage policies are approved, signed distributables exist and physical-device tests on Android and iOS are recorded with the exact release commit. The separate historical release evidence gate remains strict. No executable .plugin/.elyx/.eaf packages are loaded as part of this work.
