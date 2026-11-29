@@ -417,8 +417,11 @@ fn validate_global_search(request: &Value, method: &str) -> Result<(), String> {
             || request.get("max_date").and_then(Value::as_i64) != Some(0) {
             return Err("Only unfiltered global search is supported".into());
         }
-    } else if request.get("chat_id").and_then(Value::as_i64).unwrap_or(-1) < 0 {
-        return Err("Invalid secret chat identifier".into());
+    } else {
+        let chat_id=request.get("chat_id").and_then(Value::as_i64).unwrap_or(0);
+        if chat_id == 0 || chat_id.unsigned_abs() > ((1_u64 << 53) - 1) {
+            return Err("Invalid secret chat identifier".into());
+        }
     }
     Ok(())
 }
@@ -851,6 +854,13 @@ mod global_search_and_secret_chat_tests {
             "offset":"","limit":30,"chat_id":42});
         assert!(validate_global_search(&secret,"searchSecretMessages").is_ok());
         assert!(validate_global_search(&secret,"searchMessages").is_err());
+        let mut negative=secret.clone();
+        negative["chat_id"]=json!(-198);
+        assert!(validate_global_search(&negative,"searchSecretMessages").is_ok(),
+            "Secret chat TDLib IDs can be negative");
+        let mut zero=secret.clone();
+        zero["chat_id"]=json!(0);
+        assert!(validate_global_search(&zero,"searchSecretMessages").is_err());
         let mut invalid=secret.clone();
         invalid["chat_id"]=json!(-5);
         assert!(validate_global_search(&invalid,"searchSecretMessages").is_err());
