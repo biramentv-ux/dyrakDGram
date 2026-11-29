@@ -7,6 +7,7 @@
 <script defer src="stars_lab.js"></script>
 <script defer src="community_features.js"></script>
 <script defer src="message_schedule.js"></script>
+<script defer src="sensitive_text_guard.js"></script>
 <script type="module" src="app.js"></script>
 </head>
 <body>
@@ -50,6 +51,7 @@
 <div class="community-settings" aria-label="AyuGram и exDesktop настройки">
 <label class="privacy-toggle"><input id="streamer-mode" type="checkbox"> 🕶️ Скрий съдържанието в интерфейса <small>Локално замъгляване на имена, текстове и полето за писане. Не защитава от запис на екрана на ниво ОС.</small></label>
 <label class="privacy-toggle"><input id="unread-filter" type="checkbox"> Само непрочетени разговори</label>
+<label class="privacy-toggle"><input id="warn-secrets" type="checkbox"> 🛡️ Предупреждавай за пароли и API ключове <small>Проверява само локалния текст. Възможни са пропуски и неточни предупреждения.</small></label>
 <label class="privacy-toggle"><input id="confirm-send" type="checkbox"> Потвърждение преди изпращане</label>
 </div>
 <label class="privacy-toggle"><input id="disable-read-receipts" type="checkbox"> Не маркирай съобщенията като прочетени <small>Само спира заявките за прочитане от този клиент. Не скрива онлайн статуса.</small></label>

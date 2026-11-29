@@ -120,6 +120,7 @@ function client(initialProfiles = null, initialTemplates = [], confirmation = tr
   runInNewContext(labCode, sandbox, { filename: "stars_lab.js" });
   runInNewContext(readFileSync(new URL("./community_features.js", import.meta.url), "utf8"), sandbox, {filename:"community_features.js"});
   runInNewContext(readFileSync(new URL("./message_schedule.js", import.meta.url), "utf8"), sandbox, {filename:"message_schedule.js"});
+  runInNewContext(readFileSync(new URL("./sensitive_text_guard.js", import.meta.url), "utf8"), sandbox, {filename:"sensitive_text_guard.js"});
   const code = readFileSync(new URL("./app.js", import.meta.url), "utf8");
   runInNewContext(code, sandbox, { filename: "app.js" });
   const emit = (payload) => handlers.get("telegram:event")({ payload });
@@ -786,4 +787,35 @@ test("scheduling is denied without confirmation even with valid time",async()=>{
  await app.get("schedule-send").click();
  assert.equal(app.sends("sendMessage").length,0);
  assert.equal(app.get("message").value,"Не изпращай");
+});
+
+test("opted-in secret warning blocks sensitive paste and send when denied",async()=>{
+  const app=client(null,[],false);
+  await new Promise(r=>setImmediate(r));
+  app.emit({"@type":"chat",id:805,title:"Пример",unread_count:1,
+    positions:[{order:99,list:{"@type":"chatListMain"}}]});
+  app.get("chats").children[0].click();
+  app.get("warn-secrets").checked=true;
+  app.get("warn-secrets").listeners.get("change")();
+  let blocked=false;
+  app.get("message").listeners.get("paste")({
+    clipboardData:{getData:()=> "password=examplepass123"},
+    preventDefault(){blocked=true;}
+  });
+  assert.equal(blocked,true);
+  app.get("message").value="password=examplepass123";
+  await app.get("compose").submit();
+  assert.equal(app.sends("sendMessage").length,0);
+  assert.equal(app.get("message").value,"password=examplepass123");
+});
+test("secret heuristic is off by default and ordinary draft still sends",async()=>{
+  const app=client(null,[],false);
+  await new Promise(r=>setImmediate(r));
+  app.emit({"@type":"chat",id:806,title:"Пример",unread_count:1,
+    positions:[{order:99,list:{"@type":"chatListMain"}}]});
+  app.get("chats").children[0].click();
+  app.get("message").value="password=examplepass123";
+  await app.get("compose").submit();
+  assert.equal(app.sends("sendMessage").length,1,
+    "Opt-in warning must not turn on silently");
 });
