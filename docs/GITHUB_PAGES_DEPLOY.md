@@ -11,7 +11,7 @@ The current main branch contains **CNAME = `dyrakarmy.eu`** and older release
 notes identify a pre-existing GitHub Pages custom-domain website. Replacing
 this Pages deployment or unbinding its domain can disrupt that site.
 
-The workflow **fails closed** if the GitHub Pages API reports an **active**
+The workflow automatically attempts publication after the four required GitHub Actions check suites finish successfully on the **same current `main` SHA**. It also supports an owner-triggered manual run. It **fails closed** if the GitHub Pages API reports an **active**
 custom domain, or Pages is not configured with **GitHub Actions** as its
 build source. The source-branch `CNAME` alone does **not** prove that a
 custom domain is active: GitHub Pages Actions ignores source-branch `CNAME`
