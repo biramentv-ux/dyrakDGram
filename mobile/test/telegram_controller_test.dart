@@ -515,4 +515,92 @@ void main() {
     expect(app.encryptedVault.unlocked, false);
   });
 
+
+  test('official Telegram SMS and Telegram code delivery only resends when allowed', () {
+    fake.emit({'@type': 'updateAuthorizationState',
+      'authorization_state': {'@type': 'authorizationStateWaitPhoneNumber'}});
+    expect(() => app.submitAuthorization('0888123456'), throwsFormatException);
+    expect(fake.sent, isEmpty);
+    app.submitAuthorization('+359888123456');
+    expect(fake.sent.last['@type'], 'setAuthenticationPhoneNumber');
+    expect(fake.sent.last['phone_number'], '+359888123456');
+
+    fake.emit({'@type': 'updateAuthorizationState',
+      'authorization_state': {
+        '@type': 'authorizationStateWaitCode',
+        'code_info': {
+          'type': {'@type': 'authenticationCodeTypeTelegramMessage'},
+          'next_type': {'@type': 'authenticationCodeTypeSms'},
+          'timeout': 45,
+        },
+      },
+    });
+    expect(app.codeDeliveryChannel, 'Telegram');
+    expect(app.nextCodeDeliveryChannel, 'SMS');
+    expect(app.canResendAuthenticationCode, isFalse);
+    expect(app.codeResendSeconds, greaterThan(0));
+    expect(() => app.resendAuthenticationCode(), throwsStateError);
+
+    fake.emit({'@type': 'updateAuthorizationState',
+      'authorization_state': {
+        '@type': 'authorizationStateWaitCode',
+        'code_info': {
+          'type': {'@type': 'authenticationCodeTypeSms', 'length': 5},
+          'next_type': {'@type': 'authenticationCodeTypeSms'},
+          'timeout': 0,
+        },
+      },
+    });
+    expect(app.codeDeliveryChannel, 'SMS');
+    expect(app.codeIsNumeric, isTrue);
+    expect(app.canResendAuthenticationCode, isTrue);
+    app.resendAuthenticationCode();
+    expect(fake.sent.last['@type'], 'resendAuthenticationCode');
+    expect(fake.sent.last['reason'], isNull);
+    expect(app.canResendAuthenticationCode, isFalse);
+    expect(() => app.resendAuthenticationCode(), throwsStateError);
+    app.submitAuthorization('12345');
+    expect(fake.sent.last['@type'], 'checkAuthenticationCode');
+    expect(fake.sent.last['code'], '12345');
+    expect(() => app.submitAuthorization('x' * 65), throwsFormatException);
+
+    fake.emit({'@type': 'updateAuthorizationState',
+      'authorization_state': {
+        '@type': 'authorizationStateWaitCode',
+        'code_info': {
+          'type': {'@type': 'authenticationCodeTypeSms'},
+          'next_type': null, 'timeout': 0,
+        },
+      },
+    });
+    expect(app.canResendAuthenticationCode, isFalse);
+    expect(() => app.resendAuthenticationCode(), throwsStateError);
+    fake.emit({'@type': 'updateAuthorizationState',
+      'authorization_state': {'@type': 'authorizationStateReady'}});
+    expect(app.codeDeliveryChannel, isNull);
+    expect(app.nextCodeDeliveryChannel, isNull);
+    expect(app.canResendAuthenticationCode, isFalse);
+  });
+
+  testWidgets('mobile login displays actual SMS delivery and official resend', (tester) async {
+    await tester.pumpWidget(MaterialApp(home: MobileHome(controller: app)));
+    fake.emit({'@type': 'updateAuthorizationState',
+      'authorization_state': {'@type': 'authorizationStateWaitCode',
+        'code_info': {
+          'type': {'@type': 'authenticationCodeTypeSms'},
+          'next_type': {'@type': 'authenticationCodeTypeSms'},
+          'timeout': 0,
+        },
+      },
+    });
+    await tester.pump();
+    expect(find.textContaining('SMS'), findsWidgets);
+    expect(find.text('Изпрати код отново'), findsOneWidget);
+    await tester.tap(find.text('Изпрати код отново'));
+    await tester.pump();
+    expect(fake.sent.last['@type'], 'resendAuthenticationCode');
+    expect(app.canResendAuthenticationCode, isFalse);
+    await tester.pumpWidget(const MaterialApp(home: SizedBox()));
+  });
+
 }
