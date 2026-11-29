@@ -90,7 +90,7 @@ exactly matched TDLib SHA256, test data center authorization, sender
 `updateMessageSendSucceeded` and recipient `updateNewMessage`, sane execution
 times, UTC timestamps within 15 minutes of each other and both newer than 24
 hours. It rejects duplicates, symlinks, old schema, unknown data fields (including
-phone numbers), plaintext credentials, insecure private evidence permissions and
+phone numbers), plaintext credentials, insecure POSIX private evidence permissions and
 overwriting an existing output file. It prints no sensitive payloads.
 
 Successful pair validation writes `UNATTESTED_HEADLESS_TDLIB_RECEIPT_PAIR`
@@ -108,8 +108,13 @@ IDs or database encryption key is used by the pairing validator. It does NOT
 create or sign `qa/evidence/device_receipts.json`; actual graphical/mobile
 physical QA and authorized reviewer signatures remain separate.
 
+The receipt matcher has no persistent used-marker registry and therefore cannot
+prove that a marker was not reused within the 24-hour window. On Windows,
+operators must save receipts in a private user directory and verify NTFS ACLs
+separately: POSIX chmod restrictions do not validate Windows permissions.
+
 GitHub CI runs only **simulated unit tests** covering proper consistency,
-wrong recipients, mismatched hashes, stale/replayed markers, same-account
+wrong recipients, mismatched hashes, stale timestamps and mismatched marker hashes, same-account
 profiles and fail-closed storage. CI will NOT claim that a real Telegram
 account was logged in or that any physical device passed QA.
 
