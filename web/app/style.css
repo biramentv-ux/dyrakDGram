@@ -156,3 +156,20 @@ body:has(.browser-notice) main{height:calc(100dvh - 140px)}
 .auth-code-delivery p{margin:3px 0 9px;overflow-wrap:anywhere}
 .auth-code-delivery button{width:100%;margin-top:5px;background:#23688e}
 .auth-code-delivery button:disabled{opacity:.58}
+
+/* Optional watch-only Web3 panel; separate from Telegram and payment flows. */
+.web3-trigger{background:#264b65;border:1px solid #6286a2;border-radius:8px;padding:8px 12px}
+.web3-overlay[hidden]{display:none!important}
+.web3-overlay{position:fixed;inset:0;background:rgba(0,8,18,.90);z-index:500;overflow:auto;padding:1rem;display:flex;align-items:flex-start;justify-content:center}
+.web3-card{width:min(100%,740px);margin:3vh auto;padding:1.4rem;background:#142538;border:1px solid #44617a;border-radius:14px;box-shadow:0 18px 50px #0008;color:#ecf4fc}
+.web3-heading{display:flex;justify-content:space-between;align-items:center;gap:1rem}
+.web3-heading h2{margin:0}
+.web3-card .hint{color:#a9c5d8}
+.web3-card form{display:grid;gap:.65rem;margin:1rem 0}
+.web3-card label{display:grid;gap:.3rem}
+.web3-card select,.web3-card input{width:100%;max-width:100%;box-sizing:border-box;background:#102235;border:1px solid #6d829b;border-radius:7px;color:#fff;padding:10px;font:inherit}
+.web3-card button{background:#205a79;border-radius:8px;padding:9px 12px;color:#fff}
+.web3-card button:focus-visible,.web3-card input:focus-visible{outline:3px solid #b1d7fb;outline-offset:2px}
+.web3-card ul{max-height:180px;overflow:auto;overflow-wrap:anywhere;padding-left:1.5rem}
+.web3-card li{margin:5px 0;padding:7px;border:1px solid #314861;border-radius:7px}
+#web3-status,#web3-new-transfers{overflow-wrap:anywhere;min-height:1.3em}

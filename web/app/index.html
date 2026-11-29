@@ -15,6 +15,7 @@
 <script defer src="spotify_links.js"></script>
 <script defer src="qr_login.js"></script>
 <script type="module" src="signed_plugins_ui.js"></script>
+<script type="module" src="web3_readonly.js"></script>
 <script type="module" src="app.js"></script>
 </head>
 <body>
@@ -25,6 +26,7 @@
 <option value="en" lang="en">English</option>
 <option value="ru" lang="ru">Русский</option>
 </select></label>
+<button id="web3-open" type="button" class="web3-trigger" aria-haspopup="dialog" aria-expanded="false">🌐 Web3</button>
 <button id="stars-lab-open" type="button" class="stars-lab-trigger" title="Локална лаборатория без реални плащания">⭐ Stars Lab</button>
 <div class="profile-switcher" aria-label="Локални Telegram акаунти">
 <select id="profile-picker" aria-label="Активен Telegram профил" disabled></select>
@@ -224,6 +226,27 @@
 </div>
 </section>
 </main>
+<section id="web3-panel" class="web3-overlay" role="dialog" aria-modal="true" aria-labelledby="web3-title" hidden>
+  <div class="web3-card">
+    <div class="web3-heading"><h2 id="web3-title">🌐 Web3 · Alchemy</h2>
+      <button id="web3-close" type="button" aria-label="Затвори Web3">✕</button></div>
+    <p class="hint"><strong>Само за преглед.</strong> Въведи публичен адрес. Няма свързване на портфейл, ключове, плащания или транзакции. Не е свързано с Telegram.</p>
+    <form id="web3-form">
+      <label for="web3-chain">Блокчейн
+        <select id="web3-chain"><option value="ethereum">Ethereum</option><option value="base">Base</option><option value="polygon">Polygon</option></select></label>
+      <label for="web3-address">Публичен EVM адрес
+        <input id="web3-address" type="text" maxlength="42" placeholder="0x..." spellcheck="false" autocomplete="off" required></label>
+      <button type="submit">Прегледай портфейла</button>
+    </form>
+    <button id="web3-refresh" type="button">↻ Обнови</button>
+    <p id="web3-status" role="status" aria-live="polite">Алтернативният модул е изключен, докато не посочиш адрес.</p>
+    <h3>Баланс</h3><p id="web3-balance">Няма данни.</p>
+    <h3>NFT колекция (до 12)</h3><ul id="web3-nfts"></ul>
+    <h3>Последни входящи трансфери (до 12)</h3><ul id="web3-transfers"></ul>
+    <p id="web3-new-transfers" role="status" aria-live="polite"></p>
+    <p class="hint">Проверка през 30 секунди само при отворен панел. Не са push известия; възможни са забавяния и пропуски.</p>
+  </div>
+</section>
 <section id="stars-lab-panel" class="stars-lab-overlay" role="dialog" aria-modal="true" aria-labelledby="stars-lab-title" hidden>
   <div class="stars-lab-card">
     <div class="stars-lab-heading">
