@@ -77,6 +77,7 @@ test("real Chromium loads self-hosted TDWeb worker and reaches Telegram login se
     document.querySelector("#message").disabled=false;
     document.querySelector("#message").value="Тест за подписан WASM";
   });
+  await page.locator("#signed-wasm-manager > summary").click();
   await page.locator("#signed-plugin-manifest").setInputFiles({
     name:"plugin.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify(manifest))
   });
