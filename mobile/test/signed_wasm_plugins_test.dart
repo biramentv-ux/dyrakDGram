@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -123,7 +124,7 @@ void main() {
     final host=SignedWasmPlugins(platform:'android');
     await host.install(manifest:f.manifest,payload:f.payload,signerSpkiBase64:f.spki,
         trustPublisher:true,grantTextTransform:true);
-    final result=await host.run('native-test','Български тест',{timeoutMs:2000});
+    final result=await host.run('native-test','Български тест',timeoutMs:2000);
     expect(result,'Български тест');
     expect(host.packages.single.granted,isTrue);
     host.reset();
