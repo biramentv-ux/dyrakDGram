@@ -9,6 +9,7 @@
 <script defer src="stars_lab.js"></script>
 <script defer src="community_features.js"></script>
 <script defer src="ghost_journal.js"></script>
+<script defer src="encrypted_archive.js"></script>
 <script defer src="message_schedule.js"></script>
 <script defer src="sensitive_text_guard.js"></script>
 <script type="module" src="signed_plugins_ui.js"></script>
@@ -72,6 +73,28 @@
 <p>Локален архив само в текущата сесия. Не се изпраща към сървър. След затваряне или изход не може да се възстанови.</p>
 <div id="ghost-journal-list" class="ghost-journal-list" data-i18n-ignore="true" aria-live="polite"></div>
 <button id="ghost-journal-clear" type="button">Изчисти запазеното</button>
+</details>
+<details id="ghost-encrypted-panel" class="ghost-journal-panel">
+<summary>🔐 Постоянен криптиран архив</summary>
+<p>Само с изрично отключване. AES-256-GCM, отделен архив за Telegram акаунта, до 500 текста за 30 дни. Съхранява се локално в този браузър или профил. Без облачно копие; не включва тайни, защитени или самоунищожаващи се съобщения. Паролата не се запазва.</p>
+<label for="ghost-archive-passphrase">Парола за криптирания архив (поне 12 символа)</label>
+<input id="ghost-archive-passphrase" type="password" minlength="12" maxlength="1024" autocomplete="new-password">
+<div class="ghost-archive-actions">
+<button id="ghost-archive-unlock" type="button" disabled>Създай / отключи архива</button>
+<button id="ghost-archive-lock" type="button" disabled>Заключи</button>
+<button id="ghost-archive-clear" type="button" disabled>Изтрий архивираните текстове</button>
+</div>
+<div id="ghost-encrypted-list" class="ghost-journal-list" data-i18n-ignore="true" aria-live="polite"></div>
+</details>
+<details class="ghost-journal-panel">
+<summary>👁️ Истории и присъствие</summary>
+<p>Telegram Premium е необходим за официалния Story Stealth Mode. Скриването на статус чрез TDLib не гарантира анонимност: други устройства, чат действия и настройките на Telegram могат да разкрият активност.</p>
+<button id="ghost-story-stealth" type="button">Активирай Story Stealth Mode (Premium)</button>
+<div class="ghost-archive-actions">
+<button id="ghost-presence-offline" type="button">Заяви офлайн статус</button>
+<button id="ghost-presence-online" type="button">Възстанови онлайн статус</button>
+</div>
+<p>Не се подменят сървърни отчети за гледания или потвърждения. Всяка операция зависи от официалния Telegram API.</p>
 </details>
 <details class="foreign-manager" id="foreign-plugin-manager">
 <summary>📦 exDesktop пакети (.plugin / .elyx / .eaf)</summary>
