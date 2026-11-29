@@ -1,0 +1,66 @@
+name: Pinned official TDLib Linux native ABI + executable preview
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/build_official_tdlib_linux.sh"
+      - "scripts/stage_android_tdlib.py"
+      - "tests/test_stage_android_tdlib.py"
+      - "mobile/native/tdlib.lock.json"
+      - ".github/workflows/native-tdlib-linux.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: official-tdlib-native-linux-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-native-tdlib:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+    env:
+      TDLIB_BUILD_JOBS: "2"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.99.1'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install verifiable TDLib and Tauri native source build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build gperf git libssl-dev \
+            libsqlite3-dev zlib1g-dev libreadline-dev \
+            libwebkit2gtk-4.0-dev libayatana-appindicator3-dev librsvg2-dev patchelf
+      - name: Recheck official native TDLib source pin before build
+        run: |
+          python3 scripts/mobile_tdlib_audit.py --check-lock
+          python3 -m unittest discover -s tests -p 'test_stage_android_tdlib.py'
+          bash -n scripts/build_official_tdlib_linux.sh
+          test -f mobile/native/tdlib.lock.json
+      - name: Test Rust and compile optimized Linux Telegram GUI from this source SHA
+        run: |
+          cargo test --workspace -- --test-threads=1
+          cargo build --release -p dyrak-dgram
+      - name: Build official pinned TDLib, check exports, perform real C JSON authorization smoke, archive
+        shell: bash
+        run: bash scripts/build_official_tdlib_linux.sh "$RUNNER_TEMP/official-tdlib-native"
+      - name: Upload Linux native TDLib preview (not a signed production package)
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-official-tdlib-linux-x64-${{ github.sha }}
+          path: ${{ runner.temp }}/official-tdlib-native/*.tar.gz
+          if-no-files-found: error
+          retention-days: 14
+      - name: Explicit release gate warning
+        run: |
+          echo "TDLib official C JSON ABI and getAuthorizationState were tested on an x86_64 Linux runner."
+          echo "This is NOT Telegram login/delivery, a signed installer, Android/iOS binary, or physical QA."
