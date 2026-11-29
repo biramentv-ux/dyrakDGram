@@ -47,7 +47,10 @@ class UpstreamFeatureScopeTest(unittest.TestCase):
         self.assertEqual(entries["premium_cosmetics"]["status"],"not_implemented")
         self.assertEqual(entries["streamer_os_capture"]["status"],"not_implemented")
         self.assertEqual(entries["streamer_ui_redaction"]["status"],"source_implemented")
-        self.assertEqual(entries["anti_recall"]["status"],"not_implemented")
+        self.assertEqual(entries["anti_recall"]["status"],"partial_source")
+        self.assertEqual(entries["edit_history"]["status"],"partial_source")
+        self.assertEqual(entries["anti_recall"]["data_handling"]["storage"],"encrypted_account_scoped_local_opt_in")
+        self.assertTrue(all(not x["physical_device_evidence"] for x in (entries["anti_recall"],entries["edit_history"])))
 
 if __name__=="__main__":
     unittest.main()

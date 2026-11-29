@@ -366,4 +366,47 @@ void main() {
     expect(fake.sent.where((item) => item['@type'] == 'sendMessage'), isEmpty);
   });
 
+
+  test('real TDLib events power Ghost Mode and opt-in session text history', () {
+    fake.emit({'@type': 'updateAuthorizationState',
+      'authorization_state': {'@type': 'authorizationStateReady'}});
+    fake.emit({'@type': 'updateNewChat', 'chat': chat('200')});
+    app.selectChat('200');
+    app.setGhostMode(true);
+    expect(app.ghostMode, isTrue);
+    final before = fake.sent.length;
+    app.setTyping(true);
+    app.setTyping(false);
+    fake.emit({'@type': 'updateNewMessage',
+      'message': message('501', 'Original text',)});
+    expect(fake.sent.length, before,
+        reason: 'Ghost Mode must not send typing or view requests');
+
+    app.setGhostArchive(true);
+    fake.emit({'@type': 'updateMessageContent', 'chat_id': 200,
+      'message_id': 501,
+      'new_content': {'@type': 'messageText',
+        'text': {'@type': 'formattedText', 'text': 'Edited text'}}});
+    expect(app.messages['200']?.single['content']['text']['text'], 'Edited text');
+    expect(app.ghostJournal.entriesForChat('200').single.text, 'Original text');
+
+    fake.emit({'@type': 'updateDeleteMessages',
+      'chat_id': 200, 'message_ids': [501], 'is_permanent': true});
+    expect(app.messages['200'], isEmpty);
+    expect(app.ghostJournal.entriesForChat('200').map((e) => e.text),
+      ['Edited text', 'Original text']);
+    app.setGhostArchive(false);
+    expect(app.ghostJournal.size, 0);
+    app.setGhostArchive(true);
+    fake.emit({'@type': 'updateNewMessage',
+      'message': message('502', 'Another text')});
+    fake.emit({'@type': 'updateDeleteMessages',
+      'chat_id': 200, 'message_ids': [502], 'is_permanent': true});
+    expect(app.ghostJournal.size, 1);
+    fake.emit({'@type': 'updateAuthorizationState',
+      'authorization_state': {'@type': 'authorizationStateClosed'}});
+    expect(app.ghostJournal.size, 0);
+    expect(app.ghostJournal.enabled, isFalse);
+  });
+
 }

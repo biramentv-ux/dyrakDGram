@@ -55,3 +55,7 @@ Desktop and mobile now include user-opted-in warnings for common secret patterns
 ## exDesktop package inspection increment
 
 The native desktop and Flutter source now recognize actual exDesktop Python `.plugin` and Elyx/EAF ZIP structures, and can import them **only into disabled, account-scoped quarantine**. This accounts for `plugin_formats: partial_source`, not executable format compatibility. Refer to [quarantine security contract](EXDESKTOP_FORMAT_QUARANTINE.md). No runtime, hooks, or real-device approvals exist.
+
+### Ghost Mode and opt-in session text journal increment
+
+A combined Ghost Mode UI toggle now binds this client's explicit read suppression and typing-action suppression where the client emits typing actions. It **cannot** spoof Telegram online/last-seen invisibility or bypass Telegram's server rules. Optional pre-consented **24-hour, 200-record RAM-only** copies of already-loaded deleted plain-text messages and pre-edit revisions have been added to the Tauri/TDWeb renderer and Flutter event handler. Secret, protected and self-destructing content is excluded; opt-out, logout and account switching purge entries. This is `partial_source`, **not** durable encrypted archive parity. Read [exact security constraints and limitations](GHOST_MODE.md). All physical device and independent privacy approvals remain pending.

@@ -11,8 +11,8 @@
   "coverage_measure": "source_implemented is NOT physical-device verified; partial_source is NOT feature parity",
   "count": 64,
   "status_totals": {
-    "partial_source": 5,
-    "not_implemented": 50,
+    "partial_source": 7,
+    "not_implemented": 48,
     "source_implemented": 7,
     "blocked_claim": 2
   },
@@ -741,9 +741,9 @@
       "id": "anti_recall",
       "label": "Local preservation of deleted messages",
       "origin": "AyuGram",
-      "status": "not_implemented",
+      "status": "partial_source",
       "risk": "privacy",
-      "notes": "Requires user opt-in, encryption, explicit retention and deletion, third-party consent review.",
+      "notes": "Original opt-in 24h/200-entry RAM-only text journal on updateDeleteMessages. Non-text, protected, secret and self-destructing data excluded; cleared on opt-out/logout/profile switch. Full encrypted account-scoped persistent retention and real-device privacy review NOT yet implemented.",
       "platforms": {
         "windows": "unverified",
         "macos": "unverified",
@@ -785,39 +785,39 @@
       "platform_behavior": {
         "windows": {
           "target": "planned",
-          "current_source": "not_implemented",
+          "current_source": "session_only_ram_source_not_device_verified",
           "verified_on_device": false,
-          "limitation": null
+          "limitation": "Source-only RAM copies, not encrypted persistent storage or device-verified parity. Requires explicit opt-in and manual purge. No retroactive recovery."
         },
         "macos": {
           "target": "planned",
-          "current_source": "not_implemented",
+          "current_source": "session_only_ram_source_not_device_verified",
           "verified_on_device": false,
-          "limitation": null
+          "limitation": "Source-only RAM copies, not encrypted persistent storage or device-verified parity. Requires explicit opt-in and manual purge. No retroactive recovery."
         },
         "linux": {
           "target": "planned",
-          "current_source": "not_implemented",
+          "current_source": "session_only_ram_source_not_device_verified",
           "verified_on_device": false,
-          "limitation": null
+          "limitation": "Source-only RAM copies, not encrypted persistent storage or device-verified parity. Requires explicit opt-in and manual purge. No retroactive recovery."
         },
         "android": {
           "target": "planned",
-          "current_source": "not_implemented",
+          "current_source": "session_only_ram_source_not_device_verified",
           "verified_on_device": false,
-          "limitation": null
+          "limitation": "Source-only RAM copies, not encrypted persistent storage or device-verified parity. Requires explicit opt-in and manual purge. No retroactive recovery."
         },
         "ios": {
           "target": "planned",
-          "current_source": "not_implemented",
+          "current_source": "session_only_ram_source_not_device_verified",
           "verified_on_device": false,
-          "limitation": null
+          "limitation": "Source-only RAM copies, not encrypted persistent storage or device-verified parity. Requires explicit opt-in and manual purge. No retroactive recovery."
         },
         "web": {
           "target": "planned",
-          "current_source": "not_verified_in_browser",
+          "current_source": "session_only_ram_source_not_device_verified",
           "verified_on_device": false,
-          "limitation": "Browser parity incomplete; TDWeb and browser security/storage limits apply."
+          "limitation": "Source-only RAM copies, not encrypted persistent storage or device-verified parity. Requires explicit opt-in and manual purge. No retroactive recovery."
         }
       },
       "release_review": {
@@ -831,9 +831,9 @@
       "id": "edit_history",
       "label": "Local record of message edits",
       "origin": "AyuGram",
-      "status": "not_implemented",
+      "status": "partial_source",
       "risk": "privacy",
-      "notes": "Independent account-scoped encrypted database required.",
+      "notes": "Original opt-in RAM-only pre-edit text snapshots on updateMessageContent, 24h/200 bound, visible in current chat and purged on opt-out/logout. Reviewed encrypted account-scoped durable history NOT yet implemented.",
       "platforms": {
         "windows": "unverified",
         "macos": "unverified",
@@ -875,39 +875,39 @@
       "platform_behavior": {
         "windows": {
           "target": "planned",
-          "current_source": "not_implemented",
+          "current_source": "session_only_ram_source_not_device_verified",
           "verified_on_device": false,
-          "limitation": null
+          "limitation": "Source-only RAM copies, not encrypted persistent storage or device-verified parity. Requires explicit opt-in and manual purge. No retroactive recovery."
         },
         "macos": {
           "target": "planned",
-          "current_source": "not_implemented",
+          "current_source": "session_only_ram_source_not_device_verified",
           "verified_on_device": false,
-          "limitation": null
+          "limitation": "Source-only RAM copies, not encrypted persistent storage or device-verified parity. Requires explicit opt-in and manual purge. No retroactive recovery."
         },
         "linux": {
           "target": "planned",
-          "current_source": "not_implemented",
+          "current_source": "session_only_ram_source_not_device_verified",
           "verified_on_device": false,
-          "limitation": null
+          "limitation": "Source-only RAM copies, not encrypted persistent storage or device-verified parity. Requires explicit opt-in and manual purge. No retroactive recovery."
         },
         "android": {
           "target": "planned",
-          "current_source": "not_implemented",
+          "current_source": "session_only_ram_source_not_device_verified",
           "verified_on_device": false,
-          "limitation": null
+          "limitation": "Source-only RAM copies, not encrypted persistent storage or device-verified parity. Requires explicit opt-in and manual purge. No retroactive recovery."
         },
         "ios": {
           "target": "planned",
-          "current_source": "not_implemented",
+          "current_source": "session_only_ram_source_not_device_verified",
           "verified_on_device": false,
-          "limitation": null
+          "limitation": "Source-only RAM copies, not encrypted persistent storage or device-verified parity. Requires explicit opt-in and manual purge. No retroactive recovery."
         },
         "web": {
           "target": "planned",
-          "current_source": "not_verified_in_browser",
+          "current_source": "session_only_ram_source_not_device_verified",
           "verified_on_device": false,
-          "limitation": "Browser parity incomplete; TDWeb and browser security/storage limits apply."
+          "limitation": "Source-only RAM copies, not encrypted persistent storage or device-verified parity. Requires explicit opt-in and manual purge. No retroactive recovery."
         }
       },
       "release_review": {

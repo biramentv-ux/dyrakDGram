@@ -8,6 +8,7 @@
 <script defer src="i18n.js"></script>
 <script defer src="stars_lab.js"></script>
 <script defer src="community_features.js"></script>
+<script defer src="ghost_journal.js"></script>
 <script defer src="message_schedule.js"></script>
 <script defer src="sensitive_text_guard.js"></script>
 <script type="module" src="signed_plugins_ui.js"></script>
@@ -63,7 +64,15 @@
 <label class="privacy-toggle"><input id="warn-secrets" type="checkbox"> 🛡️ Предупреждавай за пароли и API ключове <small>Проверява само локалния текст. Възможни са пропуски и неточни предупреждения.</small></label>
 <label class="privacy-toggle"><input id="confirm-send" type="checkbox"> Потвърждение преди изпращане</label>
 </div>
+<label class="privacy-toggle"><input id="ghost-mode" type="checkbox"> 👻 Ghost Mode <small>Не маркира прочетено и не изпраща „пише…“ от този клиент. Не гарантира невидимо онлайн присъствие.</small></label>
 <label class="privacy-toggle"><input id="disable-read-receipts" type="checkbox"> Не маркирай съобщенията като прочетени <small>Само спира заявките за прочитане от този клиент. Не скрива онлайн статуса.</small></label>
+<label class="privacy-toggle"><input id="archive-deleted" type="checkbox"> Запазвай изтритите текстови съобщения <small>Само предварително получени текстове, в паметта на тази сесия до 24 часа. Без тайни и самоунищожаващи се съобщения. Изключването ги изчиства.</small></label>
+<details id="ghost-journal-panel" class="ghost-journal-panel">
+<summary>🗃️ Изтрити и редактирани текстове</summary>
+<p>Локален архив само в текущата сесия. Не се изпраща към сървър. След затваряне или изход не може да се възстанови.</p>
+<div id="ghost-journal-list" class="ghost-journal-list" data-i18n-ignore="true" aria-live="polite"></div>
+<button id="ghost-journal-clear" type="button">Изчисти запазеното</button>
+</details>
 <details class="foreign-manager" id="foreign-plugin-manager">
 <summary>📦 exDesktop пакети (.plugin / .elyx / .eaf)</summary>
 <p><strong>Само проверка и карантина.</strong> Python код и Telegram hook-ове не се стартират.</p>

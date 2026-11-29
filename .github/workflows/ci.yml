@@ -66,10 +66,11 @@ jobs:
           node --check web/app/app.js
           node --check web/app/stars_lab.js
           node --check web/app/community_features.js
+          node --check web/app/ghost_journal.js
           node --check web/app/message_schedule.js
           node --check web/app/sensitive_text_guard.js
       - name: Test community privacy, unread filter and character-count primitives
-        run: node --test tests/community_features.test.mjs
+        run: node --test tests/community_features.test.mjs tests/ghost_journal.test.mjs
       - name: Test local credential warning and shared JS patterns
         run: node --test tests/sensitive_text_guard.test.mjs
       - name: Test one-time TDLib scheduling contract and boundary conditions

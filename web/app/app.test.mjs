@@ -128,6 +128,7 @@ function client(initialProfiles = null, initialTemplates = [], confirmation = tr
   const labCode = readFileSync(new URL("./stars_lab.js", import.meta.url), "utf8");
   runInNewContext(labCode, sandbox, { filename: "stars_lab.js" });
   runInNewContext(readFileSync(new URL("./community_features.js", import.meta.url), "utf8"), sandbox, {filename:"community_features.js"});
+  runInNewContext(readFileSync(new URL("./ghost_journal.js", import.meta.url), "utf8"), sandbox, {filename:"ghost_journal.js"});
   runInNewContext(readFileSync(new URL("./message_schedule.js", import.meta.url), "utf8"), sandbox, {filename:"message_schedule.js"});
   runInNewContext(readFileSync(new URL("./sensitive_text_guard.js", import.meta.url), "utf8"), sandbox, {filename:"sensitive_text_guard.js"});
   const code = readFileSync(new URL("./app.js", import.meta.url), "utf8");
@@ -856,4 +857,53 @@ test("quarantine cannot be bypassed with forged enabled result",async()=>{
  app.handlers.get("telegram:foreign-plugin")({payload:{ok:true}});
  await new Promise(r=>setImmediate(r));
  assert.equal(app.get("foreign-plugin-choice").children.length,0);
+});
+
+test("Ghost Mode suppresses explicit read and opt-in journal keeps only observed deleted/edited text", async () => {
+  const app = client();
+  await new Promise(resolve => setImmediate(resolve));
+  app.emit({ "@type": "updateAuthorizationState", authorization_state: { "@type": "authorizationStateReady" } });
+  app.emit({ "@type": "chat", id: 321, title: "Private",
+    positions: [{ order: 1, list: { "@type": "chatListMain" } }] });
+  app.get("chats").children[0].click();
+  app.get("ghost-mode").checked = true;
+  app.get("ghost-mode").listeners.get("change")();
+  assert.equal(app.get("disable-read-receipts").checked, true);
+  const originalReadCalls = app.sends("viewMessages").length;
+  const msg = { id: 400, chat_id: 321, date: 1750000000, is_outgoing: false,
+    content: {"@type":"messageText",text:{text:"original text"}} };
+  app.emit({"@type":"updateNewMessage",message:msg});
+  assert.equal(app.sends("viewMessages").length,originalReadCalls,
+    "Ghost mode must never issue a viewMessages request");
+  app.emit({"@type":"updateDeleteMessages",chat_id:321,message_ids:[400]});
+  assert.equal(app.get("ghost-journal-list").children[0].textContent,
+    "Няма запазени текстове в този разговор.");
+
+  app.get("archive-deleted").checked = true;
+  app.get("archive-deleted").listeners.get("change")();
+  app.emit({"@type":"updateNewMessage",message:{...msg,id:401}});
+  app.emit({"@type":"updateMessageContent",chat_id:321,message_id:401,
+    new_content:{"@type":"messageText",text:{text:"edited text"}}});
+  app.emit({"@type":"updateDeleteMessages",chat_id:321,message_ids:[401]});
+  const entries = app.get("ghost-journal-list").children;
+  assert.equal(entries.length,2);
+  assert.equal(entries[0].children[1].textContent,"edited text");
+  assert.equal(entries[1].children[1].textContent,"original text");
+  app.get("streamer-mode").checked=true;
+  app.get("streamer-mode").listeners.get("change")();
+  assert.equal(app.get("ghost-journal-list").children[0].children[1].textContent,
+    "Съобщението е скрито");
+  app.get("streamer-mode").checked=false;
+  app.get("streamer-mode").listeners.get("change")();
+  app.get("ghost-journal-clear").click();
+  assert.equal(app.get("ghost-journal-list").children[0].textContent,
+    "Няма запазени текстове в този разговор.");
+  app.emit({"@type":"updateNewMessage",message:{...msg,id:402}});
+  app.emit({"@type":"updateDeleteMessages",chat_id:321,message_ids:[402]});
+  assert.equal(app.get("ghost-journal-list").children.length,1);
+  app.emit({ "@type":"updateAuthorizationState",
+    authorization_state: {"@type":"authorizationStateClosed"}});
+  assert.equal(app.get("archive-deleted").checked,false);
+  assert.equal(app.get("ghost-journal-list").children[0].textContent,
+    "Няма запазени текстове в този разговор.");
 });
