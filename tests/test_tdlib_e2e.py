@@ -168,6 +168,7 @@ class TDLIBE2ETests(unittest.TestCase):
         from types import SimpleNamespace
         from unittest.mock import patch
         from time import time
+        import hashlib
 
         marker = "DGTEST-0123456789abcdef"
         expected = probe.expected_text(marker)
@@ -226,6 +227,7 @@ class TDLIBE2ETests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             library = Path(temp) / "tdjson-test-fixture.bin"
             library.write_bytes(b"synthetic stub: NEVER load this as real tdjson")
+            pinned = hashlib.sha256(library.read_bytes()).hexdigest()
             for mode, peer, expected_result in [
                 ("send", 222, "message_send_succeeded"),
                 ("receive", 111, "message_received"),
@@ -233,7 +235,8 @@ class TDLIBE2ETests(unittest.TestCase):
             ]:
                 client = SimulatedTDLib(mode)
                 args = SimpleNamespace(data_dir=str(Path(temp).resolve() / mode),
-                    library=str(library), production=False, api_id=123,
+                    library=str(library), library_sha256=pinned,
+                    production=False, api_id=123,
                     marker=marker if mode != "identify" else "",
                     mode=mode, peer_user_id=peer, timeout=30)
                 with (patch.object(probe, "NativeTDLib", return_value=client),
@@ -250,7 +253,8 @@ class TDLIBE2ETests(unittest.TestCase):
                     self.assertFalse(result["message_send_succeeded"])
             client = SimulatedTDLib("receive", private=False)
             args = SimpleNamespace(data_dir=str(Path(temp).resolve() / "reject"),
-                library=str(library), production=False, api_id=123,
+                library=str(library), library_sha256=pinned,
+                production=False, api_id=123,
                 marker=marker, mode="receive", peer_user_id=111, timeout=30)
             with (patch.object(probe, "NativeTDLib", return_value=client),
                   patch.object(probe.getpass, "getpass",
