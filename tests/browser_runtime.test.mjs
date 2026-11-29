@@ -109,7 +109,7 @@ test("TDWeb accepts only bounded global search and excludes secret-chat methods"
   for(const invalid of [
     {...req,query:" "},{...req,limit:101},{...req,offset:"x".repeat(2049)},
     {...req,filter:{"@type":"searchMessagesFilterPhoto"}},
-    {...req,min_date:1},{...req,offset:"bad\\nvalue"},
+    {...req,min_date:1},{...req,offset:"bad"+String.fromCharCode(10)+"value"},
   ])assert.throws(()=>validateBrowserRequest(invalid),/search/);
   const runtime=ready();
   await runtime.tauri.invoke("telegram_send",{request:req});
