@@ -755,8 +755,10 @@ class _ChatScreenState extends State<ChatScreen> {
   bool _typingStarted = false;
 
   Future<void> _insertSpotifyLink() async {
-    if(widget.controller.streamerMask || 
-       widget.controller.activeChatId!=widget.chatId)return;
+    if (widget.controller.streamerMask ||
+        widget.controller.activeChatId != widget.chatId) {
+      return;
+    }
     final field=TextEditingController();
     String? submitted;
     try{
@@ -791,9 +793,11 @@ class _ChatScreenState extends State<ChatScreen> {
         content:Text(AppLanguage.t('Spotify линкът е добавен само в черновата. Изпращането е ръчно.')),
       ));
     }catch(_){
-      if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content:Text(AppLanguage.t('Невалиден официален Spotify линк.')),
-      ));
+      if (mounted) {
+        ScaffoldMessenger.of(this.context).showSnackBar(SnackBar(
+          content: Text(AppLanguage.t('Невалиден официален Spotify линк.')),
+        ));
+      }
     }finally{
       // Dispose only after the route closes and its TextField is unmounted.
       field.dispose();
@@ -1126,12 +1130,12 @@ class _ChatScreenState extends State<ChatScreen> {
                       try{
                         final id=await widget.controller.createSecretChatFromPrivate(widget.chatId);
                         if(!mounted)return;
-                        Navigator.of(context).pushReplacement(MaterialPageRoute<void>(
+                        Navigator.of(this.context).pushReplacement(MaterialPageRoute<void>(
                           builder:(_)=>ChatScreen(controller:widget.controller,chatId:id),
                         ));
                       }catch(err){
                         if(!mounted)return;
-                        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:
+                        ScaffoldMessenger.of(this.context).showSnackBar(SnackBar(content:
                           Text(AppLanguage.t('Неуспешно създаване на тайна беседа.'))));
                       }
                     },
