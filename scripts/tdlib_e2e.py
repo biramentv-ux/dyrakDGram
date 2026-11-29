@@ -14,10 +14,12 @@ import ctypes
 from datetime import datetime, timezone
 import getpass
 import hashlib
+import hmac
 import json
 import os
 from pathlib import Path
 import secrets
+import stat
 import sys
 import time
 
@@ -26,12 +28,20 @@ DEFAULT_TIMEOUT = 180
 
 
 def safe_state_root(root: Path, production: bool) -> Path:
-    if not root.is_absolute() or root.is_symlink():
-        raise ValueError("Use an absolute, non-symlink state directory")
+    # Path.resolve() also catches symlinked ancestors, not just root itself.
+    if not root.is_absolute() or root != root.resolve(strict=False):
+        raise ValueError("Use an absolute canonical non-symlink state directory")
+    root.mkdir(parents=True, exist_ok=True, mode=0o700)
     chosen = root / ("production-dc" if production else "test-dc")
     if chosen.is_symlink():
         raise ValueError("Refusing symbolic-link TDLib state directory")
     chosen.mkdir(parents=True, exist_ok=True, mode=0o700)
+    if not root.is_dir() or not chosen.is_dir():
+        raise ValueError("TDLib state root must be a private directory")
+    if os.name != "nt":
+        for folder in (root, chosen):
+            if stat.S_IMODE(folder.stat().st_mode) & 0o077:
+                raise ValueError("TDLib state directory must be owner-only (chmod 700)")
     return chosen
 
 
@@ -39,11 +49,21 @@ def database_key(root: Path, password: str) -> str:
     if len(password) < 12:
         raise ValueError("Local database passphrase must contain at least 12 characters")
     path = root / "e2e.salt"
+    if path.is_symlink():
+        raise ValueError("Refusing symlinked TDLib database salt")
+    nofollow = getattr(os, "O_NOFOLLOW", 0)
     try:
-        salt = path.read_bytes()
+        fd = os.open(path, os.O_RDONLY | nofollow)
+        with os.fdopen(fd, "rb") as reader:
+            info = os.fstat(reader.fileno())
+            if not stat.S_ISREG(info.st_mode):
+                raise ValueError("TDLib database salt is not a regular file")
+            if os.name != "nt" and stat.S_IMODE(info.st_mode) & 0o077:
+                raise ValueError("TDLib salt must be owner-only (chmod 600)")
+            salt = reader.read(17)
     except FileNotFoundError:
         salt = secrets.token_bytes(16)
-        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | nofollow, 0o600)
         with os.fdopen(fd, "wb") as writer:
             writer.write(salt)
             writer.flush()
@@ -57,8 +77,9 @@ def database_key(root: Path, password: str) -> str:
 
 class NativeTDLib:
     def __init__(self, path: Path):
-        if not path.is_absolute() or not path.is_file():
-            raise ValueError("--library must be an existing absolute file path")
+        if (not path.is_absolute() or not path.is_file()
+                or path != path.resolve(strict=True)):
+            raise ValueError("--library must be a canonical absolute non-symlink file path")
         lib = ctypes.CDLL(str(path))
         self.create = lib.td_json_client_create
         self.create.argtypes = []
@@ -146,20 +167,86 @@ def next_auth_action(state: str, *, api_id: int, api_hash: str, key: str,
     return None
 
 
-def message_matches(event: dict, marker: str) -> bool:
+def expected_text(marker: str) -> str:
+    """A full fixed-format probe body, never a substring of unrelated chat text."""
+    return "DyrakDGram controlled delivery check " + marker
+
+
+def message_matches(event: dict, marker: str, *,
+                    peer_user_id: int, started_at: int) -> bool:
+    """Incoming candidate, still requiring private-chat identity verification."""
     if event.get("@type") != "updateNewMessage":
         return False
-    message = event.get("message", {})
-    if message.get("is_outgoing", False):
+    message = event.get("message")
+    if not isinstance(message, dict) or message.get("is_outgoing") is not False:
         return False
-    content = message.get("content", {})
-    return content.get("@type") == "messageText" and marker in content.get("text", {}).get("text", "")
+    sender = message.get("sender_id")
+    if (not isinstance(sender, dict)
+            or sender.get("@type") != "messageSenderUser"
+            or sender.get("user_id") != peer_user_id):
+        return False
+    if (not isinstance(message.get("chat_id"), int)
+            or isinstance(message["chat_id"], bool) or message["chat_id"] == 0
+            or not isinstance(message.get("date"), int)
+            or isinstance(message["date"], bool)
+            or message["date"] < started_at - 30
+            or message["date"] > int(time.time()) + 30):
+        return False
+    content = message.get("content")
+    return (isinstance(content, dict)
+            and content.get("@type") == "messageText"
+            and isinstance(content.get("text"), dict)
+            and content["text"].get("text") == expected_text(marker))
+
+
+def send_ack_matches(event: dict, *, chat_id: int, marker: str,
+                     pending_id: int | None = None) -> bool:
+    """Only the exact outgoing message (and optional TDLib old ID) is proof."""
+    if event.get("@type") != "updateMessageSendSucceeded":
+        return False
+    message = event.get("message")
+    if not isinstance(message, dict) or message.get("is_outgoing") is not True:
+        return False
+    if (message.get("chat_id") != chat_id
+            or not isinstance(message.get("id"), int)
+            or isinstance(message["id"], bool) or message["id"] == 0):
+        return False
+    if pending_id is not None and event.get("old_message_id") != pending_id:
+        return False
+    content = message.get("content")
+    return (isinstance(content, dict)
+            and content.get("@type") == "messageText"
+            and isinstance(content.get("text"), dict)
+            and content["text"].get("text") == expected_text(marker))
+
+
+def private_chat_matches(event: dict, chat_id: int, peer_user_id: int) -> bool:
+    """Confirm the received probe belongs to an official one-to-one cloud chat."""
+    chat_type = event.get("type")
+    return (event.get("@type") == "chat"
+            and event.get("id") == chat_id
+            and isinstance(chat_type, dict)
+            and chat_type.get("@type") == "chatTypePrivate"
+            and chat_type.get("user_id") == peer_user_id)
 
 
 def run(args) -> dict:
-    root = safe_state_root(Path(args.data_dir), args.production)
     library = Path(args.library)
-    lib_digest = hashlib.sha256(library.read_bytes()).hexdigest()
+    if (not library.is_absolute() or not library.is_file()
+            or library != library.resolve(strict=True)):
+        raise ValueError("Official TDLib path must be an absolute canonical regular file")
+    expected_hash = args.library_sha256
+    if (not isinstance(expected_hash, str) or len(expected_hash) != 64
+            or any(ch not in "0123456789abcdefABCDEF" for ch in expected_hash)):
+        raise ValueError("A pinned verified official TDLib --library-sha256 is required")
+    digest = hashlib.sha256()
+    with library.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    lib_digest = digest.hexdigest()
+    if not hmac.compare_digest(lib_digest, expected_hash.lower()):
+        raise ValueError("Native TDLib SHA-256 mismatches trusted pinned digest")
+    root = safe_state_root(Path(args.data_dir), args.production)
     passphrase = getpass.getpass("Local TEST database passphrase (not stored): ")
     key = database_key(root, passphrase)
     del passphrase
@@ -181,6 +268,10 @@ def run(args) -> dict:
     chat_id = None
     sending = False
     my_id = None
+    pending_send_id = None
+    early_send_success: list[dict] = []
+    receive_candidate_chat_id = None
+    receiver_ready_at = None
     try:
         client.send("getAuthorizationState", extra="probe-auth")
         deadline = time.monotonic() + args.timeout
@@ -196,6 +287,7 @@ def run(args) -> dict:
                 if state == "authorizationStateReady":
                     result["auth_ready"] = True
                     ready = True
+                    receiver_ready_at = int(time.time())
                     client.send("getMe", extra="probe-get-me")
                     continue
                 action = next_auth_action(state, api_id=api_id, api_hash=api_hash,
@@ -204,15 +296,20 @@ def run(args) -> dict:
                     client.send(action[0], extra="probe-auth-action", **action[1])
                 continue
             if event.get("@type") == "error":
-                code = event.get("code", "?")
-                # Do not include the raw server error string or request in logs.
+                # Do not include Telegram's raw error text or sent plaintext.
+                code = event.get("code")
+                code = code if isinstance(code, int) and not isinstance(code, bool) else -1
                 raise RuntimeError(f"TDLib returned an error (numeric code: {code})")
             if ready and event.get("@extra") == "probe-get-me" and event.get("@type") == "user":
                 my_id = event.get("id")
+                if (not isinstance(my_id, int) or isinstance(my_id, bool)
+                        or my_id <= 0 or my_id == args.peer_user_id):
+                    raise ValueError("Expected two distinct authorized Telegram accounts")
                 print("Controlled account's Telegram user ID:", my_id)
+                if args.mode == "identify":
+                    # Intentionally no E2E success flag in identity-only mode.
+                    break
                 if args.mode == "send":
-                    if my_id == args.peer_user_id:
-                        raise ValueError("Sender and receiver account must differ")
                     client.send("createPrivateChat", extra="probe-private-chat",
                                 user_id=args.peer_user_id, force=True)
                 elif args.mode == "receive":
@@ -226,16 +323,65 @@ def run(args) -> dict:
                             chat_id=chat_id, input_message_content={
                                 "@type": "inputMessageText",
                                 "text": {"@type": "formattedText",
-                                         "text": "DyrakDGram controlled delivery check " + args.marker,
+                                         "text": expected_text(args.marker),
                                          "entities": []}})
                 sending = True
                 continue
+            if (args.mode == "send" and sending
+                    and event.get("@extra") == "probe-send"):
+                # The reply carries the pending message's ID, which must
+                # match updateMessageSendSucceeded.old_message_id. An early
+                # update is buffered until the matching request response.
+                message = event if event.get("@type") == "message" else None
+                if (not isinstance(message, dict)
+                        or message.get("chat_id") != chat_id
+                        or message.get("is_outgoing") is not True
+                        or not isinstance(message.get("id"), int)
+                        or isinstance(message["id"], bool) or message["id"] == 0
+                        or message.get("content", {}).get("@type") != "messageText"
+                        or message["content"].get("text", {}).get("text")
+                           != expected_text(args.marker)):
+                    raise RuntimeError("TDLib did not acknowledge the expected outgoing probe")
+                pending_send_id = message["id"]
+                if any(send_ack_matches(item, chat_id=chat_id,
+                                        marker=args.marker, pending_id=pending_send_id)
+                       for item in early_send_success):
+                    result["message_send_succeeded"] = True
+                    break
+                early_send_success.clear()
+                continue
             if args.mode == "send" and sending and event.get("@type") == "updateMessageSendSucceeded":
-                result["message_send_succeeded"] = True
-                break
+                if pending_send_id is None:
+                    if send_ack_matches(event, chat_id=chat_id, marker=args.marker):
+                        if len(early_send_success) >= 4:
+                            raise RuntimeError("Too many unmatched TDLib send acknowledgments")
+                        early_send_success.append(event)
+                elif send_ack_matches(event, chat_id=chat_id,
+                                      marker=args.marker, pending_id=pending_send_id):
+                    result["message_send_succeeded"] = True
+                    break
+                continue
             if args.mode == "send" and sending and event.get("@type") == "updateMessageSendFailed":
-                raise RuntimeError("TDLib reported message-send failure")
-            if args.mode == "receive" and my_id and message_matches(event, args.marker):
+                if pending_send_id is not None and event.get("old_message_id") == pending_send_id:
+                    raise RuntimeError("TDLib reported controlled message-send failure")
+                continue
+            if (args.mode == "receive" and my_id
+                    and receive_candidate_chat_id is None
+                    and message_matches(event, args.marker,
+                                        peer_user_id=args.peer_user_id,
+                                        started_at=receiver_ready_at)):
+                # A sender ID and exact nonce still aren't proof of a
+                # one-to-one chat; verify the chat via official TDLib.
+                receive_candidate_chat_id = event["message"]["chat_id"]
+                client.send("getChat", extra="probe-verify-private",
+                            chat_id=receive_candidate_chat_id)
+                continue
+            if (args.mode == "receive" and receive_candidate_chat_id is not None
+                    and event.get("@extra") == "probe-verify-private"
+                    and event.get("@type") == "chat"):
+                if not private_chat_matches(event, receive_candidate_chat_id,
+                                            args.peer_user_id):
+                    raise RuntimeError("Unexpected chat identity in received E2E probe")
                 result["message_received"] = True
                 break
         else:
@@ -248,22 +394,28 @@ def run(args) -> dict:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Human-controlled official TDLib test-server send/receive probe")
+    parser = argparse.ArgumentParser(description="Human-controlled official TDLib test-server identity and send/receive probe")
     parser.add_argument("--library", required=True, help="Absolute path to verified official native TDLib")
+    parser.add_argument("--library-sha256", required=True, help="Trusted, independently verified official TDLib SHA-256")
     parser.add_argument("--data-dir", required=True, help="Absolute *unique* state root for this test account")
     parser.add_argument("--api-id", type=int, default=0, help="Public API ID; API hash is always prompted")
-    parser.add_argument("--mode", choices=["send", "receive"], required=True)
-    parser.add_argument("--peer-user-id", type=int, default=0, help="Receiver's numeric user ID, required for sender")
-    parser.add_argument("--marker", required=True, help="Shared, non-secret test marker (no private messages)")
+    parser.add_argument("--mode", choices=["identify", "send", "receive"], required=True)
+    parser.add_argument("--peer-user-id", type=int, default=0,
+                        help="The OTHER controlled account's numeric user ID (send/receive)")
+    parser.add_argument("--marker", default="", help="DGTEST- plus 16-32 random hexadecimal characters (send/receive)")
     parser.add_argument("--timeout", type=int, default=DEFAULT_TIMEOUT)
     parser.add_argument("--production", action="store_true",
                         help="Explicitly use production Telegram, never enabled by default")
     parser.add_argument("--evidence", help="Optional output JSON path; no credentials or message contents included")
     args = parser.parse_args()
-    if not args.marker.startswith("DGTEST-") or len(args.marker) > 80 or not args.marker.isascii():
-        parser.error("Use an ASCII marker starting with DGTEST-, maximum 80 characters")
-    if args.mode == "send" and args.peer_user_id <= 0:
-        parser.error("Sender requires --peer-user-id from a different controlled account")
+    import re
+    if args.mode != "identify":
+        if not re.fullmatch(r"DGTEST-[A-Fa-f0-9]{16,32}", args.marker):
+            parser.error("Use DGTEST- followed by 16-32 randomly generated hexadecimal characters")
+        if args.peer_user_id <= 0:
+            parser.error("Both sender and receiver require the OTHER account's --peer-user-id")
+    elif args.marker or args.peer_user_id:
+        parser.error("Identity-only mode takes neither --marker nor --peer-user-id")
     if args.timeout < 30 or args.timeout > 900:
         parser.error("Timeout must be between 30 and 900 seconds")
     if args.production:
@@ -275,13 +427,16 @@ def main() -> int:
     except (OSError, ValueError, RuntimeError, TimeoutError, KeyError) as err:
         print("PROBE FAILED:", type(err).__name__, str(err), file=sys.stderr)
         return 1
-    print("PROBE PASS:", outcome["mode"], json.dumps(outcome, sort_keys=True))
+    prefix = "IDENTITY ONLY (not E2E):" if args.mode == "identify" else "PROBE PASS:"
+    print(prefix, outcome["mode"], json.dumps(outcome, sort_keys=True))
     if args.evidence:
         path = Path(args.evidence)
         if not path.is_absolute() or path.is_symlink():
             print("Evidence output must be an absolute regular path, not a symlink", file=sys.stderr)
             return 2
-        out = {**outcome, "marker_sha256": hashlib.sha256(args.marker.encode()).hexdigest()}
+        out = {**outcome}
+        if args.marker:
+            out["marker_sha256"] = hashlib.sha256(args.marker.encode()).hexdigest()
         fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
         with os.fdopen(fd, "w", encoding="utf-8") as writer:
             json.dump(out, writer, indent=2, ensure_ascii=False)
