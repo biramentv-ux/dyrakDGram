@@ -1,0 +1,6 @@
+unsloth-tmp/
+node_modules/
+AppData/
+Google/
+.rustup/
+web/.vercel/

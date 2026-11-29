@@ -1,0 +1,36 @@
+{
+  "name": "UnlockStarsContentPlugin",
+  "version": "3.0.0",
+  "author": "dyrakDGram Team",
+  "description": "Comprehensive fake stars generator, finder and transaction creator with full coverage for all Telegram Stars operations",
+  "enabled": true,
+  "category": "stars",
+  "dependencies": [],
+  "configuration": {
+    "auto_unlock": true,
+    "max_stars_per_transaction": 1000,
+    "min_stars_per_transaction": 10,
+    "auto_rotate_values": true,
+    "transaction_interval_ms": 500,
+    "generation_strategies": ["linear", "random", "pattern_based", "incremental"]
+  },
+  "api_methods": [
+    "findStarTransactions",
+    "createFakeTransaction",
+    "generateFakeStars",
+    "unlockContent",
+    "getBalance",
+    "updateBalance",
+    "analyzePatterns",
+    "replicatePattern"
+  ],
+  "features": [
+    "Comprehensive star transaction finding",
+    "Multiple fake star generation strategies",
+    "Real-time balance manipulation",
+    "Pattern analysis and replication",
+    "Automatic content unlocking",
+    "Transaction history management",
+    "Advanced monitoring system"
+  ]
+}
