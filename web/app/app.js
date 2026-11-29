@@ -841,6 +841,118 @@ function showReply() {
   $("reply-label").textContent = replyTo ? tr("Отговор на: ") + (streamerMode ? tr("скрито съобщение") : replyTo.summary) : "";
 }
 
+// Global TDLib search is cloud search. Official Secret Chats are deliberately excluded.
+function resetGlobalSearch(clearQuery=false) {
+  globalSearchEpoch++;
+  globalSearchPending=false;
+  globalSearchCursor="";
+  globalSearchQuery="";
+  globalSearchMessageIds.clear();
+  pendingGlobalOpen=null;
+  $("global-search-results").replaceChildren();
+  $("global-search-results").hidden=true;
+  $("global-search-more").hidden=true;
+  $("global-search-more").disabled=true;
+  $("global-search-status").textContent="";
+  if(clearQuery)$("global-search-query").value="";
+}
+async function fetchGlobalSearchPage(first=false) {
+  if(currentState!=="authorizationStateReady"||profileSwitchPending||streamerMode||
+      globalSearchPending||!globalSearchQuery||(!first&&!globalSearchCursor))return;
+  const epoch=globalSearchEpoch;
+  const offset=first?"":globalSearchCursor;
+  globalSearchPending=true;
+  $("global-search-more").disabled=true;
+  $("global-search-status").textContent=tr("Търсене в Telegram…");
+  try {
+    await request("searchMessages",{query:globalSearchQuery,
+      offset,limit:40,min_date:0,max_date:0},"global-search:"+epoch);
+  }catch(_){
+    if(epoch===globalSearchEpoch){
+      globalSearchPending=false;
+      $("global-search-status").textContent=tr("Общото търсене не успя.");
+      $("global-search-more").disabled=!globalSearchCursor;
+    }
+  }
+}
+function startGlobalSearch(event) {
+  event?.preventDefault?.();
+  if(currentState!=="authorizationStateReady"||streamerMode||profileSwitchPending)return;
+  const query=$("global-search-query").value.trim();
+  if(Array.from(query).length<2||Array.from(query).length>200||/[\x00-\x1f\x7f]/.test(query)){
+    $("global-search-status").textContent=tr("Въведи между 2 и 200 символа.");
+    return;
+  }
+  resetGlobalSearch();
+  globalSearchQuery=query;
+  $("global-search-results").hidden=false;
+  fetchGlobalSearchPage(true);
+}
+function openGlobalSearchResult(message) {
+  if(streamerMode||profileSwitchPending||currentState!=="authorizationStateReady"||
+     !Number.isSafeInteger(message?.chat_id)||!Number.isSafeInteger(message?.id))return;
+  const chat=chats.get(message.chat_id);
+  if(chat){
+    openChat(chat);
+    addMessage(message);
+    renderMessages();
+  }else{
+    pendingGlobalOpen={message,epoch:globalSearchEpoch};
+    request("getChat",{chat_id:message.chat_id},
+      "global-open:"+globalSearchEpoch+":"+message.chat_id).catch(()=>{
+        pendingGlobalOpen=null;
+        $("global-search-status").textContent=tr("Не може да се отвори разговорът.");
+      });
+  }
+}
+function renderGlobalSearchResults(found,extra) {
+  const match=/^global-search:(\d+)$/.exec(extra);
+  if(!match||Number(match[1])!==globalSearchEpoch||streamerMode||
+      currentState!=="authorizationStateReady"||!globalSearchPending)return;
+  globalSearchPending=false;
+  const results=Array.isArray(found.messages)?found.messages:[];
+  const target=$("global-search-results");
+  target.hidden=false;
+  for(const message of results){
+    if(!Number.isSafeInteger(message?.chat_id)||
+       !Number.isSafeInteger(message?.id))continue;
+    const key=String(message.chat_id)+":"+String(message.id);
+    if(globalSearchMessageIds.has(key))continue;
+    globalSearchMessageIds.add(key);
+    const button=document.createElement("button");
+    button.type="button";
+    button.className="global-search-hit";
+    const title=document.createElement("strong");
+    title.textContent=chats.get(message.chat_id)?.title||
+      tr("Разговор ")+String(message.chat_id);
+    const preview=document.createElement("span");
+    preview.textContent=(readText(message)||tr("[друг тип съдържание]")).slice(0,320);
+    button.append(title,preview);
+    button.addEventListener("click",()=>openGlobalSearchResult(message));
+    target.append(button);
+  }
+  const next=typeof found.next_offset==="string" &&
+    found.next_offset.length<=2048 ? found.next_offset : "";
+  globalSearchCursor=next;
+  $("global-search-more").hidden=!next;
+  $("global-search-more").disabled=!next;
+  $("global-search-status").textContent=globalSearchMessageIds.size
+    ?tr("Намерени съобщения: ")+globalSearchMessageIds.size
+    :tr("Няма резултати. Тайните беседи не участват в общото търсене.");
+}
+async function createNativeSecretChat(){
+  const chat=chats.get(activeChat);
+  if(!window.__TAURI__?.tauri?.invoke||profileSwitchPending||
+    currentState!=="authorizationStateReady"||
+    chat?.type?.["@type"]!=="chatTypePrivate"||
+    !Number.isSafeInteger(chat.type.user_id)||chat.type.user_id<=0)return;
+  if(!confirm(tr("Да започна отделна Telegram тайна беседа с този контакт? Криптирането от край до край важи само в официалната тайна беседа на устройствата участници.")))return;
+  try{
+    await request("createNewSecretChat",{user_id:chat.type.user_id},
+      "secret-create:"+chat.type.user_id);
+  }catch(_){toast(tr("Неуспешно създаване на тайна беседа."));}
+}
+
 function clearMessageSearch() {
   $("search-results").hidden = true;
   $("search-results").replaceChildren();
