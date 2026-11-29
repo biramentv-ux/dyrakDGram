@@ -115,7 +115,8 @@ class _SignedWasmManagerPageState extends State<SignedWasmManagerPage> {
   Future<void> _revokeSigner(SignedWasmInfo info) async {
     final yes=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
       title:const I18nText('Блокиране на издател'),
-      content:I18nText('Да блокирам ${info.signer} до приключване на сесията?'),
+      content:Text(AppLanguage.t('Да блокирам {signer} до приключване на сесията?',
+        {'signer': info.signer})),
       actions:[
         TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const I18nText('Не')),
         FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const I18nText('Блокирай')),
@@ -169,7 +170,9 @@ class _SignedWasmManagerPageState extends State<SignedWasmManagerPage> {
           padding:const EdgeInsets.all(8),child:Column(
           crossAxisAlignment:CrossAxisAlignment.start,children:[
           I18nText('${info.id} v${info.version}',style:Theme.of(context).textTheme.titleMedium),
-          I18nText('Подписал: ${info.signer}\nРазрешение: ${info.granted?"АКТИВНО":"ОТНЕТО"}'),
+          Text(AppLanguage.t('Подписал: ') + info.signer + '\n' +
+               AppLanguage.t('Разрешение: ') +
+               AppLanguage.t(info.granted ? 'АКТИВНО' : 'ОТНЕТО')),
           Wrap(spacing:6,children:[
             OutlinedButton(onPressed:info.granted?()=>_revoke(info.id):null,
               child:const I18nText('Отнеми разрешението')),
