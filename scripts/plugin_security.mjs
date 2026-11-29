@@ -61,7 +61,7 @@ export function verifyPluginPackage({manifest, payload, policy, grants, platform
     'payload_sha256', 'signer_key_id', 'signature_ed25519']);
   if (manifest.schema_version !== 2 ||
       !['data_only', 'wasm_pure'].includes(manifest.execution_kind)) {
-    throw Error('Unknown or unreviewed executable plugin kind');
+    throw Error('Executable/unreviewed plugin kind is blocked');
   }
   if (manifest.execution_kind === 'wasm_pure' &&
       !['windows', 'macos', 'linux'].includes(platform)) {
