@@ -22,9 +22,13 @@ void main() {
     try {
       await transport.start();
       final message = await result.timeout(const Duration(seconds: 40));
-      final state = message['@type'] == 'updateAuthorizationState'
-          ? (message['authorization_state'] as Map?)?['@type']
-          : message['@type'];
+      final dynamic state;
+      if (message['@type'] == 'updateAuthorizationState') {
+        final auth = message['authorization_state'];
+        state = auth is Map ? auth['@type'] : null;
+      } else {
+        state = message['@type'];
+      }
       expect(state, isNotNull);
       expect(state.toString(), startsWith('authorizationState'));
     } finally {
