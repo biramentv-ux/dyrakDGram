@@ -224,6 +224,10 @@ def run(args) -> dict:
     chat_id = None
     sending = False
     my_id = None
+    pending_send_id = None
+    early_send_success: list[dict] = []
+    receive_candidate_chat_id = None
+    receiver_ready_at = None
     try:
         client.send("getAuthorizationState", extra="probe-auth")
         deadline = time.monotonic() + args.timeout
@@ -239,6 +243,7 @@ def run(args) -> dict:
                 if state == "authorizationStateReady":
                     result["auth_ready"] = True
                     ready = True
+                    receiver_ready_at = int(time.time())
                     client.send("getMe", extra="probe-get-me")
                     continue
                 action = next_auth_action(state, api_id=api_id, api_hash=api_hash,
@@ -247,15 +252,17 @@ def run(args) -> dict:
                     client.send(action[0], extra="probe-auth-action", **action[1])
                 continue
             if event.get("@type") == "error":
-                code = event.get("code", "?")
-                # Do not include the raw server error string or request in logs.
+                # Do not include Telegram's raw error text or sent plaintext.
+                code = event.get("code")
+                code = code if isinstance(code, int) and not isinstance(code, bool) else -1
                 raise RuntimeError(f"TDLib returned an error (numeric code: {code})")
             if ready and event.get("@extra") == "probe-get-me" and event.get("@type") == "user":
                 my_id = event.get("id")
+                if (not isinstance(my_id, int) or isinstance(my_id, bool)
+                        or my_id <= 0 or my_id == args.peer_user_id):
+                    raise ValueError("Expected two distinct authorized Telegram accounts")
                 print("Controlled account's Telegram user ID:", my_id)
                 if args.mode == "send":
-                    if my_id == args.peer_user_id:
-                        raise ValueError("Sender and receiver account must differ")
                     client.send("createPrivateChat", extra="probe-private-chat",
                                 user_id=args.peer_user_id, force=True)
                 elif args.mode == "receive":
@@ -269,16 +276,68 @@ def run(args) -> dict:
                             chat_id=chat_id, input_message_content={
                                 "@type": "inputMessageText",
                                 "text": {"@type": "formattedText",
-                                         "text": "DyrakDGram controlled delivery check " + args.marker,
+                                         "text": expected_text(args.marker),
                                          "entities": []}})
                 sending = True
                 continue
+            if (args.mode == "send" and sending
+                    and event.get("@extra") == "probe-send"):
+                # The reply carries the pending message's ID, which must
+                # match updateMessageSendSucceeded.old_message_id. An early
+                # update is buffered until the matching request response.
+                message = event if event.get("@type") == "message" else None
+                if (not isinstance(message, dict)
+                        or message.get("chat_id") != chat_id
+                        or message.get("is_outgoing") is not True
+                        or not isinstance(message.get("id"), int)
+                        or isinstance(message["id"], bool) or message["id"] == 0
+                        or message.get("content", {}).get("@type") != "messageText"
+                        or message["content"].get("text", {}).get("text")
+                           != expected_text(args.marker)):
+                    raise RuntimeError("TDLib did not acknowledge the expected outgoing probe")
+                pending_send_id = message["id"]
+                if any(send_ack_matches(item, chat_id=chat_id,
+                                        marker=args.marker, pending_id=pending_send_id)
+                       for item in early_send_success):
+                    result["message_send_succeeded"] = True
+                    break
+                early_send_success.clear()
+                continue
             if args.mode == "send" and sending and event.get("@type") == "updateMessageSendSucceeded":
-                result["message_send_succeeded"] = True
-                break
+                if pending_send_id is None:
+                    if send_ack_matches(event, chat_id=chat_id, marker=args.marker):
+                        if len(early_send_success) >= 4:
+                            raise RuntimeError("Too many unmatched TDLib send acknowledgments")
+                        early_send_success.append(event)
+                elif send_ack_matches(event, chat_id=chat_id,
+                                      marker=args.marker, pending_id=pending_send_id):
+                    result["message_send_succeeded"] = True
+                    break
+                continue
             if args.mode == "send" and sending and event.get("@type") == "updateMessageSendFailed":
-                raise RuntimeError("TDLib reported message-send failure")
-            if args.mode == "receive" and my_id and message_matches(event, args.marker):
+                if pending_send_id is not None and event.get("old_message_id") == pending_send_id:
+                    raise RuntimeError("TDLib reported controlled message-send failure")
+                continue
+            if (args.mode == "receive" and my_id
+                    and receive_candidate_chat_id is None
+                    and message_matches(event, args.marker,
+                                        peer_user_id=args.peer_user_id,
+                                        started_at=receiver_ready_at)):
+                # A sender ID and exact nonce still aren't proof of a
+                # one-to-one chat; verify the chat via official TDLib.
+                receive_candidate_chat_id = event["message"]["chat_id"]
+                client.send("getChat", extra="probe-verify-private",
+                            chat_id=receive_candidate_chat_id)
+                continue
+            if (args.mode == "receive" and receive_candidate_chat_id is not None
+                    and event.get("@extra") == "probe-verify-private"
+                    and event.get("@type") == "chat"):
+                chat_type = event.get("type")
+                if (event.get("id") != receive_candidate_chat_id
+                        or not isinstance(chat_type, dict)
+                        or chat_type.get("@type") != "chatTypePrivate"
+                        or chat_type.get("user_id") != args.peer_user_id):
+                    raise RuntimeError("Unexpected chat identity in received E2E probe")
                 result["message_received"] = True
                 break
         else:
