@@ -38,7 +38,9 @@ test('six separate trusted Ed25519 reports are required for dependency approval'
 
 test('tampering, wrong SHA, revoked key and untrusted reviewer fail closed',()=>{
   const {trust,reviews,signPlatform}=approvedFixture();
-  reviews.reviews[0].platform='ios';
+  // Sign the duplicate platform with a valid signature so duplicate detection
+  // is tested independently of Ed25519 tamper detection.
+  reviews.reviews[0]=signPlatform('ios');
   assert.throws(()=>verifyDependencyReviewReceipts(reviews,trust,sha,{hashFile:()=>hash}),/duplicate/i);
   reviews.reviews[0]=signPlatform('windows');
   reviews.reviews[0].report_sha256='f'.repeat(64);
