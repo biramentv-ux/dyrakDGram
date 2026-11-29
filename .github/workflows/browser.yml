@@ -27,6 +27,8 @@ jobs:
           node --check web/app/spotify_links.js
           node --check scripts/build_browser.mjs
           node --check scripts/serve_browser.mjs
+          node --check scripts/stage_github_pages.mjs
+          node --check tests/github_pages_chromium.test.mjs
       - name: Verify Bulgarian, English and Russian translations and browser safety
         run: |
           python3 scripts/generate_i18n.py --check
@@ -34,6 +36,8 @@ jobs:
           node --check web/app/i18n.js
           node --check web/app/i18n_packs.js
           node --test tests/i18n_browser.test.mjs
+      - name: Test safe GitHub Pages project-root publishing and custom-domain safeguards
+        run: node --test tests/github_pages_publish.test.mjs
       - name: Test official Spotify share-link handling without credentials or downloads
         run: node --test tests/spotify_links.test.mjs
       - name: Verify isolated public static hosting and CSP policy
@@ -61,6 +65,19 @@ jobs:
         env:
           CHROMIUM_EXECUTABLE: /usr/bin/google-chrome
         run: node --test tests/browser_chromium.test.mjs
+      - name: Stage GitHub Pages project-root package for review (NO live deployment)
+        run: node scripts/stage_github_pages.mjs
+      - name: Verify staged GitHub Pages package in real Chromium with CSP
+        env:
+          CHROMIUM_EXECUTABLE: /usr/bin/google-chrome
+        run: node --test tests/github_pages_chromium.test.mjs
+      - name: Upload Pages-ready browser preview (NOT deployed to GitHub Pages)
+        uses: actions/upload-artifact@v4
+        with:
+          name: dyrakdgram-github-pages-ready-${{ github.sha }}
+          path: web/pages-dist/
+          if-no-files-found: error
+          retention-days: 7
       - name: Upload browser-only source preview (NOT production release)
         uses: actions/upload-artifact@v4
         with:
