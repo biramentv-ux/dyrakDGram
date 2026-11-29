@@ -77,7 +77,7 @@ test("real Chromium loads self-hosted TDWeb worker and reaches Telegram login se
     document.querySelector("#message").disabled=false;
     document.querySelector("#message").value="Тест за подписан WASM";
   });
-  await page.locator("#signed-wasm-manager > summary").click();
+  // No authenticated chat in this smoke test, so TDWeb can hide the sidebar.\n  await page.evaluate(()=>{document.getElementById("signed-wasm-manager").open=true;});
   await page.locator("#signed-plugin-manifest").setInputFiles({
     name:"plugin.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify(manifest))
   });
