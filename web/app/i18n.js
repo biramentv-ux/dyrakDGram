@@ -10,7 +10,7 @@
   const elements = new WeakMap();
   const textSources = new WeakMap();
   const excludedIds = new Set([
-    "chats", "messages", "search-results", "notice", "profile-picker",
+    "chats", "messages", "search-results", "notice", "profile-picker", "chat-title",
     "forward-target", "template-choice", "plugin-manager-choice",
     "foreign-plugin-choice", "foreign-plugin-details", "signed-plugin-choice",
     "signed-plugin-details", "signed-plugin-status", "signed-plugin-preview",
