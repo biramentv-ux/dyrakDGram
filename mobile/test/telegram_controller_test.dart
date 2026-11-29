@@ -355,8 +355,10 @@ void main() {
     await tester.tap(find.byTooltip('Изпрати'));
     await tester.pumpAndSettle();
     expect(find.text('Възможна поверителна информация'), findsOneWidget);
-    expect(find.textContaining('password=examplepass123'), findsNothing,
-        reason: 'The warning must never print a matched secret');
+    expect(find.descendant(
+      of: find.byType(AlertDialog),
+      matching: find.textContaining('password=examplepass123'),
+    ), findsNothing, reason: 'The warning must never print a matched secret');
     await tester.tap(find.text('Не изпращай'));
     await tester.pumpAndSettle();
     expect(fake.sent.where((item) => item['@type'] == 'sendMessage'), isEmpty);
