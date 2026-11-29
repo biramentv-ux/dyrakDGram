@@ -700,6 +700,14 @@ class TelegramController extends ChangeNotifier {
           positions.add(position);
           chat['positions'] = positions;
         }
+      case 'updateChatHasProtectedContent':
+        final id = event['chat_id']?.toString();
+        final current = chats[id];
+        if (current != null) current['has_protected_content'] =
+            event['has_protected_content'] == true;
+        if (id != null && event['has_protected_content'] == true) {
+          ghostJournal.clearChat(id);
+        }
       case 'updateChatLastMessage':
         final chat = chats[event['chat_id'].toString()];
         if (chat != null) {
@@ -771,8 +779,11 @@ class TelegramController extends ChangeNotifier {
         final id = event['chat_id']?.toString();
         final deleted = (event['message_ids'] as List? ?? [])
             .map((e) => e.toString()).toSet();
-        if (id != null) ghostJournal.captureDeleted(
-            id, deleted, messages[id] ?? <TdObject>[], chats[id]);
+        if (id != null && event['is_permanent'] == true &&
+            event['from_cache'] != true) {
+          ghostJournal.captureDeleted(
+              id, deleted, messages[id] ?? <TdObject>[], chats[id]);
+        }
         messages[id]?.removeWhere((m) => deleted.contains(m['id'].toString()));
       case 'error':
         error = event['message']?.toString() ?? 'Telegram върна грешка.';
@@ -783,6 +794,7 @@ class TelegramController extends ChangeNotifier {
   }
 
   Future<void> shutdown() async {
+    ghostJournal.setEnabled(false);
     signedWasm.reset();
     await _subscription?.cancel();
     await transport.stop();
