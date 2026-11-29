@@ -194,8 +194,8 @@ class _MobileHomeState extends State<MobileHome> {
                 for(final entry in widget.controller.foreignQuarantine.reports)
                   ListTile(
                     title: I18nText('${entry.name} (.${entry.format})'),
-                    subtitle: I18nText('${entry.id} · SHA256 ${entry.sha256.substring(0,12)}… '
-                        '· КАРАНТИНА (не се изпълнява)'),
+                    subtitle: Text('${entry.id} · SHA256 ${entry.sha256.substring(0,12)}… · ' +
+                        AppLanguage.t('КАРАНТИНА (не се изпълнява)')),
                     trailing: IconButton(
                       icon: const Icon(Icons.delete_outline),
                       tooltip: AppLanguage.t('Премахни пакета от карантината'),
@@ -204,7 +204,8 @@ class _MobileHomeState extends State<MobileHome> {
                           context: context,
                           builder: (dialog) => AlertDialog(
                             title: const I18nText('Премахване на карантинен пакет'),
-                            content: I18nText('Да изтрия ${entry.name}? Нищо не е изпълнявано.'),
+                            content: Text(AppLanguage.t('Да изтрия {name}? Нищо не е изпълнявано.',
+                              {'name':entry.name})),
                             actions: [
                               TextButton(onPressed:()=>Navigator.pop(dialog,false),
                                 child:const I18nText('Отказ')),
@@ -312,7 +313,13 @@ class _MobileHomeState extends State<MobileHome> {
                       ],
                     ),
                   if (state == 'authorizationStateReady')
-                    Text(widget.controller.connectionState,
+                    I18nText(const {
+                      'connectionStateReady': 'Свързан',
+                      'connectionStateConnecting': 'Свързване към Telegram…',
+                      'connectionStateConnectingToProxy': 'Свързване чрез прокси…',
+                      'connectionStateWaitingForNetwork': 'Чакане на интернет…',
+                      'connectionStateUpdating': 'Синхронизиране…',
+                    }[widget.controller.connectionState] ?? widget.controller.connectionState,
                         style: const TextStyle(fontSize: 11)),
                   Expanded(child: _contentForState(state)),
                 ],
