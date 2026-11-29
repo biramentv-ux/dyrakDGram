@@ -1,8 +1,9 @@
-// Original MIT implementation. Privacy journal is opt-in and RAM-only.
+// Original MIT implementation. Session journal remains RAM-only.
+// Optional capture callbacks receive copies for explicitly unlocked encrypted vaults.
 // Never writes Telegram message contents to localStorage, IndexedDB or logs.
 (function (root) {
   "use strict";
-  function createSessionJournal({now=()=>Date.now(),maxEntries=200,ttlMs=24*60*60*1000}={}) {
+  function createSessionJournal({now=()=>Date.now(),maxEntries=200,ttlMs=24*60*60*1000,onCapture=null}={}) {
     if (!Number.isSafeInteger(maxEntries) || maxEntries<1 || maxEntries>1000 ||
         !Number.isSafeInteger(ttlMs) || ttlMs<1000 || ttlMs>7*86400000) {
       throw new RangeError("Invalid bounded journal");
@@ -35,8 +36,10 @@
       prune();
       if (kind==="deleted" && records.some(r=>r.kind===kind &&
           r.chatId===data.chatId && r.messageId===data.messageId)) return false;
-      records.push({...data,kind,savedAt:now()});
+      const record={...data,kind,savedAt:now()};
+      records.push(record);
       prune();
+      if (typeof onCapture==="function") onCapture({...record});
       return true;
     };
     const captureDeleted=(chatId,ids,loaded,chat)=>{
