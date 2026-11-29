@@ -23,6 +23,10 @@ on:
       - "tests/release_gate.test.mjs"
       - "scripts/six_client_candidate.py"
       - "tests/test_six_client_candidate.py"
+      - "scripts/tdlib_e2e.py"
+      - "scripts/tdlib_e2e_pair.py"
+      - "tests/test_tdlib_e2e.py"
+      - "tests/test_tdlib_e2e_pair.py"
       - "scripts/sign_ios_ipa.sh"
       - "scripts/sign_android_apk.sh"
       - "scripts/sign_notarize_macos.sh"
@@ -72,6 +76,10 @@ jobs:
         run: python3 -m unittest discover -s tests -p "test_stage_six_client_prerelease.py"
       - name: Verify safe owner-only real mobile signing and desktop publisher scripts
         run: python3 -m unittest discover -s tests -p "test_owner_signing_scripts.py"
+      - name: Verify privacy-safe two-account TDLib receipt pairing (offline mock tests only)
+        run: |
+          python3 -m unittest discover -s tests -p "test_tdlib_e2e.py"
+          python3 -m unittest discover -s tests -p "test_tdlib_e2e_pair.py"
       - name: Check native Android TDLib staging and provenance denylist
         run: |
           python3 -m unittest discover -s tests -p "test_signed_native_mobile.py"
