@@ -1,0 +1,15 @@
+
+{
+  "name": "SpotifyDirectDownload",
+  "version": "1.0.0",
+  "description": "Direct download Spotify music tracks with full functionality",
+  "author": "biramentv-ux",
+  "dependencies": {
+    "@spotify/web-api-ts-sdk": "^1.2.0",
+    "axios": "^1.7.4"
+  },
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Spotify Direct Download plugin ready\""
+  }
+}
