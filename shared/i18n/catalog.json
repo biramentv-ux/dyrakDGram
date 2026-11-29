@@ -1856,6 +1856,131 @@
       "bg": "Няма инсталирани пакети.",
       "en": "No installed packages.",
       "ru": "Нет установленных пакетов."
+    },
+    "pre_checkout_query: приета предварителна проверка. Нищо не е платено.": {
+      "bg": "pre_checkout_query: приета предварителна проверка. Нищо не е платено.",
+      "en": "pre_checkout_query: preliminary check accepted. Nothing was paid.",
+      "ru": "pre_checkout_query: предварительная проверка принята. Ничего не оплачено."
+    },
+    "Повторна предварителна заявка е игнорирана.": {
+      "bg": "Повторна предварителна заявка е игнорирана.",
+      "en": "Duplicate pre-checkout request ignored.",
+      "ru": "Повторный запрос предварительной проверки проигнорирован."
+    },
+    "Локалният интерфейс може да показва успех, но това не е сървърно потвърждение на плащане.": {
+      "bg": "Локалният интерфейс може да показва успех, но това не е сървърно потвърждение на плащане.",
+      "en": "The local UI may show success, but this is not server-confirmed payment.",
+      "ru": "Локальный интерфейс может показывать успех, но это не подтверждение оплаты сервером."
+    },
+    "Плащането е отказано; няма предоставено съдържание.": {
+      "bg": "Плащането е отказано; няма предоставено съдържание.",
+      "en": "Payment declined; no content was delivered.",
+      "ru": "Платёж отклонён; контент не предоставлен."
+    },
+    "Тестова разписка с грешна сума: отказана.": {
+      "bg": "Тестова разписка с грешна сума: отказана.",
+      "en": "Test receipt with wrong amount: rejected.",
+      "ru": "Тестовый чек с неправильной суммой: отклонён."
+    },
+    "Тестова разписка с чужда поръчка: отказана.": {
+      "bg": "Тестова разписка с чужда поръчка: отказана.",
+      "en": "Test receipt for another order: rejected.",
+      "ru": "Тестовый чек для другого заказа: отклонён."
+    },
+    "САМО СИМУЛАЦИЯ: фиктивната поръчка е изпълнена веднъж.": {
+      "bg": "САМО СИМУЛАЦИЯ: фиктивната поръчка е изпълнена веднъж.",
+      "en": "SIMULATION ONLY: the fictional order was fulfilled once.",
+      "ru": "ТОЛЬКО СИМУЛЯЦИЯ: условный заказ выполнен один раз."
+    },
+    "Разписка без контекст, след отказ или повторена: игнорирана.": {
+      "bg": "Разписка без контекст, след отказ или повторена: игнорирана.",
+      "en": "Receipt without context, after rejection or repeated: ignored.",
+      "ru": "Чек без контекста, после отказа или повторный: проигнорирован."
+    },
+    "Повторен резултат: никаква допълнителна доставка.": {
+      "bg": "Повторен резултат: никаква допълнителна доставка.",
+      "en": "Duplicate result: no additional delivery.",
+      "ru": "Повторный результат: без дополнительной выдачи."
+    },
+    "Непознат тестов сценарий": {
+      "bg": "Непознат тестов сценарий",
+      "en": "Unknown test scenario",
+      "ru": "Неизвестный тестовый сценарий"
+    },
+    "1. pre_checkout_query": {
+      "bg": "1. pre_checkout_query",
+      "en": "1. pre_checkout_query",
+      "ru": "1. pre_checkout_query"
+    },
+    "2. Локален резултат": {
+      "bg": "2. Локален резултат",
+      "en": "2. Local result",
+      "ru": "2. Локальный результат"
+    },
+    "Повторение": {
+      "bg": "Повторение",
+      "en": "Repeat",
+      "ru": "Повторить"
+    },
+    "🌐 Браузърна версия: зареждане на TDWeb…": {
+      "bg": "🌐 Браузърна версия: зареждане на TDWeb…",
+      "en": "🌐 Browser version: loading TDWeb…",
+      "ru": "🌐 Браузерная версия: загрузка TDWeb…"
+    },
+    "🌐 Уеб режим: Telegram работи локално чрез TDWeb/WebAssembly. Без собствен backend и без запазена парола за базата. Ползвай личен браузър. Съвместимостта и сигурността на TDWeb изискват допълнителни реални проверки.": {
+      "bg": "🌐 Уеб режим: Telegram работи локално чрез TDWeb/WebAssembly. Без собствен backend и без запазена парола за базата. Ползвай личен браузър. Съвместимостта и сигурността на TDWeb изискват допълнителни реални проверки.",
+      "en": "🌐 Browser mode: Telegram runs locally through TDWeb/WebAssembly. No proprietary backend or saved database password. Use a private browser. TDWeb compatibility and security require additional real-world testing.",
+      "ru": "🌐 Веб-режим: Telegram работает локально через TDWeb/WebAssembly. Без собственного сервера и сохранённого пароля базы данных. Используйте личный браузер. Совместимость и безопасность TDWeb требуют дополнительных реальных проверок."
+    },
+    "⭐ Stars Payment Security Lab": {
+      "bg": "⭐ Stars Payment Security Lab",
+      "en": "⭐ Stars Payment Security Lab",
+      "ru": "⭐ Stars Payment Security Lab"
+    },
+    "Ключ SHA-256: ": {
+      "bg": "Ключ SHA-256: ",
+      "en": "Key SHA-256: ",
+      "ru": "SHA-256 ключа: "
+    },
+    "Право: text.transform_local": {
+      "bg": "Право: text.transform_local",
+      "en": "Permission: text.transform_local",
+      "ru": "Разрешение: text.transform_local"
+    },
+    "Сравни отпечатъка от независим източник. Валиден подпис НЕ доказва кой стои зад ключа. Само локална обработка на текста, без автоматично изпращане.": {
+      "bg": "Сравни отпечатъка от независим източник. Валиден подпис НЕ доказва кой стои зад ключа. Само локална обработка на текста, без автоматично изпращане.",
+      "en": "Compare the fingerprint with an independent source. A valid signature does NOT prove key ownership. Only local text processing, no automatic sending.",
+      "ru": "Сверьте отпечаток с независимым источником. Действительная подпись НЕ доказывает владельца ключа. Только локальная обработка текста, без автоотправки."
+    },
+    "Отпечатък на ключа SHA-256: ": {
+      "bg": "Отпечатък на ключа SHA-256: ",
+      "en": "Key fingerprint SHA-256: ",
+      "ru": "Отпечаток ключа SHA-256: "
+    },
+    "Отпечатък на WASM: ": {
+      "bg": "Отпечатък на WASM: ",
+      "en": "WASM fingerprint: ",
+      "ru": "Отпечаток WASM: "
+    },
+    "Разрешение: text.transform_local": {
+      "bg": "Разрешение: text.transform_local",
+      "en": "Permission: text.transform_local",
+      "ru": "Разрешение: text.transform_local"
+    },
+    "Само локална обработка на текста, без автоматично изпращане.": {
+      "bg": "Само локална обработка на текста, без автоматично изпращане.",
+      "en": "Local text processing only, no auto-send.",
+      "ru": "Только локальная обработка текста, без автоотправки."
+    },
+    "Няма заредена официална TDLib библиотека.": {
+      "bg": "Няма заредена официална TDLib библиотека.",
+      "en": "Official TDLib library not loaded.",
+      "ru": "Официальная библиотека TDLib не загружена."
+    },
+    "Състояние на Telegram: {state}": {
+      "bg": "Състояние на Telegram: {state}",
+      "en": "Telegram state: {state}",
+      "ru": "Состояние Telegram: {state}"
     }
   }
 }
