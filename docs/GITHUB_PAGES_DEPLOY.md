@@ -11,13 +11,16 @@ The current main branch contains **CNAME = `dyrakarmy.eu`** and older release
 notes identify a pre-existing GitHub Pages custom-domain website. Replacing
 this Pages deployment or unbinding its domain can disrupt that site.
 
-The workflow **fails closed** if either root `CNAME` still exists or the
-GitHub Pages API reports a configured custom domain. It also refuses
-publication unless Pages uses **GitHub Actions** as its build source. No
-DNS records, unrelated websites, or Vercel projects are changed by this work.
+The workflow **fails closed** if the GitHub Pages API reports an **active**
+custom domain, or Pages is not configured with **GitHub Actions** as its
+build source. The source-branch `CNAME` alone does **not** prove that a
+custom domain is active: GitHub Pages Actions ignores source-branch `CNAME`
+files, and the deployment artifact never includes one. The existing file
+is preserved. No DNS records, unrelated websites or Vercel projects are
+changed by this work.
 
 A repository can have only one GitHub Pages project deployment and its
-associated custom domain. Publishing to the default
+associated active custom domain. Publishing to the default
 `biramentv-ux.github.io/dyrakDGram/` route while the repository site is
 bound to `dyrakarmy.eu` can redirect users to or replace the custom-domain
 site. Therefore this cannot safely be turned on automatically.
@@ -30,10 +33,10 @@ site. Therefore this cannot safely be turned on automatically.
    do not run this workflow. You cannot use this repository's Pages site for
    an independent default-domain app in parallel.
 2. **Only after an intentional migration:** move the custom-domain website to
-   another host if required, remove **Custom domain** in Settings → Pages,
-   and remove this repository's root `CNAME` in a separately reviewed commit.
-   **Do not edit DNS** as part of this deployment. DNS changes require a
-   separate verified hosting migration.
+   another host if required, then remove the configured **Custom domain**
+   in Settings → Pages. **Do not automatically delete the repository's
+   root `CNAME`** or edit DNS; GitHub Actions ignores that file. Any DNS
+   changes require a separate, verified hosting migration.
 3. Under **Settings → Pages → Build and deployment → Source**, choose
    **GitHub Actions**. This is a repository setting; committing a workflow
    does not prove the setting has changed.
