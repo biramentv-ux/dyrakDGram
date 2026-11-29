@@ -64,7 +64,7 @@ test("AES-GCM local vault encrypts at rest and unlocks after restart",async()=>{
   const raw=JSON.stringify(db.records.get("12345"));
   assert.equal(raw.includes("Личен текст"),false);
   assert.equal(raw.includes("200"),false);
-  assert.equal(raw.includes("ciphertext"),true);
+  assert.equal(raw.includes("\"data\""),true);
   vault.lock();
   assert.equal(vault.list("100").length,0);
   const again=createClient(db.api);
