@@ -218,6 +218,31 @@ fn allowed_request(method: &str) -> bool {
     )
 }
 
+// Only allow ordinary immediate text sends or an explicitly dated,
+// non-recurring, zero-cost schedule. Other user-supplied TDLib options must
+// never reach native TDLib unchecked through generic UI IPC.
+fn validate_send_options(request: &Value, now: i64) -> Result<(), String> {
+    let Some(options) = request.get("options") else { return Ok(()); };
+    let opts = options.as_object().ok_or("Message options must be an object")?;
+    if opts.len() != 2 ||
+        opts.get("@type").and_then(Value::as_str) != Some("messageSendOptions") {
+        return Err("Only one-time message scheduling options are supported".into());
+    }
+    let state = opts.get("scheduling_state")
+        .and_then(Value::as_object).ok_or("Missing scheduling state")?;
+    if state.len() != 3 ||
+        state.get("@type").and_then(Value::as_str) != Some("messageSchedulingStateSendAtDate") ||
+        state.get("repeat_period").and_then(Value::as_i64) != Some(0) {
+        return Err("Only a one-time date schedule with no repetition is supported".into());
+    }
+    let at = state.get("send_date").and_then(Value::as_i64)
+        .ok_or("Schedule date must be a Unix timestamp")?;
+    if at < now + 60 || at > now + 367 * 86400 || at > i32::MAX as i64 {
+        return Err("Schedule date must be 60 seconds to 367 days ahead".into());
+    }
+    Ok(())
+}
+
 #[tauri::command]
 pub fn telegram_status(state: State<'_, TelegramBridge>) -> String {
     state
@@ -257,6 +282,11 @@ pub fn telegram_send(state: State<'_, TelegramBridge>, request: Value) -> Result
             if request.pointer("/input_message_content/@type").and_then(Value::as_str) != Some("inputMessageText") {
                 return Err("Only text messages are enabled in this release".into());
             }
+            let now = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map_err(|_| "System clock before Unix epoch")?.as_secs() as i64;
+            validate_send_options(&request, now)?;
+
         }
         "editMessageText" => {
             let text = request.pointer("/input_message_content/text/text")
@@ -673,5 +703,45 @@ mod advanced_messaging_tests {
         assert!(local_attachment_message(42, "exe", &selected).is_err());
         assert!(local_attachment_message(0, "photo", &selected).is_err());
         assert!(local_attachment_message(42, "photo", Path::new("relative.png")).is_err());
+    }
+}
+
+#[cfg(test)]
+mod scheduled_send_options_tests {
+    use super::*;
+    #[test]
+    fn only_valid_one_time_schedules_are_admitted() {
+        let now=1_795_910_400i64;
+        assert!(validate_send_options(&json!({}),now).is_ok());
+        let valid=json!({"options":{
+            "@type":"messageSendOptions",
+            "scheduling_state":{
+                "@type":"messageSchedulingStateSendAtDate",
+                "send_date":now+3600,"repeat_period":0
+            }
+        }});
+        assert!(validate_send_options(&valid,now).is_ok());
+        let mut early=valid.clone();
+        early["options"]["scheduling_state"]["send_date"]=json!(now+59);
+        assert!(validate_send_options(&early,now).is_err());
+        let mut far=valid.clone();
+        far["options"]["scheduling_state"]["send_date"]=json!(now+367*86400+1);
+        assert!(validate_send_options(&far,now).is_err());
+        let mut repeat=valid.clone();
+        repeat["options"]["scheduling_state"]["repeat_period"]=json!(86400);
+        assert!(validate_send_options(&repeat,now).is_err());
+        let mut paid=valid.clone();
+        paid["options"]["allow_paid_broadcast"]=json!(true);
+        assert!(validate_send_options(&paid,now).is_err());
+        let mut stars=valid.clone();
+        stars["options"]["paid_message_star_count"]=json!(100);
+        assert!(validate_send_options(&stars,now).is_err());
+        let mut only_preview=valid.clone();
+        only_preview["options"]["only_preview"]=json!(true);
+        assert!(validate_send_options(&only_preview,now).is_err());
+        let mut wrong=valid.clone();
+        wrong["options"]["scheduling_state"]["@type"]=json!("messageSchedulingStateSendWhenOnline");
+        assert!(validate_send_options(&wrong,now).is_err());
+        assert!(validate_send_options(&json!({"options":null}),now).is_err());
     }
 }
