@@ -2,7 +2,7 @@
 
 ## Implemented in code
 - Rust/Tauri 1 desktop application and dynamically loaded native TDLib JSON C API with a dedicated worker thread.
-- Bulgarian UI for configuring Telegram API credentials and local Argon2-derived database key, phone/code/2FA/email authentication and registration. Separate Test DC profile with independently isolated local SQLite data and salt.
+- Bulgarian UI for configuring Telegram API credentials and local Argon2-derived database key, phone/code/2FA/email authentication and registration. Real SMS/in-app delivery channel display and TDLib-gated fallback resend are implemented in source; Telegram chooses the channel. See docs/SMS_LOGIN.md. Separate Test DC profile with independently isolated local SQLite data and salt.
 - Chat list, messages, history paging, local chat-title filter, per-chat Telegram search, replies, edit and delete.
 - Message send success/failure updates, draft state, read acknowledgements and controls, file download and native document picker.
 - Up to 16 local Telegram profiles with separated TDLib databases and salts; restarting the Tauri process is required to switch. Only one TDLib account is active at once.
