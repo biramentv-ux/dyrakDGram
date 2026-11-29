@@ -875,7 +875,7 @@ test("Ghost Mode suppresses explicit read and opt-in journal keeps only observed
   app.emit({"@type":"updateNewMessage",message:msg});
   assert.equal(app.sends("viewMessages").length,originalReadCalls,
     "Ghost mode must never issue a viewMessages request");
-  app.emit({"@type":"updateDeleteMessages",chat_id:321,message_ids:[400]});
+  app.emit({"@type":"updateDeleteMessages",chat_id:321,message_ids:[400],is_permanent:true,from_cache:false});
   assert.equal(app.get("ghost-journal-list").children[0].textContent,
     "Няма запазени текстове в този разговор.");
 
@@ -884,7 +884,7 @@ test("Ghost Mode suppresses explicit read and opt-in journal keeps only observed
   app.emit({"@type":"updateNewMessage",message:{...msg,id:401}});
   app.emit({"@type":"updateMessageContent",chat_id:321,message_id:401,
     new_content:{"@type":"messageText",text:{text:"edited text"}}});
-  app.emit({"@type":"updateDeleteMessages",chat_id:321,message_ids:[401]});
+  app.emit({"@type":"updateDeleteMessages",chat_id:321,message_ids:[401],is_permanent:true,from_cache:false});
   const entries = app.get("ghost-journal-list").children;
   assert.equal(entries.length,2);
   assert.equal(entries[0].children[1].textContent,"edited text");
@@ -895,11 +895,15 @@ test("Ghost Mode suppresses explicit read and opt-in journal keeps only observed
     "Съобщението е скрито");
   app.get("streamer-mode").checked=false;
   app.get("streamer-mode").listeners.get("change")();
+  // A cache-only TDLib eviction is NOT a user-deleted message.
+  app.emit({"@type":"updateNewMessage",message:{...msg,id:499}});
+  app.emit({"@type":"updateDeleteMessages",chat_id:321,message_ids:[499],is_permanent:false,from_cache:true});
+  assert.equal(app.get("ghost-journal-list").children.length,2);
   app.get("ghost-journal-clear").click();
   assert.equal(app.get("ghost-journal-list").children[0].textContent,
     "Няма запазени текстове в този разговор.");
   app.emit({"@type":"updateNewMessage",message:{...msg,id:402}});
-  app.emit({"@type":"updateDeleteMessages",chat_id:321,message_ids:[402]});
+  app.emit({"@type":"updateDeleteMessages",chat_id:321,message_ids:[402],is_permanent:true,from_cache:false});
   assert.equal(app.get("ghost-journal-list").children.length,1);
   app.emit({ "@type":"updateAuthorizationState",
     authorization_state: {"@type":"authorizationStateClosed"}});

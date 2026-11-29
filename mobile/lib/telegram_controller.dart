@@ -703,8 +703,10 @@ class TelegramController extends ChangeNotifier {
       case 'updateChatHasProtectedContent':
         final id = event['chat_id']?.toString();
         final current = chats[id];
-        if (current != null) current['has_protected_content'] =
-            event['has_protected_content'] == true;
+        if (current != null) {
+          current['has_protected_content'] =
+              event['has_protected_content'] == true;
+        }
         if (id != null && event['has_protected_content'] == true) {
           ghostJournal.clearChat(id);
         }

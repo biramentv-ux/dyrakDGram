@@ -50,6 +50,9 @@ test("edits save previous revision, secret/protected/ephemeral/media cannot be r
   assert.equal(journal.captureEdited(message(7,"secret chat"),{type:{"@type":"chatTypeSecret"}}),false);
   assert.equal(journal.captureEdited(message(7,"protected"),{has_protected_content:true}),false);
   assert.equal(journal.list(200).length,2);
+  journal.clearChat(200);
+  assert.equal(journal.size,0,"chat protection purges all retained revisions for that chat");
+  assert.equal(journal.captureEdited(message(8,"new revision"),null),true);
   journal.clear();
   assert.equal(journal.size,0);
   assert.equal(journal.enabled,true,"user can clear while keeping opt-in on");

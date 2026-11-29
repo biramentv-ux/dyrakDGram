@@ -107,7 +107,9 @@ class GhostJournal {
     var count = 0;
     for (final message in alreadyLoaded) {
       if (!selected.contains(message['id'].toString()) ||
-          message['chat_id'].toString() != chatId) continue;
+          message['chat_id'].toString() != chatId) {
+        continue;
+      }
       if (_capture('deleted', message, chat)) count++;
     }
     return count;
