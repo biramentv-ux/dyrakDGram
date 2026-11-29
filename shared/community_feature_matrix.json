@@ -5077,7 +5077,7 @@
       "origin": "exDesktop",
       "status": "partial_source",
       "risk": "code_execution",
-      "notes": "Real .plugin Python metadata and .elyx/.eaf ZIP refmap/metainfo inspection on desktop and mobile, with account-scoped inert SHA256 quarantine/import/delete. NO Python runtime, hooks, Java/Android bridge, capabilities, or executable sandbox. Unverified on physical devices.",
+      "notes": "Desktop and Flutter source can inspect and quarantine exDesktop .plugin/.elyx/.eaf without execution. Separately, native desktop Tauri accepts original user-authored .py files containing a restricted def transform(text) AST subset via Python 3 worker, manual grant/revoke and preview. NO exDesktop Python hooks, arbitrary Python code execution, browser/mobile Python runtime, or security certification.",
       "platforms": {
         "windows": "unverified",
         "macos": "unverified",
@@ -5261,7 +5261,7 @@
       "origin": "exDesktop",
       "status": "not_implemented",
       "risk": "code_execution",
-      "notes": "No working executable sandbox exists today.",
+      "notes": "Restricted desktop .py AST interpreter refuses imports, file/network/process APIs and arbitrary execution, with subprocess timeout and bounded text. This is not a general Python sandbox or a certified OS isolation boundary. ExDesktop hooks remain quarantined; full executable sandbox not implemented.",
       "platforms": {
         "windows": "unverified",
         "macos": "unverified",
@@ -5353,7 +5353,7 @@
       "origin": "exDesktop",
       "status": "partial_source",
       "risk": "code_execution",
-      "notes": "Offline signature preflight exists; no runtime sandbox/loader.",
+      "notes": "Data-only templates, signed WASM local transform consent and now native desktop restricted Python text.transform_local allow/revoke with per-run confirmation; Python grants are local-profile scoped. No general Python/Telegram capability and no independent OS sandbox audit. Device evidence remains unverified.",
       "platforms": {
         "windows": "unverified",
         "macos": "unverified",

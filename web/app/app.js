@@ -99,6 +99,7 @@ function purgeGhostJournal() {
   $("ghost-mode").checked = false;
   $("disable-read-receipts").checked = false;
   refreshGhostJournal();
+  clearPythonPreview();
 }
 
 function community() {
@@ -116,6 +117,7 @@ function updateCharacterCounter() {
 function refreshPrivacyRendering() {
   const query = $("search-query");
   if (streamerMode) {
+    clearPythonPreview();
     clearMessageSearch();
     query.disabled = $("search-submit").disabled = true;
     $("search-clear").disabled = true;
@@ -182,6 +184,7 @@ async function refreshProfiles() {
   renderProfiles(state);
   if (state?.restart_required) {
     purgeGhostJournal();
+    renderPythonPlugins([]);
     window.DyrakSignedPlugins?.reset();
     // This process is still bound to the previous TDLib session.
     profileSwitchPending = true;
@@ -289,6 +292,133 @@ async function removeForeignPlugin(){
     await invoke("telegram_foreign_plugin_remove",{sha256:target.sha256});
     await refreshForeignPlugins();
   }catch(err){toast(tr("Карантина: ")+String(err));}
+}
+
+// Native-only, user-authored restricted Python AST plugins.
+// No Telegram credentials or history are passed. No automatic sending.
+const pythonPlugins = new Map();
+let pythonDraftPreview = null;
+let pythonRequestEpoch = 0;
+function clearPythonPreview() {
+  pythonRequestEpoch++;
+  pythonDraftPreview = null;
+  $("python-plugin-preview").value = "";
+  $("python-plugin-insert").disabled = true;
+}
+function selectedPythonPlugin() {
+  return pythonPlugins.get($("python-plugin-choice").value);
+}
+function updatePythonSelected() {
+  const plugin = selectedPythonPlugin();
+  const available = !!plugin && !profileSwitchPending &&
+    currentState === "authorizationStateReady" && !!window.__TAURI__?.tauri?.invoke;
+  $("python-plugin-grant").disabled = !available;
+  $("python-plugin-run").disabled = !available || !plugin?.enabled ||
+    streamerMode || activeChat == null;
+  $("python-plugin-remove").disabled = !available;
+  $("python-plugin-grant").textContent = plugin?.enabled
+    ? tr("Отнеми правото за обработка") : tr("Разреши локална обработка на текст");
+  $("python-plugin-details").textContent = plugin
+    ? plugin.name + " · " + plugin.id + " · v" + plugin.version +
+      " · SHA-256: " + plugin.sha256 +
+      " · " + (plugin.enabled ? tr("Разрешен") : tr("Забранен"))
+    : tr("Няма инсталирани Python плъгини.");
+}
+function renderPythonPlugins(items) {
+  pythonPlugins.clear();
+  const choice = $("python-plugin-choice");
+  choice.replaceChildren();
+  for (const p of Array.isArray(items) ? items : []) {
+    if (!/^[0-9a-f]{64}$/.test(p?.sha256 || "") ||
+      p.capability !== "text.transform_local" ||
+      p.runtime !== "restricted_python_ast") continue;
+    const plugin = { sha256:p.sha256, id:String(p.id), name:String(p.name),
+      version:String(p.version), enabled:p.enabled === true };
+    pythonPlugins.set(plugin.sha256,plugin);
+    const option=document.createElement("option");
+    option.value=plugin.sha256;
+    option.textContent=(plugin.enabled?"✓ ":"⏸ ")+plugin.name;
+    choice.append(option);
+  }
+  choice.disabled = pythonPlugins.size === 0;
+  if (pythonPlugins.size) choice.value = pythonPlugins.keys().next().value;
+  clearPythonPreview();
+  updatePythonSelected();
+}
+async function refreshPythonPlugins() {
+  if (profileSwitchPending || !window.__TAURI__?.tauri?.invoke) return;
+  const records = await invoke("telegram_python_plugin_list");
+  renderPythonPlugins(records);
+}
+async function grantPythonPlugin() {
+  const plugin=selectedPythonPlugin();
+  if (!plugin || profileSwitchPending || currentState !== "authorizationStateReady") return;
+  const enable = !plugin.enabled;
+  if (enable && !confirm(tr(
+    "Разрешаваш само ръчно стартирана локална текстова обработка. Плъгинът ще получава избраната чернова, но не Telegram API. Продължи?"
+  ))) return;
+  clearPythonPreview();
+  try {
+    await invoke("telegram_python_plugin_grant",{sha256:plugin.sha256,enabled:enable});
+    await refreshPythonPlugins();
+    $("python-plugin-status").textContent = enable
+      ? tr("Python плъгинът е разрешен за локален текст.")
+      : tr("Разрешението за Python плъгина е отнето.");
+  } catch (_) { $("python-plugin-status").textContent = tr("Грешка при промяна на разрешението."); }
+}
+async function removePythonPlugin() {
+  const plugin=selectedPythonPlugin();
+  if (!plugin || profileSwitchPending ||
+    !confirm(tr("Да изтрия този Python плъгин и разрешението му?"))) return;
+  clearPythonPreview();
+  try {
+    await invoke("telegram_python_plugin_remove",{sha256:plugin.sha256});
+    await refreshPythonPlugins();
+    $("python-plugin-status").textContent = tr("Python плъгинът е премахнат.");
+  } catch (_) { $("python-plugin-status").textContent = tr("Неуспешно премахване на Python плъгина."); }
+}
+async function runPythonPlugin() {
+  const plugin=selectedPythonPlugin();
+  if (!plugin?.enabled || streamerMode || activeChat == null || profileSwitchPending ||
+    currentState !== "authorizationStateReady") return;
+  const input=$("message").value;
+  if (!input.trim() || Array.from(input).length>1024 || new TextEncoder().encode(input).length>4096) {
+    $("python-plugin-status").textContent = tr("Въведи чернова от 1 до 1024 символа.");
+    return;
+  }
+  if (!confirm(tr(
+    "Избраният Python плъгин ще обработи само текущата чернова. Резултатът няма да се изпрати автоматично. Продължи?"
+  ))) return;
+  clearPythonPreview();
+  const epoch=pythonRequestEpoch, selectedChat=activeChat;
+  $("python-plugin-run").disabled=true;
+  try {
+    const result=await invoke("telegram_python_plugin_run",{sha256:plugin.sha256,text:input});
+    if (epoch!==pythonRequestEpoch || selectedChat!==activeChat || profileSwitchPending ||
+      currentState!=="authorizationStateReady" || streamerMode ||
+      !selectedPythonPlugin()?.enabled || selectedPythonPlugin()?.sha256!==plugin.sha256) return;
+    if (result?.sha256!==plugin.sha256 || typeof result.text!=="string" ||
+        Array.from(result.text).length>4096) throw Error("Unexpected plugin response");
+    pythonDraftPreview={text:result.text,input,chatId:selectedChat,hash:plugin.sha256};
+    $("python-plugin-preview").value=result.text;
+    $("python-plugin-insert").disabled=false;
+    $("python-plugin-status").textContent=tr("Провери резултата преди да го вмъкнеш. Изпращането е ръчно.");
+  } catch (_) {
+    $("python-plugin-status").textContent=tr("Python плъгинът отказа обработката.");
+  } finally { updatePythonSelected(); }
+}
+function insertPythonPreview() {
+  const item=pythonDraftPreview;
+  if (!item || activeChat!==item.chatId || streamerMode || profileSwitchPending ||
+    currentState!=="authorizationStateReady" || $("message").value!==item.input ||
+    !selectedPythonPlugin()?.enabled || selectedPythonPlugin()?.sha256!==item.hash) {
+    clearPythonPreview();
+    return;
+  }
+  $("message").value=item.text;
+  drafts.set(activeChat,item.text);
+  updateCharacterCounter();
+  clearPythonPreview();
 }
 
 function renderPluginManager(entries) {
@@ -454,6 +584,7 @@ function authorization(state) {
     $("chat-title").textContent = tr("Избери разговор");
   }
   currentState = state;
+  updatePythonSelected();
   if (state === "authorizationStateReady") {
     $("register").hidden = true;
     $("welcome").hidden = true;
@@ -630,7 +761,9 @@ function renderChats() {
     btn.addEventListener("click", () => {
       if (activeChat !== null) drafts.set(activeChat, $("message").value);
       window.DyrakSignedPlugins?.noteChatSwitch();
+      clearPythonPreview();
       activeChat = chat.id;
+      updatePythonSelected();
       replyTo = null;
       closeForward();
       showReply();
@@ -1246,6 +1379,20 @@ async function boot() {
   $("template-insert").addEventListener("click", insertTemplate);
   $("plugin-toggle").addEventListener("click", togglePlugin);
   $("foreign-plugin-choice").addEventListener("change",updateForeignSelected);
+  $("python-plugin-choice").addEventListener("change",()=>{clearPythonPreview();updatePythonSelected();});
+  $("message").addEventListener("input",()=>{
+    if (pythonDraftPreview && $("message").value !== pythonDraftPreview.input) clearPythonPreview();
+  });
+  $("python-plugin-grant").addEventListener("click",grantPythonPlugin);
+  $("python-plugin-remove").addEventListener("click",removePythonPlugin);
+  $("python-plugin-run").addEventListener("click",runPythonPlugin);
+  $("python-plugin-insert").addEventListener("click",insertPythonPreview);
+  $("python-plugin-import").addEventListener("click",async()=>{
+    if(profileSwitchPending || currentState!=="authorizationStateReady")return;
+    try { await invoke("telegram_python_plugin_import"); }
+    catch (_) { $("python-plugin-status").textContent=tr("Неуспешен импорт на Python плъгин."); }
+  });
+  if (!window.__TAURI__?.tauri?.invoke) $("python-plugin-manager").hidden=true;
   $("foreign-plugin-remove").addEventListener("click",removeForeignPlugin);
   $("foreign-plugin-import").addEventListener("click",async()=>{
     if(profileSwitchPending)return;
@@ -1316,6 +1463,13 @@ async function boot() {
       toast(tr("Отказан чужд плъгин: ")+String(event.payload?.error||tr("Невалиден пакет")));
     }
   });
+  await listen("telegram:python-plugin", (event) => {
+    if (profileSwitchPending) return;
+    $("python-plugin-status").textContent = event.payload?.ok
+      ? tr("Python плъгинът е проверен и инсталиран, но остава забранен.")
+      : tr("Отказан Python плъгин: ") + String(event.payload?.error || tr("Невалиден код"));
+    if (event.payload?.ok) refreshPythonPlugins().catch(()=>{});
+  });
   await listen("telegram:template-extension", (event) => {
     if (profileSwitchPending) return;
     if (event.payload?.ok) {
@@ -1335,6 +1489,8 @@ async function boot() {
     catch (error) { toast(tr("Шаблони: ") + String(error)); }
     try { await refreshForeignPlugins(); }
     catch (error) { toast(tr("Карантина: ")+String(error)); }
+    try { await refreshPythonPlugins(); }
+    catch (_) { $("python-plugin-status").textContent=tr("Python плъгините не са достъпни."); }
     const status = await invoke("telegram_status");
     runtimeStatus(status);
     if (status === "ready") await request("getAuthorizationState");

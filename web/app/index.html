@@ -105,6 +105,24 @@
 <p id="foreign-plugin-details" role="status">Няма заредени пакети.</p>
 <button id="foreign-plugin-remove" type="button" disabled>Изтрий пакета</button>
 </details>
+<details class="foreign-manager" id="python-plugin-manager">
+<summary>🐍 Потребителски Python плъгини (настолно приложение)</summary>
+<p>Изпълняват се само ограничени текстови преобразувания в отделен Python 3 процес. Няма импорти, файлов достъп, Telegram API, мрежа или автоматично изпращане. Това не е пълна Python среда или OS sandbox.</p>
+<button id="python-plugin-import" type="button">Импортирай .py плъгин</button>
+<label for="python-plugin-choice">Моите Python плъгини</label>
+<select id="python-plugin-choice" aria-label="Потребителски Python плъгин" disabled></select>
+<p id="python-plugin-details" role="status" data-i18n-ignore="true">Няма инсталирани Python плъгини.</p>
+<div class="signed-wasm-actions">
+<button id="python-plugin-grant" type="button" disabled>Разреши локална обработка на текст</button>
+<button id="python-plugin-remove" type="button" disabled>Премахни плъгина</button>
+</div>
+<p>Избран плъгин обработва само текущата чернова след потвърждение. Резултатът се преглежда, а изпращането остава ръчно.</p>
+<button id="python-plugin-run" type="button" disabled>▶ Обработи черновата</button>
+<label for="python-plugin-preview">Резултат за преглед</label>
+<textarea id="python-plugin-preview" rows="3" readonly></textarea>
+<button id="python-plugin-insert" type="button" disabled>Вмъкни в черновата</button>
+<p id="python-plugin-status" role="status" aria-live="polite">Плъгините са забранени по подразбиране.</p>
+</details>
 <details class="signed-wasm-manager" id="signed-wasm-manager">
 <summary>🧩 Изпълними подписани WASM плъгини</summary>
 <p><strong>Само локална обработка на текст.</strong> Без Telegram разрешения, без автоматично изпращане и без импорти към ОС/мрежа. Изпълнява се в прекратим Worker, не в системен sandbox. Разрешенията важат само за тази сесия.</p>

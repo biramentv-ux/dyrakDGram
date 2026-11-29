@@ -33,7 +33,7 @@ class Node {
   }
 }
 
-function client(initialProfiles = null, initialTemplates = [], confirmation = true) {
+function client(initialProfiles = null, initialTemplates = [], confirmation = true, initialPython = []) {
   const profileList = initialProfiles || [{ id: "primary", label: "Основен профил" }];
   const installedPlugins = new Map();
   for (const template of initialTemplates) {
@@ -46,6 +46,7 @@ function client(initialProfiles = null, initialTemplates = [], confirmation = tr
     }
   }
   const quarantined=[];
+  const pythonPlugins=initialPython.map(item=>({...item}));
   let selectedProfile = "primary";
   let launchedProfile = "primary";
   let profileCounter = 0;
@@ -75,6 +76,25 @@ function client(initialProfiles = null, initialTemplates = [], confirmation = tr
               return undefined;
             }
             if (method === "telegram_import_template_extension") return undefined;
+            if (method === "telegram_python_plugin_list") return pythonPlugins.map(x=>({...x}));
+            if (method === "telegram_python_plugin_import") return undefined;
+            if (method === "telegram_python_plugin_grant") {
+              const target=pythonPlugins.find(x=>x.sha256===args.sha256);
+              if(!target)throw Error("Unknown Python plugin");
+              target.enabled=args.enabled===true;
+              return pythonPlugins.map(x=>({...x}));
+            }
+            if (method === "telegram_python_plugin_run") {
+              const target=pythonPlugins.find(x=>x.sha256===args.sha256);
+              if(!target?.enabled)throw Error("Permission revoked");
+              return {sha256:target.sha256,text:String(args.text).trim().toUpperCase()};
+            }
+            if (method === "telegram_python_plugin_remove") {
+              const index=pythonPlugins.findIndex(x=>x.sha256===args.sha256);
+              if(index<0)throw Error("Unknown Python plugin");
+              pythonPlugins.splice(index,1);
+              return pythonPlugins.map(x=>({...x}));
+            }
             if (method === "telegram_foreign_plugin_list") return quarantined.map(x=>({...x}));
             if (method === "telegram_foreign_plugin_import") return undefined;
             if (method === "telegram_foreign_plugin_remove") {
@@ -124,6 +144,7 @@ function client(initialProfiles = null, initialTemplates = [], confirmation = tr
     console,
     Date,
     Map,
+    TextEncoder,
   };
   const labCode = readFileSync(new URL("./stars_lab.js", import.meta.url), "utf8");
   runInNewContext(labCode, sandbox, { filename: "stars_lab.js" });
@@ -137,7 +158,7 @@ function client(initialProfiles = null, initialTemplates = [], confirmation = tr
   const sends = (method) => calls
     .filter((call) => call.method === "telegram_send" && call.args.request["@type"] === method)
     .map((call) => call.args.request);
-  return { get, calls, handlers, emit, sends, quarantine: quarantined, relaunchCount: () => relaunches };
+  return { get, calls, handlers, emit, sends, quarantine: quarantined, pythonPlugins, relaunchCount: () => relaunches };
 }
 
 test("TDLib login and chat messages are forwarded via real native IPC", async () => {
@@ -910,4 +931,57 @@ test("Ghost Mode suppresses explicit read and opt-in journal keeps only observed
   assert.equal(app.get("archive-deleted").checked,false);
   assert.equal(app.get("ghost-journal-list").children[0].textContent,
     "Няма запазени текстове в този разговор.");
+});
+
+
+test("custom Python plugin requires grant and explicit per-run draft consent, never auto sends",async()=>{
+  const hash="a".repeat(64);
+  const app=client(null,[],true,[{
+    sha256:hash,id:"clean-text",name:"Clean Text",version:"1.0",
+    enabled:false,capability:"text.transform_local",runtime:"restricted_python_ast",
+  }]);
+  await new Promise(resolve=>setImmediate(resolve));
+  app.emit({"@type":"updateAuthorizationState",
+    authorization_state:{"@type":"authorizationStateReady"}});
+  app.emit({"@type":"chat",id:901,title:"Python UI test",
+    positions:[{order:1,list:{"@type":"chatListMain"}}]});
+  app.get("chats").children[0].click();
+  app.get("python-plugin-choice").value=hash;
+  app.get("python-plugin-choice").listeners.get("change")();
+  assert.equal(app.get("python-plugin-run").disabled,true);
+  assert.equal(app.get("python-plugin-grant").disabled,false);
+  await app.get("python-plugin-grant").click();
+  assert.equal(app.pythonPlugins[0].enabled,true);
+  app.get("message").value=" Hello Python ";
+  await app.get("python-plugin-run").click();
+  assert.equal(app.get("python-plugin-preview").value,"HELLO PYTHON");
+  assert.equal(app.get("message").value," Hello Python ");
+  assert.equal(app.sends("sendMessage").length,0,
+    "Python plugin must not send to Telegram");
+  assert.equal(app.get("python-plugin-insert").disabled,false);
+  app.get("python-plugin-insert").click();
+  assert.equal(app.get("message").value,"HELLO PYTHON");
+  assert.equal(app.sends("sendMessage").length,0);
+  await app.get("python-plugin-grant").click();
+  assert.equal(app.pythonPlugins[0].enabled,false);
+  const calls=app.calls.filter(x=>x.method==="telegram_python_plugin_run").length;
+  await app.get("python-plugin-run").click();
+  assert.equal(app.calls.filter(x=>x.method==="telegram_python_plugin_run").length,calls);
+  await app.get("python-plugin-remove").click();
+  assert.equal(app.pythonPlugins.length,0);
+});
+
+test("Python plugin denied without foreground consent",async()=>{
+  const hash="b".repeat(64);
+  const app=client(null,[],false,[{
+    sha256:hash,id:"no-consent",name:"No Consent",version:"1",
+    enabled:false,capability:"text.transform_local",runtime:"restricted_python_ast",
+  }]);
+  await new Promise(resolve=>setImmediate(resolve));
+  app.emit({"@type":"updateAuthorizationState",
+    authorization_state:{"@type":"authorizationStateReady"}});
+  app.get("python-plugin-choice").value=hash;
+  await app.get("python-plugin-grant").click();
+  assert.equal(app.pythonPlugins[0].enabled,false);
+  assert.equal(app.calls.some(c=>c.method==="telegram_python_plugin_grant"),false);
 });
