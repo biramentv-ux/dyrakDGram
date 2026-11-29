@@ -749,6 +749,7 @@ class TelegramController extends ChangeNotifier {
           ghostJournal.setEnabled(false);
           typing.clear();
           searchResults.clear();
+          clearGlobalSearch();
           completedFiles.clear();
           templateExtensions.clear();
           foreignQuarantine.clear();
@@ -802,6 +803,18 @@ class TelegramController extends ChangeNotifier {
       case 'chat':
         if (event['id'] != null) {
           chats[event['id'].toString()] = Map<String, dynamic>.from(event);
+          final id=event['id'].toString();
+          if (_pendingGlobalOpen!=null && id==_pendingGlobalChatId &&
+              event['@extra']=='mobile-global-open:$_globalSearchEpoch:$id') {
+            final pending=_pendingGlobalOpen!;
+            final message=_pendingGlobalMessage;
+            _pendingGlobalOpen=null;
+            _pendingGlobalChatId=null;
+            _pendingGlobalMessage=null;
+            selectChat(id);
+            if(message!=null)_rememberMessage(message);
+            pending.complete(id);
+          }
           if (event['@extra'] == 'dyrak-saved-chat') {
             signedWasm.cancelActive('Chat changed');
             activeChatId = event['id'].toString();
@@ -813,6 +826,29 @@ class TelegramController extends ChangeNotifier {
         final action = event['action'];
         if (id != null && action is Map) {
           typing[id] = action['@type'] == 'chatActionTyping';
+        }
+      case 'foundMessages':
+        if (event['@extra'] == 'mobile-global-search:$_globalSearchEpoch' &&
+            authorizationState == 'authorizationStateReady' && !streamerMask &&
+            globalSearchLoading) {
+          globalSearchLoading = false;
+          for (final msg in (event['messages'] as List? ?? [])) {
+            if (msg is Map && msg['chat_id'] != null && msg['id'] != null) {
+              final key = msg['chat_id'].toString() + ':' + msg['id'].toString();
+              if (_globalResultIds.add(key)) {
+                globalSearchResults.add(Map<String,dynamic>.from(msg));
+              }
+            }
+          }
+          final next=event['next_offset'];
+          globalSearchNextOffset=next is String && next.length<=2048
+              ? next : '';
+        } else if (event['@extra']?.toString().startsWith('mobile-secret-search:') == true) {
+          for (final msg in (event['messages'] as List? ?? [])) {
+            if(msg is Map && msg['id'] != null){
+              searchResults[msg['id'].toString()]=Map<String,dynamic>.from(msg);
+            }
+          }
         }
       case 'foundChatMessages':
         for (final msg in (event['messages'] as List? ?? [])) {
@@ -946,6 +982,9 @@ class TelegramController extends ChangeNotifier {
         }
         messages[id]?.removeWhere((m) => deleted.contains(m['id'].toString()));
       case 'error':
+        if (event['@extra']=='mobile-global-search:$_globalSearchEpoch') {
+          globalSearchLoading=false;
+        }
         error = event['message']?.toString() ?? 'Telegram върна грешка.';
       case 'nativeError':
         error = 'Нативната TDLib спря неочаквано.';
