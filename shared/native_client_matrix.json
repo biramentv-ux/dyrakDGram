@@ -1,0 +1,99 @@
+{
+  "schema_version": 1,
+  "developer_preview_only": true,
+  "production_release_approved": false,
+  "physical_device_telegram_login_verified": false,
+  "source": "mobile/native/tdlib.lock.json",
+  "targets": [
+    {
+      "id": "windows",
+      "client": "Tauri desktop",
+      "engine": "official native TDLib JSON C API",
+      "workflows": [
+        ".github/workflows/native-tdlib-windows-android.yml"
+      ],
+      "proven_native_binary_required": "tdjson.dll",
+      "architectures": [
+        "x86_64"
+      ],
+      "production_ready": false
+    },
+    {
+      "id": "macos",
+      "client": "Tauri desktop",
+      "engine": "official native TDLib JSON C API",
+      "workflows": [
+        ".github/workflows/native-tdlib-apple.yml"
+      ],
+      "proven_native_binary_required": "libtdjson.dylib",
+      "architectures": [
+        "host macOS"
+      ],
+      "production_ready": false
+    },
+    {
+      "id": "linux",
+      "client": "Tauri desktop",
+      "engine": "official native TDLib JSON C API",
+      "workflows": [
+        ".github/workflows/native-tdlib-linux.yml"
+      ],
+      "proven_native_binary_required": "libtdjson.so",
+      "architectures": [
+        "x86_64"
+      ],
+      "production_ready": false
+    },
+    {
+      "id": "android",
+      "client": "Flutter mobile",
+      "engine": "official native TDLib JSON C API",
+      "workflows": [
+        ".github/workflows/native-tdlib-windows-android.yml"
+      ],
+      "proven_native_binary_required": "libtdjson.so",
+      "architectures": [
+        "arm64-v8a",
+        "armeabi-v7a",
+        "x86_64"
+      ],
+      "production_ready": false
+    },
+    {
+      "id": "ios",
+      "client": "Flutter mobile",
+      "engine": "official native TDLib JSON C API",
+      "workflows": [
+        ".github/workflows/native-tdlib-apple.yml"
+      ],
+      "proven_native_binary_required": "libtdjson.xcframework",
+      "architectures": [
+        "iPhone arm64",
+        "iOS Simulator arm64/x86_64"
+      ],
+      "production_ready": false
+    },
+    {
+      "id": "web",
+      "client": "Browser TDWeb",
+      "engine": "TDWeb/WebAssembly via Worker (not a native dynamic library)",
+      "workflows": [
+        ".github/workflows/browser.yml"
+      ],
+      "proven_native_binary_required": null,
+      "architectures": [
+        "wasm32 browser"
+      ],
+      "production_ready": false
+    }
+  ],
+  "release_gates": [
+    "source commit and Git tree verified",
+    "native symbols or real TDWeb initialization checked",
+    "all platform builds and packaging pass exact SHA",
+    "third-party dependencies independently audited",
+    "signed code and approved distribution",
+    "two consenting test accounts in authorized test environment",
+    "physical hardware end-to-end verification"
+  ]
+}

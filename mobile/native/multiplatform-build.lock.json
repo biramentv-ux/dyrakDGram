@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "purpose": "Reproducible developer-preview native toolchain; NOT an independent dependency security audit",
+  "openssl_android": {
+    "version": "3.5.5",
+    "repository": "https://github.com/openssl/openssl.git",
+    "commit": "67b5686b4419b4cb8caa502711c41815f5279751",
+    "git_tree": "43c82785964c40d20182b4fe817d92cd9dcb5453",
+    "configure": {
+      "arm64-v8a": "android-arm64",
+      "armeabi-v7a": "android-arm",
+      "x86_64": "android-x86_64"
+    },
+    "android_api": 24
+  },
+  "vcpkg_windows": {
+    "repository": "https://github.com/microsoft/vcpkg.git",
+    "commit": "ba33ef1a2fb3c6519e819cd767bb8fd1677f1323",
+    "git_tree": "409f4f95075821767493dc85e745e50ecd9c65dc",
+    "triplet": "x64-windows-static",
+    "dependencies": [
+      "openssl",
+      "zlib",
+      "gperf"
+    ]
+  },
+  "production_release_approved": false,
+  "third_party_dependency_security_audit_approved": false,
+  "physical_device_qa_verified": false
+}

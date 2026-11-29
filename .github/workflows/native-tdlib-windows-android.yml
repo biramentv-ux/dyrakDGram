@@ -1,0 +1,226 @@
+name: Official native TDLib Windows and Android builds (developer only)
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - "mobile/native/**"
+      - "mobile/integration_test/android_native_tdlib_test.dart"
+      - "scripts/build_official_tdlib_windows.ps1"
+      - "scripts/build_official_tdlib_android.sh"
+      - "scripts/stage_android_tdlib.py"
+      - "tests/test_multiplatform_native.py"
+      - ".github/workflows/native-tdlib-windows-android.yml"
+  push:
+    branches: [main]
+    paths:
+      - "mobile/native/**"
+      - "mobile/integration_test/android_native_tdlib_test.dart"
+      - "scripts/build_official_tdlib_windows.ps1"
+      - "scripts/build_official_tdlib_android.sh"
+      - "tests/test_multiplatform_native.py"
+      - ".github/workflows/native-tdlib-windows-android.yml"
+permissions:
+  contents: read
+concurrency:
+  group: tdlib-native-other-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  source-contract:
+    name: Reject unpinned sources and false production claims
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Audit all client targets and source pins
+        run: |
+          python3 -m unittest discover -s tests -p 'test_multiplatform_native.py'
+          python3 scripts/mobile_tdlib_audit.py --check-lock
+          bash -n scripts/build_official_tdlib_android.sh
+          node --test tests/browser_runtime.test.mjs
+
+  windows-native:
+    name: Build Windows TDLib x64, C ABI and unsigned NSIS
+    needs: source-contract
+    runs-on: windows-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ilammy/msvc-dev-cmd@v1
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.99.1'
+      - name: Check PowerShell native build syntax
+        shell: pwsh
+        run: |
+          $errors=$null
+          $null=[System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path 'scripts/build_official_tdlib_windows.ps1').Path,[ref]$null,[ref]$errors)
+          if ($errors.Count -gt 0) { $errors | ForEach-Object { Write-Error $_ }; exit 1 }
+      - name: Compile exact-source official Windows TDLib with pinned vcpkg
+        shell: pwsh
+        run: |
+          ./scripts/build_official_tdlib_windows.ps1 -Work "$env:RUNNER_TEMP\tdlib-windows-$env:GITHUB_RUN_ID" -Output "$env:RUNNER_TEMP\tdlib-output-$env:GITHUB_RUN_ID"
+      - name: Install Tauri v1 and NSIS
+        shell: pwsh
+        run: |
+          cargo install tauri-cli --version 1.6.3 --locked
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned Tauri install failed' }
+          choco install nsis -y --no-progress
+          if ($LASTEXITCODE -ne 0) { throw 'NSIS install failed' }
+      - name: Package verified DLL in real Windows NSIS developer installer
+        shell: pwsh
+        run: |
+          $source="$env:RUNNER_TEMP\tdlib-output-$env:GITHUB_RUN_ID"
+          $hash=(Get-FileHash "$source\tdjson.dll" -Algorithm SHA256).Hash
+          ./scripts/Package-Windows.ps1 -TdLibBinDirectory $source -ExpectedTdjsonSha256 $hash
+          if ($LASTEXITCODE -ne 0) { throw 'Native Windows NSIS packaging failed' }
+          $built=@(Get-ChildItem target/release/bundle/nsis -Filter '*.exe' -File)
+          if ($built.Count -lt 1) { throw 'No real NSIS installer was generated' }
+          New-Item -ItemType Directory -Force -Path 'release-native-windows' | Out-Null
+          foreach ($file in $built) { Copy-Item $file.FullName (Join-Path 'release-native-windows' $file.Name) }
+          Copy-Item "$source\TDLIB_WINDOWS_PROVENANCE.json" release-native-windows/
+          Copy-Item "$source\TDLIB_LICENSE_1_0.txt" release-native-windows/
+          $checks=@(Get-ChildItem release-native-windows -Filter '*.exe' -File | ForEach-Object {
+            "$((Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant())  $($_.Name)"
+          })
+          [IO.File]::WriteAllLines((Join-Path 'release-native-windows' 'SHA256SUMS'), [string[]]$checks, [Text.Encoding]::UTF8)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-x64-official-TDLib-unsigned-${{ github.sha }}
+          path: release-native-windows/
+          if-no-files-found: error
+          retention-days: 7
+
+  android-abi:
+    name: Build official Android TDLib ABI ${{ matrix.abi }}
+    needs: source-contract
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        abi: [arm64-v8a, armeabi-v7a, x86_64]
+    env:
+      TDLIB_ANDROID_BUILD_JOBS: '2'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: android-actions/setup-android@v4.0.4
+      - name: Pin NDK 27 and native compiler dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y git cmake ninja-build gperf perl make libssl-dev libsqlite3-dev zlib1g-dev php-cli binutils
+          sdkmanager "ndk;27.2.12479018"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
+          test -f "$ANDROID_HOME/ndk/27.2.12479018/build/cmake/android.toolchain.cmake"
+      - name: Build official source-pinned TDLib + OpenSSL 3.5.5
+        shell: bash
+        env:
+          ABI: ${{ matrix.abi }}
+        run: |
+          set -euo pipefail
+          bash scripts/build_official_tdlib_android.sh "$ABI" "$RUNNER_TEMP/tdlib-source-$ABI" "$RUNNER_TEMP/tdlib-out-$ABI"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-official-TDLib-${{ matrix.abi }}-${{ github.sha }}
+          path: ${{ runner.temp }}/tdlib-out-${{ matrix.abi }}/
+          if-no-files-found: error
+          retention-days: 7
+
+  android-emulator:
+    name: Package real 3-ABI TDLib APK and execute emulator JSON C API
+    needs: android-abi
+    runs-on: ubuntu-latest
+    timeout-minutes: 140
+    steps:
+      - uses: actions/checkout@v4
+      - uses: android-actions/setup-android@v4.0.4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.50.1'
+          cache: true
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: android-official-TDLib-*-${{ github.sha }}
+          path: android-source-artifacts
+          merge-multiple: false
+      - name: Merge independent ABI artifacts and validate pinned binary provenance
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p android-native-jni release-native-android
+          for abi in arm64-v8a armeabi-v7a x86_64; do
+            folder="android-source-artifacts/android-official-TDLib-$abi-$GITHUB_SHA"
+            test -s "$folder/jniLibs/$abi/libtdjson.so"
+            python3 - "$folder/TDLIB_ANDROID_PROVENANCE.json" mobile/native/tdlib.lock.json mobile/native/multiplatform-build.lock.json "$abi" <<'PY'
+          import hashlib,json,pathlib,sys
+          report=json.loads(pathlib.Path(sys.argv[1]).read_text())
+          td=json.loads(pathlib.Path(sys.argv[2]).read_text())
+          deps=json.loads(pathlib.Path(sys.argv[3]).read_text())
+          abi=sys.argv[4]
+          binary=pathlib.Path(sys.argv[1]).parent/"jniLibs"/abi/"libtdjson.so"
+          assert report["abi"]==abi and report["tdlib_source"]==td["source"]
+          assert report["openssl_source"]==deps["openssl_android"]
+          assert report["tdjson_sha256"]==hashlib.sha256(binary.read_bytes()).hexdigest()
+          assert report["production_release_approved"] is False
+          PY
+            mkdir -p "android-native-jni/$abi"
+            cp "$folder/jniLibs/$abi/libtdjson.so" "android-native-jni/$abi/"
+            cp "$folder/TDLIB_ANDROID_PROVENANCE.json" "release-native-android/TDLIB_ANDROID_$abi.json"
+          done
+          python3 scripts/mobile_tdlib_audit.py --android-jni android-native-jni --out release-native-android/TDLIB_ABI_AUDIT.json
+      - name: Generate temporary build-integrity digests; do not claim independent approval
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import hashlib,json,pathlib
+          lock=json.loads(pathlib.Path("mobile/native/tdlib.lock.json").read_text())
+          root=pathlib.Path("android-native-jni")
+          files=sorted(root.glob("*/*.so"))
+          assert len(files)>=3
+          data={"schema_version":1,"source_revision":lock["source"]["revision"],
+                "source_git_tree":lock["source"]["git_tree"],
+                "native_sha256":{str(p.relative_to(root)):hashlib.sha256(p.read_bytes()).hexdigest() for p in files}}
+          pathlib.Path("android-build-integrity.json").write_text(json.dumps(data,indent=2))
+          PY
+      - name: Generate hardened Flutter Android and stage real native TDLib
+        shell: bash
+        run: |
+          set -euo pipefail
+          (cd mobile && flutter create --platforms=android,ios --project-name dyrakdgram_mobile --org eu.dyrakarmy .)
+          rm -f mobile/test/widget_test.dart
+          python3 scripts/mobile_platform_config.py --platform android
+          python3 scripts/mobile_platform_audit.py --platform android
+          python3 scripts/stage_android_tdlib.py --source-jni android-native-jni --allowlist android-build-integrity.json --mobile mobile
+          (cd mobile && flutter pub get && flutter analyze && flutter test)
+      - name: Compile actual 3-ABI native TDLib Android debug APK
+        working-directory: mobile
+        run: flutter build apk --debug
+      - name: Verify binary content and checksum unsigned-for-production APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk="mobile/build/app/outputs/flutter-apk/app-debug.apk"
+          test -s "$apk"
+          for abi in arm64-v8a armeabi-v7a x86_64; do
+            unzip -Z -1 "$apk" | grep -Fx "lib/$abi/libtdjson.so"
+          done
+          cp "$apk" "release-native-android/dyrakDGram-android-TDLib-${GITHUB_SHA:0:12}-DEBUG-NO-REAL-ACCOUNT.apk"
+          (cd release-native-android && sha256sum *.apk > SHA256SUMS && sha256sum -c SHA256SUMS)
+      - name: Real official TDLib FFI and authorization-state smoke on Android emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          profile: pixel_6
+          target: google_apis
+          disable-animations: true
+          script: cd mobile && flutter test -d emulator-5554 integration_test/android_native_tdlib_test.dart
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-official-TDLib-3abi-debug-${{ github.sha }}
+          path: release-native-android/
+          if-no-files-found: warn
+          retention-days: 7
