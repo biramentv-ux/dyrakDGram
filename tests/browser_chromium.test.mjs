@@ -80,6 +80,28 @@ test("real Chromium loads self-hosted TDWeb worker and reaches Telegram login se
   assert.equal(errors.length,0,"Browser JavaScript errors: "+errors.join("; ")+" Network: "+network.join("; "));
   assert.equal(await page.locator("#database-passphrase").getAttribute("required"),null);
   assert.match(await page.locator("#status").innerText(),/TDLib/);
+  // Regression: reaching the setup screen alone previously missed a fatal
+  // TDWeb worker crash when a user entered their API ID/hash on iPhone.
+  // Exercise the REAL TDWeb 1.8.0 worker with deliberately invalid test-only
+  // identifiers. No phone number, OTP or live Telegram account is used.
+  const configuration=await page.evaluate(async()=>{
+    const timeout=new Promise((_,reject)=>setTimeout(
+      ()=>reject(new Error("TDWeb configuration did not finish")),20000));
+    try {
+      await Promise.race([window.DyrakWebRuntime.tauri.invoke("telegram_configure",{
+        apiId:12345,apiHash:"0".repeat(32),useTestDc:true,
+        databasePassphrase:"never-persisted-test-fixture"
+      }),timeout]);
+      return {ok:true};
+    } catch(error) {
+      return {ok:false,message:String(error?.message||error).slice(0,200)};
+    }
+  });
+  assert.equal(configuration.ok,true,
+    "TDWeb worker failed on setTdlibParameters: "+(configuration.message||""));
+  assert.equal(errors.some(message=>/database_directory|query\\.parameters|TypeError/.test(message)),
+    false,"TDWeb worker still throws during actual configuration: "+errors.join("; "));
+  assert.equal(await page.locator("#error").isVisible(),false);
   // Run a REAL signed .wasm module in the packaged browser (not a mock executor).
   const {privateKey,publicKey}=generateKeyPairSync("ed25519");
   const wasm=Buffer.from([
