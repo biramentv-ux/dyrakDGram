@@ -49,3 +49,7 @@ portable/
 publisher-private.pem
 *-private.pem
 *.ed25519.key
+
+# Generated browser-only deploy bundles; publish through vetted CI, never Git commits
+/web/browser-dist/
+/web/pages-dist/

@@ -44,6 +44,8 @@ releases still require passing CI and code review; the public beta is not
 a credential-tested production Telegram application.
 See [Ghost Mode, deleted text retention and limits](GHOST_MODE.md).
 
+For the newly requested **https://biramentv-ux.github.io/dyrakDGram/** project URL, see [safe GitHub Pages staging, custom-domain protection and manual deployment steps](GITHUB_PAGES_DEPLOY.md). The Pages-ready TDWeb bundle runs at the project-site root without an `/app/` redirect, but **has not been verified live**. GitHub Pages Actions ignores source-branch `CNAME`, so the actual Settings → Pages custom-domain value is the authoritative deployment blocker.
+
 The existing GitHub Pages `CNAME` is `dyrakarmy.eu`. The optional
 [manual GitHub Pages workflow](../.github/workflows/publish-browser.yml)
 **replaces the entire existing Pages website** and was deliberately not run.
