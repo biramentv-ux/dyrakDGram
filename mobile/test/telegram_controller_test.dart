@@ -416,4 +416,36 @@ void main() {
     expect(app.ghostJournal.enabled, isFalse);
   });
 
+  test('presence uses only the official online option and Premium story request', () {
+    fake.emit({'@type': 'updateAuthorizationState',
+      'authorization_state': {'@type': 'authorizationStateReady'}});
+    app.setOnlinePresence(false);
+    app.setOnlinePresence(true);
+    app.activateStoryStealth();
+    final options=fake.sent.where((v)=>v['@type']=='setOption').toList();
+    expect(options.length, 2);
+    expect(options.first['name'], 'online');
+    expect(options.first['value']['@type'], 'optionValueBoolean');
+    expect(options.first['value']['value'], false);
+    expect(options.last['value']['value'], true);
+    expect(fake.sent.where((v)=>v['@type']=='activateStoryStealthMode').length, 1);
+    expect(fake.sent.where((v)=>v['@type']=='viewStory').length, 0);
+  });
+
+  test('encrypted archive is unavailable before authenticated getMe identity', () async {
+    await expectLater(app.unlockEncryptedArchive('a secure passphrase'),
+        throwsA(isA<StateError>()));
+    fake.emit({'@type': 'updateAuthorizationState',
+      'authorization_state': {'@type': 'authorizationStateReady'}});
+    await expectLater(app.unlockEncryptedArchive('a secure passphrase'),
+        throwsA(isA<StateError>()));
+    fake.emit({'@type': 'user', '@extra': 'dyrak-plugin-account-1',
+      'id': 12345, 'is_premium': false});
+    expect(app.ghostAccountId, '12345');
+    await app.unlockEncryptedArchive('a secure passphrase');
+    expect(app.encryptedVault.unlocked, true);
+    app.lockEncryptedArchive();
+    expect(app.encryptedVault.unlocked, false);
+  });
+
 }
