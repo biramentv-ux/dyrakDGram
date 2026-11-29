@@ -6,6 +6,10 @@ The published `v0.5.0-alpha.1` GitHub release contains six developer packages bu
 
 The official pinned TDLib source exports BOTH old desktop `td_json_client_*` and new mobile `td_create_client_id` / `td_send` / `td_receive` functions. This was checked from the source at `td/telegram/td_json_client.h`. Desktop legacy ABI is marked for future removal by upstream TDLib 2.0.0 and needs migration before then.
 
+## Full client matrix: Windows, macOS, Linux, Android, iOS and Web
+
+See [all-platform TDLib/TDWeb native integration](ALL_CLIENTS_NATIVE_TDLIB.md). The official C JSON TDLib is compiled independently for five native operating systems with testable loaders and GUI bundles. The web client uses the official TDWeb/WebAssembly runtime and is **never** given an unsafe native DLL loader. The new Windows and Android developer workflows compile pinned real TDLib sources and check binary exports, APK/NSIS bundle content, and emulator/authorization-state startup. No unsigned preview, mock TDLib test or source-only workflow proves a real Telegram session; the release gate is still closed.
+
 ## Linux x64: build and verify the REAL official shared library
 
 `scripts/build_official_tdlib_linux.sh` makes an independent TDLib checkout of **exactly** the repository's source-pinned commit, checks its Git tree, builds the `tdjson` CMake target with system OpenSSL 3, checks all seven old/new desktop/mobile JSON ABI exports, checks dynamic dependencies and executes:
