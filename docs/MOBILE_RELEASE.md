@@ -16,6 +16,7 @@ Any claim of 100% feature parity or 100% test coverage requires evidence, not a 
 | Native message delivery | Unverified | Requires controlled two-account test |
 | Voice/video calls, full media, notifications | Not implemented | Release blocker for broad feature parity |
 | Simultaneous multiple accounts | Not implemented | Release blocker for broad feature parity |
+| Signed pure-WASM text plugins | Source implemented | WASD isolate, Ed25519, consent/revocation tests in CI; physical Android/iPhone sandbox verification missing |
 | Android signed AAB/APK | Not built | Native TDLib + signing + on-device tests required |
 | iOS signed IPA/TestFlight | Not built | Native TDLib + signing + on-device tests required |
 | 100% tests/feature coverage | Not achieved/verified | Measured LCOV and all gates required |

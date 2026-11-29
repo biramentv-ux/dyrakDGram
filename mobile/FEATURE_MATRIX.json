@@ -478,12 +478,12 @@
     {
       "id": "extensions",
       "group": "accounts_security",
-      "description": "Platform-safe extension permissions and isolation",
+      "description": "Signed pure-WASM text transforms in isolated Flutter Dart isolate with Ed25519, explicit grants and cancellation; not OS-sandbox or device verified",
       "platforms": [
         "android",
         "ios"
       ],
-      "status": "not_implemented",
+      "status": "source_only",
       "evidence": []
     },
     {

@@ -12,6 +12,7 @@ import 'td_transport.dart';
 import 'template_extensions.dart';
 import 'foreign_plugin_quarantine.dart';
 import 'message_schedule.dart';
+import 'signed_wasm_plugins.dart';
 
 abstract class DatabaseKeyStore {
   Future<String?> read(String key);
@@ -48,6 +49,10 @@ class TelegramController extends ChangeNotifier {
   final TdTransport transport;
   final TemplateExtensions templateExtensions = TemplateExtensions();
   final ForeignQuarantine foreignQuarantine = ForeignQuarantine();
+  final SignedWasmPlugins signedWasm = SignedWasmPlugins(
+      platform: Platform.isAndroid ? 'android' : Platform.isIOS ? 'ios' : 'unsupported');
+  bool get signedWasmReady => authorizationState == 'authorizationStateReady' &&
+      _pluginAccount != null;
   String? _pluginRoot;
   String? _pluginEnvironment;
   String? _pluginAccount;
@@ -171,6 +176,7 @@ class TelegramController extends ChangeNotifier {
     // Never share templates across different users in the same test/prod DC.
     templateExtensions.clear();
     foreignQuarantine.clear();
+    signedWasm.reset();
     _pluginAccount = null;
     _pluginRoot = base;
     _pluginEnvironment = environment;
@@ -243,6 +249,7 @@ class TelegramController extends ChangeNotifier {
 
   void selectChat(String id) {
     if (!chats.containsKey(id)) throw ArgumentError('Unknown chat');
+    signedWasm.cancelActive('Chat changed');
     activeChatId = id;
     messages.putIfAbsent(id, () => <TdObject>[]);
     _requestHistory(id, 0);
@@ -506,7 +513,10 @@ class TelegramController extends ChangeNotifier {
     notifyListeners();
   }
 
-  void logOut() => send('logOut');
+  void logOut() {
+    signedWasm.reset();
+    send('logOut');
+  }
 
   static String preview(TdObject message) {
     final content = message['content'];
@@ -574,7 +584,8 @@ class TelegramController extends ChangeNotifier {
           searchResults.clear();
           completedFiles.clear();
           templateExtensions.clear();
-    foreignQuarantine.clear();
+          foreignQuarantine.clear();
+          signedWasm.reset();
           activeChatId = null;
           pendingReplyMessageId = null;
         }
@@ -585,7 +596,8 @@ class TelegramController extends ChangeNotifier {
           if (!wasReady) {
             _pluginAuthorizationEpoch++;
             templateExtensions.clear();
-    foreignQuarantine.clear();
+            foreignQuarantine.clear();
+            signedWasm.reset();
             _pluginAccount = null;
             transport.send({
               '@type': 'getMe',
@@ -623,6 +635,7 @@ class TelegramController extends ChangeNotifier {
         if (event['id'] != null) {
           chats[event['id'].toString()] = Map<String, dynamic>.from(event);
           if (event['@extra'] == 'dyrak-saved-chat') {
+            signedWasm.cancelActive('Chat changed');
             activeChatId = event['id'].toString();
             _requestHistory(activeChatId!, 0);
           }
@@ -720,6 +733,7 @@ class TelegramController extends ChangeNotifier {
   }
 
   Future<void> shutdown() async {
+    signedWasm.reset();
     await _subscription?.cancel();
     await transport.stop();
   }
