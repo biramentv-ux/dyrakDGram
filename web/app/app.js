@@ -26,6 +26,37 @@ let streamerMode = false;
 let unreadFilter = false;
 let confirmBeforeSend = false;
 let warnSensitiveDrafts = false;
+const ghostJournal = window.DyrakGhostJournal?.createSessionJournal();
+function refreshGhostJournal() {
+  const list = $("ghost-journal-list");
+  if (!list || !ghostJournal) return;
+  list.replaceChildren();
+  const entries = activeChat == null ? [] : ghostJournal.list(activeChat);
+  if (entries.length === 0) {
+    const empty = document.createElement("p");
+    empty.textContent = tr("Няма запазени текстове в този разговор.");
+    list.append(empty);
+  }
+  for (const entry of entries) {
+    const item = document.createElement("div");
+    item.className = "ghost-journal-entry";
+    const meta = document.createElement("small");
+    meta.textContent = (entry.kind === "deleted" ? tr("Изтрито") : tr("Редактирано")) +
+      " · " + new Date(entry.savedAt).toLocaleString();
+    const body = document.createElement("div");
+    body.textContent = streamerMode ? tr("Съобщението е скрито") : entry.text;
+    item.append(meta,body);
+    list.append(item);
+  }
+  $("ghost-journal-clear").disabled = ghostJournal.size === 0;
+}
+function purgeGhostJournal() {
+  ghostJournal?.setEnabled(false);
+  $("archive-deleted").checked = false;
+  $("ghost-mode").checked = false;
+  $("disable-read-receipts").checked = false;
+  refreshGhostJournal();
+}
 
 function community() {
   return window.DyrakCommunityFeatures;
@@ -54,6 +85,7 @@ function refreshPrivacyRendering() {
   renderChats();
   renderMessages();
   showReply();
+  refreshGhostJournal();
   const chat = chats.get(activeChat);
   $("chat-title").textContent = streamerMode ? tr("Разговор (скрит)") :
     (chat?.title || tr("Избери разговор"));
@@ -106,6 +138,7 @@ async function refreshProfiles() {
   const state = await invoke("telegram_profile_list");
   renderProfiles(state);
   if (state?.restart_required) {
+    purgeGhostJournal();
     window.DyrakSignedPlugins?.reset();
     // This process is still bound to the previous TDLib session.
     profileSwitchPending = true;
@@ -129,6 +162,7 @@ async function activateProfile(profileId) {
     return;
   }
   // The native session remains the previous account until process restart.
+  purgeGhostJournal();
   window.DyrakSignedPlugins?.reset();
   profileSwitchPending = true;
   renderTemplates([]);
@@ -360,6 +394,7 @@ const formStates = {
 
 function authorization(state) {
   if (currentState === "authorizationStateReady" && state !== "authorizationStateReady") {
+    purgeGhostJournal();
     window.DyrakSignedPlugins?.reset();
     // Never display conversations from a previous logged-out account.
     chats.clear(); messages.clear(); history.clear(); files.clear(); drafts.clear();
@@ -825,6 +860,7 @@ function renderMessages() {
     target.append(item);
   }
   target.scrollTop = target.scrollHeight;
+  refreshGhostJournal();
 }
 
 function eventReceived(event) {
@@ -939,7 +975,13 @@ function eventReceived(event) {
     }
   } else if (type === "updateMessageContent") {
     const msg = messages.get(event.chat_id)?.get(event.message_id);
-    if (msg) { msg.content = event.new_content; if (event.chat_id === activeChat) renderMessages(); }
+    if (msg) {
+      const previous = readText(msg);
+      const next = event.new_content?.["@type"] === "messageText" ? event.new_content.text?.text : null;
+      if (typeof next === "string" && next !== previous) ghostJournal?.captureEdited(msg,chats.get(event.chat_id));
+      msg.content = event.new_content;
+      if (event.chat_id === activeChat) renderMessages();
+    }
   } else if (type === "updateMessageInteractionInfo") {
     const msg = messages.get(event.chat_id)?.get(event.message_id);
     if (msg) {
@@ -951,6 +993,7 @@ function eventReceived(event) {
     if (msg) { msg.edit_date = event.edit_date; if (event.chat_id === activeChat) renderMessages(); }
   } else if (type === "updateDeleteMessages") {
     const collection = messages.get(event.chat_id);
+    ghostJournal?.captureDeleted(event.chat_id,event.message_ids || [],collection,chats.get(event.chat_id));
     for (const id of event.message_ids || []) collection?.delete(id);
     if (event.chat_id === activeChat) renderMessages();
   } else if (type === "file" || type === "updateFile") {
@@ -1065,6 +1108,22 @@ async function boot() {
     $(id).addEventListener("click", () => starsLabScenario(scenario));
   }
   $("streamer-mode").addEventListener("change", changeStreamerMode);
+  $("ghost-mode").addEventListener("change", () => {
+    // No typing IPC is issued by this renderer. This only suppresses our
+    // explicit viewMessages. Online status depends on Telegram and other clients.
+    $("disable-read-receipts").checked = $("ghost-mode").checked;
+  });
+  $("disable-read-receipts").addEventListener("change", () => {
+    $("ghost-mode").checked = $("disable-read-receipts").checked;
+  });
+  $("archive-deleted").addEventListener("change", () => {
+    ghostJournal?.setEnabled($("archive-deleted").checked === true);
+    refreshGhostJournal();
+  });
+  $("ghost-journal-clear").addEventListener("click", () => {
+    ghostJournal?.clear();
+    refreshGhostJournal();
+  });
   $("unread-filter").addEventListener("change", () => {
     unreadFilter = $("unread-filter").checked === true;
     renderChats();
@@ -1135,11 +1194,13 @@ async function boot() {
   });
   $("logout").addEventListener("click", () => {
     if (confirm(tr("Да излезеш от Telegram на това устройство?"))) {
+      purgeGhostJournal();
       window.DyrakSignedPlugins?.reset();
       request("logOut").catch(toast);
     }
   });
   updateCharacterCounter();
+  refreshGhostJournal();
   if (!invoke || !listen) {
     runtimeStatus(tr("error: Няма защитена връзка с TDLib. Използвай Tauri или браузърния TDWeb пакет."));
     return;
