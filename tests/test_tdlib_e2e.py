@@ -41,22 +41,81 @@ class TDLIBE2ETests(unittest.TestCase):
             self.assertEqual(len((root / "e2e.salt").read_bytes()), 16)
             self.assertNotIn("passphrase", (root / "e2e.salt").read_bytes().decode("latin-1"))
 
-    def test_only_incoming_text_with_correct_marker_proves_receipt(self):
-        marker = "DGTEST-test-nonce-abc"
+    def test_incoming_probe_requires_correct_sender_exact_body_and_fresh_timestamp(self):
+        from copy import deepcopy
+        from time import time
+        marker = "DGTEST-0123456789abcdef"
+        started = int(time())
         valid = {
             "@type": "updateNewMessage",
             "message": {
-                "is_outgoing": False,
-                "content": {"@type": "messageText", "text": {"text": "Controlled " + marker}}
+                "chat_id": 555, "date": started, "is_outgoing": False,
+                "sender_id": {"@type": "messageSenderUser", "user_id": 555},
+                "content": {"@type": "messageText", "text": {
+                    "text": probe.expected_text(marker)}}
             }
         }
-        self.assertTrue(probe.message_matches(valid, marker))
-        self.assertFalse(probe.message_matches(valid, "DGTEST-other"))
-        valid["message"]["is_outgoing"] = True
-        self.assertFalse(probe.message_matches(valid, marker))
-        valid["message"]["is_outgoing"] = False
-        valid["message"]["content"]["@type"] = "messageDocument"
-        self.assertFalse(probe.message_matches(valid, marker))
+        check = lambda event: probe.message_matches(
+            event, marker, peer_user_id=555, started_at=started)
+        self.assertTrue(check(valid))
+        for path, wrong in [
+            (("message", "is_outgoing"), True),
+            (("message", "date"), started - 60),
+            (("message", "chat_id"), 0),
+            (("message", "sender_id", "user_id"), 999),
+            (("message", "sender_id", "@type"), "messageSenderChat"),
+            (("message", "content", "@type"), "messageDocument"),
+            (("message", "content", "text", "text"), "spam: " + probe.expected_text(marker)),
+            (("message", "content", "text", "text"), probe.expected_text(marker) + " extra"),
+        ]:
+            altered = deepcopy(valid)
+            item = altered
+            for part in path[:-1]:
+                item = item[part]
+            item[path[-1]] = wrong
+            self.assertFalse(check(altered), f"Accepted wrong {path}")
+        self.assertFalse(probe.message_matches(
+            valid, "DGTEST-deadbeefdeadbeef", peer_user_id=555, started_at=started))
+        self.assertFalse(probe.private_chat_matches({
+            "@type": "chat", "id": 555,
+            "type": {"@type": "chatTypeBasicGroup", "basic_group_id": 7}
+        }, 555, 555), "group chat cannot prove private-account delivery")
+        self.assertTrue(probe.private_chat_matches({
+            "@type": "chat", "id": 555,
+            "type": {"@type": "chatTypePrivate", "user_id": 555}
+        }, 555, 555))
+
+    def test_outgoing_success_requires_exact_message_and_matched_pending_id(self):
+        marker = "DGTEST-0123456789abcdef"
+        valid = {
+            "@type": "updateMessageSendSucceeded",
+            "old_message_id": -42,
+            "message": {
+                "id": 42, "chat_id": 777, "is_outgoing": True,
+                "content": {"@type": "messageText", "text": {
+                    "text": probe.expected_text(marker)}}
+            }
+        }
+        from copy import deepcopy
+        check = lambda event: probe.send_ack_matches(
+            event, chat_id=777, marker=marker, pending_id=-42)
+        self.assertTrue(check(valid))
+        for field, wrong in [
+            ("old_message_id", -43),
+            ("@type", "updateNewMessage"),
+        ]:
+            altered = deepcopy(valid)
+            altered[field] = wrong
+            self.assertFalse(check(altered))
+        for field, wrong in [
+            ("chat_id", 778), ("is_outgoing", False), ("id", 0),
+        ]:
+            altered = deepcopy(valid)
+            altered["message"][field] = wrong
+            self.assertFalse(check(altered))
+        altered = deepcopy(valid)
+        altered["message"]["content"]["text"]["text"] += " spoof"
+        self.assertFalse(check(altered))
 
     def test_default_parameters_use_test_dc_and_no_secret_chats_claim(self):
         with tempfile.TemporaryDirectory() as temp:
