@@ -157,6 +157,7 @@ class TelegramController extends ChangeNotifier {
   }
   void setStreamerMask(bool value) {
     streamerMask = value;
+    if (value) clearGlobalSearch();
     notifyListeners();
   }
   void setUnreadOnly(bool value) {
@@ -170,6 +171,16 @@ class TelegramController extends ChangeNotifier {
   String connectionState = 'connectionStateWaitingForNetwork';
   final Map<String, bool> typing = <String, bool>{};
   final Map<String, TdObject> searchResults = <String, TdObject>{};
+  // The official TDLib global search excludes Secret Chats.
+  final List<TdObject> globalSearchResults = <TdObject>[];
+  final Set<String> _globalResultIds = <String>{};
+  String globalSearchQuery = '';
+  String globalSearchNextOffset = '';
+  bool globalSearchLoading = false;
+  int _globalSearchEpoch = 0;
+  Completer<String>? _pendingGlobalOpen;
+  String? _pendingGlobalChatId;
+  TdObject? _pendingGlobalMessage;
   final Map<int, String> completedFiles = <int, String>{};
   String? pendingReplyMessageId;
 
@@ -461,6 +472,82 @@ class TelegramController extends ChangeNotifier {
         '@type': 'getMe',
         '@extra': 'dyrak-saved-me',
       });
+
+  void clearGlobalSearch() {
+    _globalSearchEpoch++;
+    globalSearchQuery = '';
+    globalSearchNextOffset = '';
+    globalSearchLoading = false;
+    globalSearchResults.clear();
+    _globalResultIds.clear();
+    if (_pendingGlobalOpen != null) {
+      _pendingGlobalOpen!.completeError(StateError('Global search cancelled'));
+    }
+    _pendingGlobalOpen = null;
+    _pendingGlobalChatId = null;
+    _pendingGlobalMessage = null;
+    notifyListeners();
+  }
+
+  void searchAllMessages(String query) {
+    final trimmed = query.trim();
+    if (authorizationState != 'authorizationStateReady' || streamerMask ||
+        trimmed.runes.length < 2 || trimmed.runes.length > 200 ||
+        RegExp(r'[\x00-\x1f\x7f]').hasMatch(trimmed)) {
+      throw const FormatException('Въведи между 2 и 200 символа.');
+    }
+    clearGlobalSearch();
+    globalSearchQuery=trimmed;
+    loadMoreGlobalMessages(first:true);
+  }
+
+  void loadMoreGlobalMessages({bool first=false}) {
+    if (authorizationState != 'authorizationStateReady' || streamerMask ||
+        globalSearchQuery.isEmpty || globalSearchLoading ||
+        (!first && globalSearchNextOffset.isEmpty)) return;
+    final offset=first ? '' : globalSearchNextOffset;
+    globalSearchLoading=true;
+    transport.send({
+      '@type':'searchMessages','query':globalSearchQuery,
+      'offset':offset,'limit':40,'min_date':0,'max_date':0,
+      '@extra':'mobile-global-search:$_globalSearchEpoch',
+    });
+    notifyListeners();
+  }
+
+  Future<String> openGlobalSearchResult(TdObject message) async {
+    if (authorizationState != 'authorizationStateReady' || streamerMask) {
+      throw StateError('Telegram account is unavailable');
+    }
+    final chatId=message['chat_id']?.toString();
+    if (chatId==null || int.tryParse(chatId)==null ||
+        int.tryParse(message['id']?.toString()??'')==null) {
+      throw const FormatException('Invalid global message');
+    }
+    if (chats.containsKey(chatId)) {
+      selectChat(chatId);
+      _rememberMessage(message);
+      notifyListeners();
+      return chatId;
+    }
+    if (_pendingGlobalOpen!=null)throw StateError('A chat is already opening');
+    final pending=Completer<String>();
+    _pendingGlobalOpen=pending;
+    _pendingGlobalChatId=chatId;
+    _pendingGlobalMessage=message;
+    transport.send({
+      '@type':'getChat','chat_id':numericId(chatId),
+      '@extra':'mobile-global-open:$_globalSearchEpoch:$chatId',
+    });
+    return pending.future.timeout(const Duration(seconds:8),onTimeout:(){
+      if (identical(_pendingGlobalOpen,pending)) {
+        _pendingGlobalOpen=null;
+        _pendingGlobalChatId=null;
+        _pendingGlobalMessage=null;
+      }
+      throw StateError('Telegram chat retrieval timed out');
+    });
+  }
 
   void searchChat(String query) {
     final chat = activeChatId;
