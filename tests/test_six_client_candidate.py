@@ -127,6 +127,15 @@ class SixClientCandidateTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "ios artifact"):
                 module.build_candidate(stage, root/"out.zip", COMMIT)
 
+    def test_windows_native_uses_vs_version_independent_cmake(self):
+        script = (ROOT / "scripts/build_official_tdlib_windows.ps1").read_text()
+        self.assertIn("'Ninja'", script)
+        self.assertIn("CMAKE_BUILD_TYPE=Release", script)
+        self.assertIn("Get-Command cl.exe", script)
+        self.assertNotIn("Visual Studio 17 2022", script)
+        workflow = (ROOT / ".github/workflows/native-tdlib-windows-android.yml").read_text()
+        self.assertIn("Verify version-neutral Ninja + MSVC toolchain", workflow)
+
     def test_apple_versioned_dylib_symlinks_handled(self):
         build = (ROOT/"scripts/build_official_tdlib_apple.sh").read_text()
         self.assertIn(r"\( -type f -o -type l \)", build)
