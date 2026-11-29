@@ -52,13 +52,17 @@ def select_successful_runs(snapshot: dict, sha: str) -> dict[str, int]:
             run for run in runs
             if run.get("name") == name and run.get("head_sha") == sha
             and run.get("event") == "push" and run.get("head_branch") == "main"
-            and run.get("status") == "completed" and run.get("conclusion") == "success"
             and type(run.get("id")) is int
         ]
         if not matches:
             raise ValueError(f"Missing completed successful exact-main native CI: {name}")
-        matches.sort(key=lambda x: (x.get("run_attempt", 0), x.get("id", 0)), reverse=True)
-        selected[key] = matches[0]["id"]
+        # An older success must NEVER mask a newer failed, cancelled or
+        # still-running native attempt for the same source commit.
+        matches.sort(key=lambda x: (x["id"], x.get("run_attempt", 0)), reverse=True)
+        latest = matches[0]
+        if latest.get("status") != "completed" or latest.get("conclusion") != "success":
+            raise ValueError(f"Latest native CI is not successful for exact-main SHA: {name}")
+        selected[key] = latest["id"]
     return selected
 
 
