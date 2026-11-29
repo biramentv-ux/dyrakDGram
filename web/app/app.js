@@ -584,6 +584,7 @@ function authorization(state) {
     $("chat-title").textContent = tr("Избери разговор");
   }
   currentState = state;
+  updatePythonSelected();
   if (state === "authorizationStateReady") {
     $("register").hidden = true;
     $("welcome").hidden = true;
@@ -1379,6 +1380,9 @@ async function boot() {
   $("plugin-toggle").addEventListener("click", togglePlugin);
   $("foreign-plugin-choice").addEventListener("change",updateForeignSelected);
   $("python-plugin-choice").addEventListener("change",()=>{clearPythonPreview();updatePythonSelected();});
+  $("message").addEventListener("input",()=>{
+    if (pythonDraftPreview && $("message").value !== pythonDraftPreview.input) clearPythonPreview();
+  });
   $("python-plugin-grant").addEventListener("click",grantPythonPlugin);
   $("python-plugin-remove").addEventListener("click",removePythonPlugin);
   $("python-plugin-run").addEventListener("click",runPythonPlugin);
