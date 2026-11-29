@@ -12,9 +12,15 @@ test("public web alpha is isolated static browser-dist, not a repository dump",(
   assert.equal(config.framework,null);
   assert.equal(config.outputDirectory,"web/browser-dist");
   assert.match(config.installCommand,/--ignore-scripts/);
-  assert.match(config.buildCommand,/node scripts\/build_browser\.mjs/);
-  assert.match(config.buildCommand,/node --test/);
-  assert.match(config.buildCommand,/tests\/vercel_publish\.test\.mjs/);
+  assert.equal(config.buildCommand,"node scripts/build_vercel_browser.mjs");
+  assert.ok(config.buildCommand.length<=256,"Vercel deployment API build command length");
+  const runner=readFileSync(new URL("../scripts/build_vercel_browser.mjs",import.meta.url),"utf8");
+  assert.match(runner,/spawnSync/);
+  assert.match(runner,/scripts\/build_browser\.mjs/);
+  assert.match(runner,/tests\/vercel_publish\.test\.mjs/);
+  assert.match(runner,/web\/app\/app\.test\.mjs/);
+  assert.match(runner,/tests\/qr_login\.test\.mjs/);
+  assert.match(runner,/run\.status!==0/);
   assert.equal(config.functions,undefined);
   assert.equal(config.routes,undefined);
   assert.equal(config.rewrites,undefined);

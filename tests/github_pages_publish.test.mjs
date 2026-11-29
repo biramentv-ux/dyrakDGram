@@ -105,6 +105,13 @@ test("manual workflow requires exact owner confirmation, refuses custom domains 
   assert.match(workflow,/scripts\/release_gate\.mjs/);
   assert.match(workflow,/scripts\/stage_github_pages\.mjs/);
   assert.match(workflow,/actions\/deploy-pages@v4/);
+  assert.match(workflow,/Wait until the Pages artifact is indexed by GitHub Actions/);
+  assert.match(workflow,/GITHUB_RUN_ID/);
+  assert.ok(workflow.indexOf("actions/upload-pages-artifact@v3") <
+    workflow.indexOf("Wait until the Pages artifact is indexed") &&
+    workflow.indexOf("Wait until the Pages artifact is indexed") <
+    workflow.indexOf("actions/deploy-pages@v4"),
+    "Pages must be indexed before deployment is requested");
   assert.doesNotMatch(workflow,/^\s+push:/m,"publishing must NEVER auto-replace the existing Pages site");
 });
 

@@ -173,3 +173,17 @@ body:has(.browser-notice) main{height:calc(100dvh - 140px)}
 .web3-card ul{max-height:180px;overflow:auto;overflow-wrap:anywhere;padding-left:1.5rem}
 .web3-card li{margin:5px 0;padding:7px;border:1px solid #314861;border-radius:7px}
 #web3-status,#web3-new-transfers{overflow-wrap:anywhere;min-height:1.3em}
+
+/* Explicit, accessible Telegram auth choices. No simulated or credentialless TDLib sign-in. */
+.auth-methods{margin:14px 0 18px;padding:16px;border:1px solid #436383;border-radius:12px;background:#122d45}
+.auth-methods h2{margin:0 0 12px;font-size:17px}
+.auth-method-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.auth-method-options button{margin:0;padding:12px 10px;background:#213b55;border:1px solid #6386a4;border-radius:9px;font:inherit;font-weight:600;white-space:normal}
+.auth-method-options button[aria-pressed="true"]{background:#176a9c;border-color:#7fceef;box-shadow:inset 0 0 0 1px #a4dafa}
+.auth-method-options button:focus-visible,.auth-external-link a:focus-visible{outline:3px solid #a6dfff;outline-offset:3px}
+.auth-methods #auth-method-help{font-size:13px;color:#e0f0fa;line-height:1.5;margin:12px 0 5px}
+.auth-method-hint{font-size:12px!important;line-height:1.55;color:#b8cde3!important;margin:8px 0}
+.auth-external-link{font-size:13px}
+.auth-external-link a{display:inline-block;color:#9cdbff;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
+.auth-methods .hint{margin:4px 0}
+@media(max-width:430px){.auth-method-options{grid-template-columns:1fr}.auth-methods{padding:12px}.panel{padding:22px}}

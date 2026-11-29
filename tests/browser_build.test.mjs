@@ -33,6 +33,10 @@ test("build stages self-hosted TDWeb JS/worker/WASM, not a fake web UI",()=>{
    assert.match(html,/src="qr_generator\.js"/);
    assert.ok(html.indexOf('src="qr_generator.js"')<html.indexOf('src="qr_login.js"'));
    assert.match(html,/id="qr-login-canvas"/);
+   assert.match(html,/id="auth-method-phone"/);
+   assert.match(html,/id="auth-method-qr"/);
+   assert.match(html,/https:\/\/web\.telegram\.org\/a\//);
+   assert.doesNotMatch(html,/login\.telegram\.org\/widgets/);
    const manifest=JSON.parse(readFileSync(join(output,"manifest.webmanifest"),"utf8"));
    assert.equal(manifest.start_url,"./");
  }finally{rmSync(dir,{recursive:true,force:true});}

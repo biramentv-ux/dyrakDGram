@@ -51,6 +51,8 @@ test("staged /dyrakDGram/ Pages bundle starts real TDWeb in Chromium with CSP",a
     },null,{timeout:45000});
     assert.equal(await page.evaluate(()=>window.isSecureContext),true);
     assert.equal(await page.locator("#api-id").count(),1);
+    assert.equal(await page.locator("#auth-methods").isVisible(),true);
+    assert.equal(await page.locator("#desktop-db-hint").isVisible(),false);
     const manifest=await page.evaluate(async()=>{
       const response=await fetch("./manifest.webmanifest");
       return response.json();
