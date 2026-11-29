@@ -11,6 +11,16 @@ export const CI_REQUIRED = [
   'CodeQL Advanced',
   'Telegram Browser TDWeb checks',
 ];
+// Production cannot be authorized from mock/source checks alone. These
+// independently executed workflows compile the actual official TDLib C ABI
+// for five native clients and scan known third-party advisories. Browser
+// TDWeb/WASM is already included in CI_REQUIRED.
+export const PRODUCTION_CI_REQUIRED = [
+  'Official native TDLib Windows and Android builds (developer only)',
+  'Pinned official TDLib Linux native ABI + executable preview',
+  'Official pinned TDLib Apple ABI and native developer previews',
+  'Dependency vulnerabilities and license change screening (not independent audit)',
+];
 export const DEVICE_TESTS = [
   'import', 'persistence', 'wrong_schema', 'symlink_storage',
   'profile_switch', 'no_auto_send', 'telegram_login', 'two_account_e2e'
@@ -37,6 +47,30 @@ export function verifyCiRuns(runs, commitSha) {
     found[name]={id:run.id,sha:run.head_sha,conclusion:run.conclusion};
   }
   return found;
+}
+
+// The same exact main SHA must have FULL successful real-platform workflows.
+// PR-only success, stale runs, partial matrices, failed or pending retries
+// cannot be promoted. Independent signatures/physical QA are separate gates.
+export function verifyProductionCiRuns(runs, commitSha){
+  const baseline=verifyCiRuns(runs,commitSha);
+  const proven={...baseline};
+  for(const name of PRODUCTION_CI_REQUIRED){
+    const candidates=runs.workflow_runs
+      .filter(r=>r.name===name && r.head_sha===commitSha &&
+        r.event==='push' && r.head_branch==='main' &&
+        Number.isSafeInteger(r.id) && r.id>0)
+      .sort((a,b)=>b.id-a.id);
+    if(!candidates.length){
+      throw Error(`Production native/security CI missing on exact main SHA: ${name}`);
+    }
+    const latest=candidates[0];
+    if(latest.status!=='completed' || latest.conclusion!=='success'){
+      throw Error(`Production native/security CI not green: ${name} (${latest.status}/${latest.conclusion})`);
+    }
+    proven[name]={id:latest.id,sha:latest.head_sha,conclusion:latest.conclusion};
+  }
+  return proven;
 }
 
 function loadJson(path){
@@ -303,7 +337,10 @@ if(process.argv[1] && import.meta.url===new URL('file://'+process.argv[1]).href)
   try{
     const flags=args(process.argv.slice(2));
     if(!flags['ci-snapshot']||!flags.commit) throw Error('Need --ci-snapshot path --commit SHA');
-    const ci=verifyCiRuns(loadJson(flags['ci-snapshot']),flags.commit);
+    const snapshot=loadJson(flags['ci-snapshot']);
+    const ci=flags.release?
+      verifyProductionCiRuns(snapshot,flags.commit):
+      verifyCiRuns(snapshot,flags.commit);
     console.log('EXACT MERGE SHA: all required workflows green',JSON.stringify(ci));
     if(flags.release){
       const status=verifyReleaseEvidence({

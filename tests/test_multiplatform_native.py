@@ -83,6 +83,25 @@ class NativeClientMatrixTests(unittest.TestCase):
                           "secrets.APPLE_CERTIFICATE", "secrets.ANDROID_KEYSTORE"):
             self.assertNotIn(forbidden,flow)
 
+    def test_every_exact_main_sha_triggers_all_native_platform_builds(self):
+        workflows = (
+            ".github/workflows/native-tdlib-windows-android.yml",
+            ".github/workflows/native-tdlib-linux.yml",
+            ".github/workflows/native-tdlib-apple.yml",
+        )
+        for path in workflows:
+            flow = read(path)
+            self.assertIn("  push:\n    branches: [main]\n", flow, path)
+            push = flow.split("  push:\n", 1)[1].split("  pull_request:\n", 1)[0] \
+                if flow.index("  push:\n") < flow.index("  pull_request:\n") \
+                else flow.split("  push:\n", 1)[1].split("\npermissions:", 1)[0]
+            self.assertNotIn("    paths:", push,
+                "Filtered native CI cannot satisfy exact-SHA release evidence: " + path)
+            self.assertIn("  pull_request:\n", flow)
+        gate = read("scripts/release_gate.mjs")
+        self.assertIn("verifyProductionCiRuns", gate)
+        self.assertIn("Production native/security CI not green", gate)
+
     def test_browser_wasm_stays_standalone_from_native_dll(self):
         browser = read(".github/workflows/browser.yml")
         runtime = read("web/app/browser_runtime.js")

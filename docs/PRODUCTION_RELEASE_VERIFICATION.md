@@ -4,7 +4,7 @@
 
 ## 1. Native clients and exact commit
 
-All four regular CI checks, plus native Windows/Android, Linux, Apple and browser jobs, must finish `completed/success` for the **same current full main Git SHA**. Each actual binary must load official TDLib and respond to a no-account authorization-state smoke (or actual TDWeb/WASM for Web). iOS and Android must also pass their simulator/emulator FFI integration checks.
+All four regular CI checks, plus native Windows/Android, Linux, Apple and browser jobs, must finish `completed/success` for the **same current full main Git SHA**. The strict `--release` path now explicitly verifies the latest completed successful `push` workflow for Windows/Android, Linux, Apple and dependency security, in addition to the four regular checks; it refuses stale, queued, failed or PR-only runs. Because the native builds previously had path-filtered `push` triggers, their workflows are now required on **every** `main` commit (PR triggers stay path-limited). This is intentionally resource-intensive, but it makes exact-SHA release evidence attainable. Each actual binary must load official TDLib and respond to a no-account authorization-state smoke (or actual TDWeb/WASM for Web). iOS and Android must also pass their simulator/emulator FFI integration checks.
 
 The existing `six-client-candidate.yml` refuses stale/missing native artifacts. It creates **unsigned** review output only.
 
