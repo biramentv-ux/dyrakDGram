@@ -17,9 +17,10 @@ function mountWeb3Panel() {
   const nfts = byId("web3-nfts"), transfers = byId("web3-transfers");
   const signal = byId("web3-new-transfers");
   let timer = null, requestId = 0, busy = false, prior = null, current = null;
-  const setStatus = value => { status.textContent = value; };
+  const tr = (value, values) => window.DyrakI18n?.t(value, values) ?? value;
+  const setStatus = value => { status.textContent = tr(value); };
   function resetOutput() {
-    balance.textContent = "Няма данни.";
+    balance.textContent = tr("Няма данни.");
     nfts.replaceChildren();
     transfers.replaceChildren();
     signal.textContent = "";
@@ -54,7 +55,7 @@ function mountWeb3Panel() {
     element.replaceChildren();
     if (!items.length) {
       const item = document.createElement("li");
-      item.textContent = "Няма намерени записи.";
+      item.textContent = tr("Няма намерени записи.");
       element.append(item);
       return;
     }
@@ -74,8 +75,8 @@ function mountWeb3Panel() {
     });
     if (!response.ok) {
       if (response.status === 503 || response.status === 404)
-        throw Error("Alchemy сървърът не е конфигуриран за този сайт.");
-      throw Error("Временно няма блокчейн данни (" + response.status + ").");
+        throw Error(tr("Alchemy сървърът не е конфигуриран за този сайт."));
+      throw Error(tr("Временно няма блокчейн данни ({status}).", {status: response.status}));
     }
     return response.json();
   }
@@ -91,7 +92,7 @@ function mountWeb3Panel() {
       if (panel.hidden || id !== requestId) return;
       if (native.address !== snapshot.address ||
           collection.address !== snapshot.address ||
-          activity.address !== snapshot.address) throw Error("Несъответстващ портфейл.");
+          activity.address !== snapshot.address) throw Error(tr("Несъответстващ портфейл."));
       balance.textContent = String(native.balance) + " " + String(native.symbol);
       fillList(nfts, Array.isArray(collection.items) ? collection.items : [],
         entry => [entry.name || "NFT", entry.collection || "", entry.tokenId || ""]
@@ -103,15 +104,15 @@ function mountWeb3Panel() {
           .filter(Boolean).join(" · "));
       const fresh = newIncomingTransfers(prior, activityItems);
       if (prior) signal.textContent = fresh.length
-        ? "🔔 Нови наблюдавани входящи трансфери: " + fresh.length
-        : "Няма нови входящи трансфери при тази проверка.";
-      else signal.textContent = "Наблюдението започна. Няма известие за стари трансфери.";
+        ? tr("🔔 Нови наблюдавани входящи трансфери: {count}", {count: fresh.length})
+        : tr("Няма нови входящи трансфери при тази проверка.");
+      else signal.textContent = tr("Наблюдението започна. Няма известие за стари трансфери.");
       prior = activityItems;
       setStatus(activity.tokenOnly
         ? "Обновено. Polygon: списъкът с трансфери обхваща токени/NFT, не всички POL преводи."
         : "Данните са обновени. Наблюдение през 30 секунди само докато панелът е отворен.");
     } catch (error) {
-      if (!panel.hidden && id === requestId) setStatus(String(error.message || "Грешка при зареждане."));
+      if (!panel.hidden && id === requestId) setStatus(String(error.message || tr("Грешка при зареждане.")));
     } finally {
       if (id === requestId) busy = false;
     }
