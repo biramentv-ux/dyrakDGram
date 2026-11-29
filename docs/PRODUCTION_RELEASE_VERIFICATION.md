@@ -30,6 +30,17 @@ The strict `scripts/release_gate.mjs --release` rejects absent, stale, tampered 
 
 A reviewer signature proves authorship and integrity of their report, **not** independent technical accuracy. The reviewer must be verified organizationally before trusting their public key.
 
+### Automated vulnerability checks are complementary, not an independent audit
+
+The new `.github/workflows/dependency-security.yml` invokes the official
+GitHub dependency-review action on PRs, RustSec `cargo audit` for the real
+`Cargo.lock` and `npm audit` on the browser package lock. Known high/critical
+advisories fail those CI checks and the JSON reports are uploaded for review.
+Network/service outages and unsupported package ecosystems must be investigated;
+a clean result cannot prove that binary C++/OpenSSL/NDK/CocoaPods dependencies
+or deployed artifacts are free of vulnerabilities. An independent reviewer still
+has to review real binary dependency inventories and sign all six reports.
+
 ## 3. Real publisher signing and verification
 
 Never paste private signing keys, Apple/Google developer secrets, Telegram API hashes or SMS/2FA codes into GitHub or ChatGPT.
