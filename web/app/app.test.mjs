@@ -65,6 +65,11 @@ function client(initialProfiles = null, initialTemplates = [], confirmation = tr
   };
   const sandbox = {
     window: {
+      // Match the offline locale engine's parameter interpolation without DOM APIs.
+      DyrakI18n: { t: (value, values) => String(value).replace(
+        /\{([a-zA-Z][a-zA-Z0-9_]*)\}/g,
+        (whole, key) => values && Object.hasOwn(values, key) ? String(values[key]) : whole
+      ) },
       __TAURI__: {
         tauri: {
           invoke: async (method, args) => {
