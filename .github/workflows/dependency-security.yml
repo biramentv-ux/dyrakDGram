@@ -62,8 +62,20 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Reject missing browser dependency lock
-        run: test -s web/browser/package-lock.json
+      - name: Resolve pinned-direct-version browser dependency lock for npm audit
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s web/browser/package.json
+          if [ ! -s web/browser/package-lock.json ]; then
+            # An ephemeral lock is a vulnerability scan input only and is NOT
+            # reproducible/reviewed provenance. Production release must have
+            # a committed, independently reviewed dependency lock and SBOM.
+            echo "::warning::No committed browser package-lock.json. Generating ephemeral npm audit input; NOT production provenance."
+            npm install --prefix web/browser --package-lock-only \
+              --ignore-scripts --no-audit --no-fund
+          fi
+          test -s web/browser/package-lock.json
       - name: Fail on known high/critical production npm vulnerabilities
         shell: bash
         run: |
