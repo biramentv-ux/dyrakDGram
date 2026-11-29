@@ -2,14 +2,6 @@ name: Telegram Browser TDWeb checks
 on:
   push:
     branches: [main]
-    paths:
-      - "web/app/**"
-      - "web/browser/**"
-      - "web/index.html"
-      - "scripts/build_browser.mjs"
-      - "scripts/serve_browser.mjs"
-      - "tests/browser_*.test.mjs"
-      - ".github/workflows/browser.yml"
   pull_request:
     branches: [main]
   workflow_dispatch:

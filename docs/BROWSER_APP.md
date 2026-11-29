@@ -49,3 +49,7 @@ Before production, require a green [browser CI workflow](../.github/workflows/br
 ## Headless browser startup verification
 
 The CI build additionally runs **real Chromium** against the packaged static app (no Telegram credentials) and requires TDWeb's actual WASM worker to advance to `authorizationStateWaitTdlibParameters`. It checks that the browser UI is not a static fake, native-only controls are hidden, and no JavaScript page errors occur. This is **not** a live Telegram login or end-to-end message test.
+
+## Sixth target tracked in the canonical feature ledger
+
+`shared/community_feature_matrix.json` now records **web** separately from Windows/macOS/Linux/Android/iOS for all 64 feature IDs, with zero browser-device verification. Browser publishing is blocked in the source release gate without exact commit, audited TDWeb binary, audited HTTPS origin, controlled Chrome/Firefox/iPhone Safari Telegram login/logout and an independent approval. Successful static build is necessary but **not sufficient** for release approval. The new browser CI workflow runs on every main push so exact-SHA release verification has a browser result.

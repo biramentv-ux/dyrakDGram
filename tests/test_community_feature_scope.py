@@ -19,7 +19,9 @@ class UpstreamFeatureScopeTest(unittest.TestCase):
         data=json.loads((ROOT/"shared/community_feature_matrix.json").read_text())
         self.assertEqual(data["schema_version"],2)
         self.assertEqual(data["count"],64)
-        allowed={"windows","macos","linux","android","ios"}
+        self.assertFalse(data["browser_release_gate"]["independent_review_approved"])
+        self.assertFalse(data["browser_release_gate"]["safari_iphone_real_login_verified"])
+        allowed={"windows","macos","linux","android","ios","web"}
         for f in data["features"]:
             self.assertTrue(f["acceptance"]["functional"][0].strip(),f["id"])
             self.assertTrue(f["acceptance"]["negative"][0].strip(),f["id"])
