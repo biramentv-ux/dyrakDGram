@@ -22,7 +22,7 @@ test("default privacy controls do not change the underlying user data",()=>{
   assert.equal(features.visibleMessage(message,true),"Съобщението е скрито");
   assert.equal(features.visibleMessage(message,false),message);
   assert.equal(features.characterCount(message),7);
-  assert.throws(()=>features.characterCount(null),TypeError);
+  assert.throws(()=>features.characterCount(null),{name:"TypeError",message:"Text required"});
 });
 test("streamer UI privacy is not fake Telegram Ghost Mode",()=>{
   const source=readFileSync(new URL("../web/app/community_features.js",import.meta.url),"utf8");
