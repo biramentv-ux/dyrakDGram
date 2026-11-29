@@ -13,6 +13,7 @@ import 'template_extensions.dart';
 import 'foreign_plugin_quarantine.dart';
 import 'message_schedule.dart';
 import 'ghost_journal.dart';
+import 'encrypted_ghost_vault.dart';
 import 'signed_wasm_plugins.dart';
 
 abstract class DatabaseKeyStore {
@@ -45,7 +46,17 @@ class TelegramController extends ChangeNotifier {
     DatabaseKeyStore? keyStore,
     Future<String> Function()? supportDirectory,
   })  : _keyStore = keyStore ?? const DeviceKeyStore(),
-        _supportDirectory = supportDirectory ?? _defaultSupportDirectory;
+        _supportDirectory = supportDirectory ?? _defaultSupportDirectory {
+    ghostJournal.onCapture = (entry) {
+      if (!encryptedVault.unlocked) return;
+      unawaited(encryptedVault.append(entry).then((_) {
+        notifyListeners();
+      }).catchError((Object _) {
+        error = 'Криптираният архив не можа да бъде записан.';
+        notifyListeners();
+      }));
+    };
+  }
 
   final TdTransport transport;
   final TemplateExtensions templateExtensions = TemplateExtensions();
@@ -75,6 +86,49 @@ class TelegramController extends ChangeNotifier {
   bool confirmBeforeSend = false;
   bool suppressTyping = false;
   final GhostJournal ghostJournal = GhostJournal();
+  final EncryptedGhostVault encryptedVault = EncryptedGhostVault();
+  bool _sessionGhostArchive = false;
+  String? ghostAccountId;
+  bool get sessionGhostArchive => _sessionGhostArchive;
+  void _syncGhostArchive() =>
+      ghostJournal.setEnabled(_sessionGhostArchive || encryptedVault.unlocked);
+  Future<void> unlockEncryptedArchive(String passphrase) async {
+    final account = ghostAccountId;
+    if (account == null || authorizationState != 'authorizationStateReady') {
+      throw StateError('Telegram account is not ready');
+    }
+    final base = await _supportDirectory();
+    if (Platform.isIOS) {
+      final root = Directory('$base${Platform.pathSeparator}ghost-vaults');
+      await root.create(recursive: true);
+      const channel = MethodChannel('dyrakdgram/security');
+      await channel.invokeMethod<void>('excludeFromBackup', root.path);
+    }
+    await encryptedVault.unlock(
+      accountId: account, passphrase: passphrase, directory: base);
+    _syncGhostArchive();
+    notifyListeners();
+  }
+  void lockEncryptedArchive() {
+    encryptedVault.lock();
+    _syncGhostArchive();
+    notifyListeners();
+  }
+  Future<void> clearEncryptedArchive() async {
+    await encryptedVault.clear();
+    notifyListeners();
+  }
+  void activateStoryStealth() {
+    if (authorizationState != 'authorizationStateReady') return;
+    send('activateStoryStealthMode');
+  }
+  void setOnlinePresence(bool online) {
+    if (authorizationState != 'authorizationStateReady') return;
+    send('setOption', {
+      'name': 'online',
+      'value': {'@type': 'optionValueBoolean', 'value': online},
+    });
+  }
   bool get ghostMode => !markAsRead && suppressTyping;
   void setGhostMode(bool enabled) {
     // Only explicit outbound read and typing requests from THIS client.
@@ -83,7 +137,8 @@ class TelegramController extends ChangeNotifier {
     notifyListeners();
   }
   void setGhostArchive(bool enabled) {
-    ghostJournal.setEnabled(enabled);
+    _sessionGhostArchive = enabled;
+    _syncGhostArchive();
     notifyListeners();
   }
   void clearGhostArchive() {
@@ -532,6 +587,10 @@ class TelegramController extends ChangeNotifier {
 
   void logOut() {
     signedWasm.reset();
+    encryptedVault.lock();
+    ghostAccountId = null;
+    _sessionGhostArchive = false;
+    ghostJournal.setEnabled(false);
     send('logOut');
   }
 
@@ -597,6 +656,9 @@ class TelegramController extends ChangeNotifier {
           _pluginAccount = null;
           chats.clear();
           messages.clear();
+          encryptedVault.lock();
+          ghostAccountId = null;
+          _sessionGhostArchive = false;
           ghostJournal.setEnabled(false);
           typing.clear();
           searchResults.clear();
@@ -633,7 +695,184 @@ class TelegramController extends ChangeNotifier {
             authorizationState == 'authorizationStateReady' &&
             event['id'] != null) {
           final id = event['id'].toString();
-          if (RegExp(r'^[1-9][0-9]{0,18}$').hasMatch(id)) {
+          if (RegExp(r'^[1-9][0-9]{0,18}
+        }
+        if (event['@extra'] == 'dyrak-saved-me' && event['id'] != null) {
+          transport.send({
+            '@type': 'createPrivateChat',
+            'user_id': numericId(event['id'].toString()),
+            'force': true,
+            '@extra': 'dyrak-saved-chat',
+          });
+        }
+      case 'chats':
+        for (final id in (event['chat_ids'] as List? ?? [])) {
+          send('getChat', {'chat_id': numericId(id.toString())});
+        }
+      case 'chat':
+        if (event['id'] != null) {
+          chats[event['id'].toString()] = Map<String, dynamic>.from(event);
+          if (event['@extra'] == 'dyrak-saved-chat') {
+            signedWasm.cancelActive('Chat changed');
+            activeChatId = event['id'].toString();
+            _requestHistory(activeChatId!, 0);
+          }
+        }
+      case 'updateUserChatAction':
+        final id = event['chat_id']?.toString();
+        final action = event['action'];
+        if (id != null && action is Map) {
+          typing[id] = action['@type'] == 'chatActionTyping';
+        }
+      case 'foundChatMessages':
+        for (final msg in (event['messages'] as List? ?? [])) {
+          if (msg is Map && msg['id'] != null) {
+            searchResults[msg['id'].toString()] = Map<String, dynamic>.from(msg);
+          }
+        }
+      case 'updateFile':
+        final file = event['file'];
+        if (file is Map && file['id'] is int && file['local'] is Map) {
+          final local = file['local'] as Map;
+          if (local['is_downloading_completed'] == true &&
+              local['path'] is String && (local['path'] as String).isNotEmpty) {
+            completedFiles[file['id'] as int] = local['path'] as String;
+          }
+        }
+      case 'updateNewChat':
+        final chat = event['chat'];
+        if (chat is Map && chat['id'] != null) {
+          chats[chat['id'].toString()] = Map<String, dynamic>.from(chat);
+        }
+      case 'updateChatTitle':
+        final chat = chats[event['chat_id'].toString()];
+        if (chat != null) chat['title'] = event['title'];
+      case 'updateChatPosition':
+        final chat = chats[event['chat_id'].toString()];
+        if (chat != null && event['position'] is Map) {
+          final position = Map<String, dynamic>.from(event['position'] as Map);
+          final positions = List<dynamic>.from(chat['positions'] as List? ?? []);
+          positions.removeWhere((p) => p is Map &&
+              p['list'] is Map &&
+              position['list'] is Map &&
+              (p['list'] as Map)['@type'] ==
+                  (position['list'] as Map)['@type']);
+          positions.add(position);
+          chat['positions'] = positions;
+        }
+      case 'updateChatHasProtectedContent':
+        final id = event['chat_id']?.toString();
+        final current = chats[id];
+        if (current != null) {
+          current['has_protected_content'] =
+              event['has_protected_content'] == true;
+        }
+        if (id != null && event['has_protected_content'] == true) {
+          ghostJournal.clearChat(id);
+          if (encryptedVault.unlocked) {
+            unawaited(encryptedVault.clearChat(id).then((_) {
+              notifyListeners();
+            }).catchError((Object _) {
+              error = 'Криптираният архив не можа да бъде изчистен.';
+              notifyListeners();
+            }));
+          }
+        }
+      case 'updateChatLastMessage':
+        final chat = chats[event['chat_id'].toString()];
+        if (chat != null) {
+          chat['last_message'] = event['last_message'];
+          if (event['positions'] is List) chat['positions'] = event['positions'];
+        }
+      case 'updateChatReadInbox':
+        final chat = chats[event['chat_id'].toString()];
+        if (chat != null) chat['unread_count'] = event['unread_count'];
+      case 'updateMessageContent':
+        final chatId = event['chat_id']?.toString();
+        final id = event['message_id']?.toString();
+        final loaded = messages[chatId];
+        if (chatId != null && id != null && loaded != null &&
+            event['new_content'] is Map) {
+          final index = loaded.indexWhere((msg) => msg['id'].toString() == id);
+          if (index >= 0) {
+            final old = loaded[index];
+            final newContent = Map<String, dynamic>.from(event['new_content'] as Map);
+            final oldText = old['content'] is Map &&
+                (old['content'] as Map)['@type'] == 'messageText'
+                ? (old['content'] as Map)['text'] : null;
+            final nextText = newContent['@type'] == 'messageText'
+                ? newContent['text'] : null;
+            if (oldText is Map && nextText is Map &&
+                oldText['text'] != nextText['text']) {
+              ghostJournal.captureEdited(old, chats[chatId]);
+            }
+            loaded[index] = <String,dynamic>{...old, 'content': newContent};
+          }
+        }
+      case 'updateMessageEdited':
+        final chatId = event['chat_id']?.toString();
+        final id = event['message_id']?.toString();
+        final loaded = messages[chatId];
+        if (loaded != null && id != null) {
+          final index = loaded.indexWhere((msg) => msg['id'].toString() == id);
+          if (index >= 0) loaded[index]['edit_date'] = event['edit_date'];
+        }
+      case 'updateNewMessage':
+        if (event['message'] is Map) {
+          _rememberMessage(Map<String, dynamic>.from(event['message'] as Map));
+          if (event['message']['chat_id']?.toString() == activeChatId) {
+            _markRead(activeChatId!);
+          }
+        }
+      case 'messages':
+        final extra = event['@extra']?.toString() ?? '';
+        if (extra.startsWith('history:') && event['messages'] is List) {
+          for (final message in event['messages'] as List) {
+            if (message is Map) {
+              _rememberMessage(Map<String, dynamic>.from(message));
+            }
+          }
+          final active = activeChatId;
+          if (active != null) _markRead(active);
+        }
+      case 'updateMessageSendSucceeded':
+        final msg = event['message'];
+        if (msg is Map) {
+          final chatId = msg['chat_id']?.toString();
+          messages[chatId]?.removeWhere(
+              (m) => m['id'].toString() == event['old_message_id'].toString());
+          _rememberMessage(Map<String, dynamic>.from(msg));
+        }
+      case 'updateMessageSendFailed':
+        error = 'Telegram не успя да изпрати съобщението.';
+      case 'updateDeleteMessages':
+        final id = event['chat_id']?.toString();
+        final deleted = (event['message_ids'] as List? ?? [])
+            .map((e) => e.toString()).toSet();
+        if (id != null && event['is_permanent'] == true &&
+            event['from_cache'] != true) {
+          ghostJournal.captureDeleted(
+              id, deleted, messages[id] ?? <TdObject>[], chats[id]);
+        }
+        messages[id]?.removeWhere((m) => deleted.contains(m['id'].toString()));
+      case 'error':
+        error = event['message']?.toString() ?? 'Telegram върна грешка.';
+      case 'nativeError':
+        error = 'Нативната TDLib спря неочаквано.';
+    }
+    notifyListeners();
+  }
+
+  Future<void> shutdown() async {
+    encryptedVault.lock();
+    ghostJournal.setEnabled(false);
+    signedWasm.reset();
+    await _subscription?.cancel();
+    await transport.stop();
+  }
+}
+).hasMatch(id)) {
+            ghostAccountId = id;
             unawaited(_bindTemplateAccount(id, _pluginAuthorizationEpoch));
           }
         }

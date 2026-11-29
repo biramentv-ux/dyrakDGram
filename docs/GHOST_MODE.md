@@ -1,89 +1,104 @@
-# Ghost Mode and session-only deleted-message journal
+# Ghost Mode, encrypted text archive, Stories and Presence
 
-**Implemented source:** Windows, macOS, Linux (Tauri renderer), Chromium-style browsers
-(TDWeb), Android and iOS (Flutter). **Device verification: pending.**
-Neither Ghost Mode nor deleted-message retention bypasses Telegram server rules.
-Original MIT code only. No GPL source or private Telegram data copied into this repository.
+**Status (2026-11-29): source implementation, not a certified privacy product.**
+Original MIT code for Windows/macOS/Linux (Tauri), TDWeb browser and
+Flutter Android/iOS. No GPL source has been copied from AyuGram/exDesktop.
 
-## Ghost Mode: realistic scope
+## Real Ghost controls
 
-The single **👻 Ghost Mode** switch combines two local behaviors:
+- **Ghost Mode:** suppresses this client's explicit `viewMessages` calls and
+  outgoing `sendChatAction` typing. In desktop/browser there are no outgoing
+  typing actions in the renderer to begin with. The read toggle is independent.
+- **Presence:** separate user-initiated controls send official
+  `setOption(name="online",value=optionValueBoolean(false/true))`. The
+  Tauri/TDWeb IPC allowlists reject other option names, arbitrary values or
+  extra fields. This is **not** an invisibility guarantee. Telegram's server,
+  other sessions, activity in chats and privacy settings may still show
+  activity. UI says *requested*, not *confirmed hidden*.
+- **Stories:** explicit `activateStoryStealthMode` action supported by the
+  official TDLib API **only for Telegram Premium**. The server decides whether
+  it succeeds. This client does not add a story viewer, intercept
+  `openStory`, forge view reports or bypass Telegram Premium restrictions.
+  No invisible free-account story viewing is claimed.
 
-- Do not send **this client's explicit** `viewMessages` requests
-  (the "read" markers ordinarily sent when opening a chat).
-- Do not send **this client's** `sendChatAction` typing requests.
-  Flutter emits these actions only while typing when suppression is off.
-  The current browser/desktop renderer never sends typing actions anyway.
+Relevant official references:
 
-Both controls can also be set individually. On mobile the combined switch
-is on when both suppression options are active. Disabling it returns both
-options to normal client behavior. In the browser/desktop renderer the switch
-controls the existing read toggle; outgoing typing actions were already absent.
+- <https://core.telegram.org/tdlib/options> (writable `online` option)
+- <https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1activate_story_stealth_mode.html>
+  (Premium story stealth activation)
 
-**Not guaranteed:** server-side last-seen / online status, story view
-suppression, invisible reactions, other devices' read behavior, the server's
-own receipts, scheduled-send anonymity, true offline networking or secret-chat
-bypass. No TDLib guarantees of these behaviors were established. Claims of
-universal invisibility are specifically out of scope.
+## Existing session journal (unchanged privacy default)
 
-## Deleted and edited text: in-session opt-in
+**Off by default.** When enabled, maintains up to 200 text snapshots for
+24 hours in RAM. `updateMessageContent` records the previous loaded text;
+`updateDeleteMessages` only records known text for *permanent* deletions,
+never `from_cache` evictions. No deleted-before-delivery recovery.
+Opt-out, logout, profile switch or shutdown purges session memory.
 
-- **Off by default.** Activate "Запазвай изтритите текстови съобщения" before
-  the event occurs. On event `updateDeleteMessages`, the client retains only
-  a text message already present in its own TDLib message map. On
-  `updateMessageContent`, the client retains the *previous* text before
-  updating the displayed message, but only when the revision really differs.
-- **RAM only, never plaintext persisted.** Text is kept in process memory.
-  No localStorage, IndexedDB, disk file, external service, diagnostics,
-  exported archive or backup. Closing or restarting the client loses copies.
-- **Bounded:** at most 200 records globally and 24 hours since capture.
-  Expired records are cleared when the journal is next used. No background
-  timer is needed. Manual **Изчисти запазеното** purges all retained records.
-  Turning opt-in off clears everything immediately. Logout/account/profile
-  change clears and disables the journal.
-- **TDLib deletion semantics:** only `updateDeleteMessages` events with
-  `is_permanent: true` and not `from_cache: true` produce a retained
-  deletion. Cache-only evictions do not mean the sender deleted a message.
-  If `updateChatHasProtectedContent` enables protection, the stored copies
-  for that chat are immediately purged.
-- **Text only:** no downloaded images, audio, attachments or caption archiving.
-  Secret chats, protected content (`has_protected_content` or
-  `can_be_saved: false`), messages marked secret, TTL/self-destructing
-  messages, non-text content and more than 4096 Unicode code points are
-  deliberately excluded.
-- **Local rendering:** entries remain in the currently selected chat's journal
-  section. Streamer masking also masks archived text. Text is always displayed
-  as text content; never interpolated as executable HTML, passed to a model
-  or uploaded to any endpoint.
+Secret chats, protected-content chats (`has_protected_content`),
+`can_be_saved=false`, TTL/self-destructing or secret messages, non-text
+content and texts longer than 4096 Unicode characters are excluded.
+Protection updates immediately clear retained session chat texts.
 
-## What "save" currently does *not* mean
+## Optional persistent encrypted archive
 
-This is a **first, safe source implementation**, not encrypted durable
-anti-recall. It only remembers text that the app had loaded *while opt-in was
-active and still held in memory*. It cannot retrieve messages deleted before
-receipt, erased while the client was offline, expired by Telegram, deleted
-when not in the in-memory chat map, or stored as media. No server-side copies
-are made. All privacy consequences of retaining someone else's messages must
-be evaluated before any persistent product release.
+This is **separate** from the RAM toggle, **off/locked by default**.
 
-The feature ledger keeps `anti_recall` and `edit_history` at
-`partial_source`, since their **release** acceptance explicitly requires
-independently reviewed, encrypted, account-scoped local persistence, bounded
-user-configurable retention, backup/export controls, and real-device testing.
-These requirements are **not** met by this RAM-only increment and no
-encryption or persistent backups are falsely claimed. A separate opt-in,
-account-keyed encryption design must be audited before persistent retention
-can be enabled.
+- The user must explicitly create/unlock the vault with at least 12 characters.
+  The passphrase is not stored. Closing, logging out or changing account
+  locks the vault and erases its decrypted in-process records. It can be
+  unlocked again later with the same passphrase.
+- Vaults bind to the authenticated account identity returned by `getMe`,
+  never to an editable display name. No storage is created before that
+  identity and explicit passphrase exist.
+- Web/Tauri renderer: locally persisted IndexedDB ciphertext.
+  Flutter Android/iOS: locally persisted app-sandbox file, per-account
+  filename derived from SHA-256 of the Telegram user ID. iOS attempts to
+  exclude the vault directory from backup through the existing native
+  security channel **before** creating the file; failure blocks unlock.
+- AES-256-GCM authenticated encryption, PBKDF2-HMAC-SHA256 with 310,000
+  iterations and unique random 128-bit salt per vault, unique random 96-bit
+  nonce per write, AAD binding to account ID and format version. Only
+  authenticated ciphertext and crypto metadata are written to disk.
+- Maximum **500 text snapshots and 30 days**, pruned on append and unlock.
+  Manual **Delete archived texts** clears the encrypted records while
+  retaining the unlocked vault. **Lock** removes keys from application state
+  without erasing encrypted data.
+- Only eligible loaded text from the Ghost journal enters the encrypted vault.
+  No media, user credentials, downloads, HTML injection, telemetry upload,
+  background server retention, built-in export or cloud synchronization.
+- Protected-content updates purge that chat from an **unlocked** vault.
+  **Known limitation:** if the vault is locked when a previously eligible
+  chat becomes protected, the client cannot decrypt and selectively erase
+  that chat's older entries. Release policy must resolve this with independent
+  privacy review before shipping as a certified permanent anti-recall tool.
+- Browser private mode, storage eviction, OS backup settings and loss of the
+  passphrase may make data unavailable. Encryption at rest does not protect
+  against malicious code running while the vault is unlocked, screenshots,
+  malware with user privileges, or device compromise.
 
-## Verification
+**Consent warning:** retaining deleted/edited messages may conflict with
+other people's expectations of deletion and local privacy laws. Explicit
+user consent to activate retention does not grant permission to circumvent
+Telegram's server access restrictions or other users' protected content.
 
-- `node --test tests/ghost_journal.test.mjs web/app/app.test.mjs`
-- `python3 scripts/generate_i18n.py --check` for full BG/EN/RU labels
-- `cd mobile && flutter test --coverage` including
-  `test/ghost_journal_test.dart` and TDLib fake transport integration
-- Real bundled Chromium TDWeb startup in
-  `.github/workflows/browser.yml`, plus desktop/mobile CI.
+## Verification and release gates
 
-**Live Vercel deployment is separately versioned.** Until a newly reviewed
-main commit is redeployed, the old public `*.vercel.app` build does not have
-these settings even if the GitHub repository does.
+Automated source tests:
+- `node --test tests/encrypted_ghost_archive.test.mjs tests/ghost_journal.test.mjs`
+- `node --test tests/browser_runtime.test.mjs web/app/app.test.mjs`
+- `cd mobile && flutter test test/encrypted_ghost_vault_test.dart test/telegram_controller_test.dart`
+- `cd mobile && flutter analyze`
+- `python3 scripts/generate_i18n.py --check`
+- Full desktop Rust checks, mobile source checks, Chromium TDWeb build and
+  browser smoke tests on the exact PR and main commit.
+
+**Still required:** independent cryptographic/privacy review (including
+backup behavior, protection-after-lock and on-device key erasure), deliberate
+wrong-passphrase/restart/quota tests on real Android/iOS/desktop browsers,
+Premium story tests on an owned Test DC account, presence comparison with a
+second controlled account, signed production packages, and reviewed live
+deployment. Automated CI is not evidence of physical-device verification.
+
+This branch **does not deploy** to the public website, update DNS, issue
+signed releases, or claim full AyuGram/exDesktop parity.

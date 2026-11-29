@@ -214,6 +214,8 @@ fn allowed_request(method: &str) -> bool {
             | "viewMessages"
             | "downloadFile"
             | "getMe"
+            | "setOption"
+            | "activateStoryStealthMode"
             | "logOut"
     )
 }
@@ -333,6 +335,22 @@ pub fn telegram_send(state: State<'_, TelegramBridge>, request: Value) -> Result
             if request.get("chat_id").and_then(Value::as_i64).unwrap_or(0) == 0
                 || request.get("message_id").and_then(Value::as_i64).unwrap_or(0) == 0 {
                 return Err("Missing chat or message identifier".into());
+            }
+        }
+        "activateStoryStealthMode" => {
+            if request.as_object().map_or(true, |fields|
+                fields.keys().any(|k| k != "@type" && k != "@extra")) {
+                return Err("Story stealth takes no parameters".into());
+            }
+        }
+        "setOption" => {
+            if request.get("name").and_then(Value::as_str) != Some("online") ||
+                request.pointer("/value/@type").and_then(Value::as_str) != Some("optionValueBoolean") ||
+                request.pointer("/value/value").and_then(Value::as_bool).is_none() ||
+                request.get("value").and_then(Value::as_object).map_or(true, |v| v.len() != 2) ||
+                request.as_object().map_or(true, |fields|
+                    fields.keys().any(|k| !["@type","@extra","name","value"].contains(&k.as_str()))) {
+                return Err("Only explicit online presence boolean is supported".into());
             }
         }
         "viewMessages" => {
@@ -587,6 +605,8 @@ mod tests {
         assert!(allowed_request("getChatHistory"));
         assert!(allowed_request("sendMessage"));
         assert!(allowed_request("viewMessages"));
+        assert!(allowed_request("setOption"));
+        assert!(allowed_request("activateStoryStealthMode"));
         assert!(allowed_request("editMessageText"));
         assert!(allowed_request("deleteMessages"));
         assert!(allowed_request("searchChatMessages"));

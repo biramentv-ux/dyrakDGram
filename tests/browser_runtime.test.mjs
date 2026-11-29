@@ -66,7 +66,7 @@ test("TDLib response data is passed through from actual worker, including @extra
   assert.deepEqual(events.at(-1),{"@type":"chats",chat_ids:[42],"@extra":"list"});
 });
 test("dangerous request options, paid flags, bypasses and native privilege commands fail closed",async()=>{
-  const rt=ready(),bad=["payments.sendStarsForm","setTdlibParameters","readFile","close","deleteAccount","setOption","createNewSecretChat"];
+  const rt=ready(),bad=["payments.sendStarsForm","setTdlibParameters","readFile","close","deleteAccount","createNewSecretChat"];
   for(const method of bad)await assert.rejects(rt.tauri.invoke("telegram_send",{request:{"@type":method}}),/Неподдържана/);
   for(const command of ["telegram_profile_create","telegram_pick_attachment","telegram_import_template_extension","execShell"])
     await assert.rejects(rt.tauri.invoke(command,{}),/изисква настолното/);
@@ -79,6 +79,14 @@ test("dangerous request options, paid flags, bypasses and native privilege comma
   assert.throws(()=>validateBrowserRequest({...msg,input_message_content:{
       "@type":"inputMessageText",text:{text:"",entities:[]}}}),/Разрешени/);
   assert.throws(()=>validateBrowserRequest({"@type":"getChatHistory",limit:101}),/1–100/);
+  const presence={"@type":"setOption",name:"online",
+    value:{"@type":"optionValueBoolean",value:false}};
+  assert.equal(validateBrowserRequest(presence),true);
+  assert.throws(()=>validateBrowserRequest({...presence,name:"disable_notifications"}),/presence boolean/);
+  assert.throws(()=>validateBrowserRequest({...presence,value:{...presence.value,value:"false"}}),/presence boolean/);
+  assert.throws(()=>validateBrowserRequest({"@type":"setOption"}),/presence boolean/);
+  assert.equal(validateBrowserRequest({"@type":"activateStoryStealthMode"}),true);
+  assert.throws(()=>validateBrowserRequest({"@type":"activateStoryStealthMode",premium:true}),/no parameters/);
   const now=1795910400;
   const scheduled={...msg,options:{"@type":"messageSendOptions",
     scheduling_state:{"@type":"messageSchedulingStateSendAtDate",send_date:now+3600,repeat_period:0}}};

@@ -26,7 +26,45 @@ let streamerMode = false;
 let unreadFilter = false;
 let confirmBeforeSend = false;
 let warnSensitiveDrafts = false;
-const ghostJournal = window.DyrakGhostJournal?.createSessionJournal();
+const ghostArchive = window.DyrakEncryptedGhostArchive?.createEncryptedArchive();
+let ghostAccountId = null;
+let ghostAuthEpoch = 0;
+const ghostJournal = window.DyrakGhostJournal?.createSessionJournal({
+  onCapture(record) {
+    if (!ghostArchive?.unlocked) return;
+    ghostArchive.append(record).then(() => refreshGhostJournal()).catch(() => {
+      toast("Криптираният архив не можа да бъде записан.");
+    });
+  }
+});
+function updateGhostCapture() {
+  ghostJournal?.setEnabled($("archive-deleted").checked || ghostArchive?.unlocked === true);
+}
+function refreshEncryptedArchive() {
+  const list = $("ghost-encrypted-list");
+  list.replaceChildren();
+  const locked = !ghostArchive?.unlocked;
+  const entries = !locked && activeChat != null ? ghostArchive.list(activeChat) : [];
+  const status = document.createElement("p");
+  status.textContent = locked
+    ? "Архивът е заключен. Паролата не се запазва."
+    : "Отключен криптиран архив · " + ghostArchive.size + " текста.";
+  list.append(status);
+  for (const entry of entries) {
+    const item = document.createElement("div");
+    item.className = "ghost-journal-entry";
+    const meta = document.createElement("small");
+    meta.textContent = (entry.kind === "deleted" ? tr("Изтрито") : tr("Редактирано")) +
+      " · " + new Date(entry.savedAt).toLocaleString();
+    const body = document.createElement("div");
+    body.textContent = streamerMode ? tr("Съобщението е скрито") : entry.text;
+    item.append(meta,body);
+    list.append(item);
+  }
+  $("ghost-archive-unlock").disabled = locked === false || ghostAccountId === null;
+  $("ghost-archive-lock").disabled = locked;
+  $("ghost-archive-clear").disabled = locked || ghostArchive.size === 0;
+}
 function refreshGhostJournal() {
   const list = $("ghost-journal-list");
   if (!list || !ghostJournal) return;
@@ -49,8 +87,13 @@ function refreshGhostJournal() {
     list.append(item);
   }
   $("ghost-journal-clear").disabled = ghostJournal.size === 0;
+  refreshEncryptedArchive();
 }
 function purgeGhostJournal() {
+  ghostArchive?.lock();
+  ghostAccountId = null;
+  ghostAuthEpoch++;
+  $("ghost-archive-passphrase").value = "";
   ghostJournal?.setEnabled(false);
   $("archive-deleted").checked = false;
   $("ghost-mode").checked = false;
@@ -416,6 +459,8 @@ function authorization(state) {
     $("welcome").hidden = true;
     $("messenger").hidden = false;
     refresh();
+    const epoch = ++ghostAuthEpoch;
+    request("getMe", {}, "ghost-account:" + epoch).catch(() => {});
     return;
   }
   $("welcome").hidden = false;
@@ -880,6 +925,12 @@ function eventReceived(event) {
       connectionStateReady: tr("Свързан")
     };
     $("connection").textContent = statuses[event.state?.["@type"]] || "";
+  } else if (type === "user" && extra === "ghost-account:" + ghostAuthEpoch) {
+    const id = String(event.id || "");
+    if (currentState === "authorizationStateReady" && /^[1-9][0-9]{0,18}$/.test(id)) {
+      ghostAccountId = id;
+      refreshGhostJournal();
+    }
   } else if (type === "chats") {
     if (extra.startsWith("known-chat-search:")) {
       const seq = Number(extra.slice("known-chat-search:".length));
@@ -906,7 +957,11 @@ function eventReceived(event) {
   } else if (type === "updateChatHasProtectedContent") {
     const chat = chats.get(event.chat_id);
     if (chat) chat.has_protected_content = event.has_protected_content === true;
-    if (event.has_protected_content === true) ghostJournal?.clearChat(event.chat_id);
+    if (event.has_protected_content === true) {
+      ghostJournal?.clearChat(event.chat_id);
+      if (ghostArchive?.unlocked) ghostArchive.clearChat(event.chat_id)
+        .then(refreshGhostJournal).catch(() => toast("Архивът не можа да бъде изчистен."));
+    }
     if (event.chat_id === activeChat) refreshGhostJournal();
   } else if (type === "updateChatLastMessage") {
     const chat = chats.get(event.chat_id);
@@ -1124,13 +1179,51 @@ async function boot() {
     $("ghost-mode").checked = $("disable-read-receipts").checked;
   });
   $("archive-deleted").addEventListener("change", () => {
-    ghostJournal?.setEnabled($("archive-deleted").checked === true);
+    updateGhostCapture();
     refreshGhostJournal();
   });
   $("ghost-journal-clear").addEventListener("click", () => {
     ghostJournal?.clear();
     refreshGhostJournal();
   });
+  $("ghost-archive-unlock").addEventListener("click", async () => {
+    if (!ghostArchive || !ghostAccountId || currentState !== "authorizationStateReady") return;
+    const field = $("ghost-archive-passphrase");
+    const password = field.value;
+    field.value = "";
+    try {
+      await ghostArchive.unlock(ghostAccountId,password);
+      updateGhostCapture();
+      refreshGhostJournal();
+    } catch (_) { toast("Архивът не се отключи. Провери паролата и защитеното хранилище."); }
+  });
+  $("ghost-archive-lock").addEventListener("click", () => {
+    ghostArchive?.lock();
+    updateGhostCapture();
+    refreshGhostJournal();
+  });
+  $("ghost-archive-clear").addEventListener("click", async () => {
+    if (!ghostArchive?.unlocked || !confirm("Да изтрия всички записи от криптирания архив на този акаунт?")) return;
+    try { await ghostArchive.clear(); refreshGhostJournal(); }
+    catch (_) { toast("Архивът не можа да бъде изчистен."); }
+  });
+  $("ghost-story-stealth").addEventListener("click", async () => {
+    if (currentState !== "authorizationStateReady") return;
+    try {
+      await request("activateStoryStealthMode");
+      toast("Заявката за Story Stealth Mode е изпратена. Изисква Telegram Premium и потвърждение от Telegram.");
+    } catch (_) { toast("Telegram отказа Story Stealth Mode. Провери Premium статуса."); }
+  });
+  for (const [id,online] of [["ghost-presence-offline",false],["ghost-presence-online",true]]) {
+    $(id).addEventListener("click", async () => {
+      if (currentState !== "authorizationStateReady") return;
+      try {
+        await request("setOption", {name:"online",value:{"@type":"optionValueBoolean",value:online}});
+        toast(online ? "Изпратена е заявка за онлайн статус." :
+          "Изпратена е заявка за офлайн статус. Другите устройства и Telegram може да показват активност.");
+      } catch (_) { toast("Telegram отказа промяната на присъствието."); }
+    });
+  }
   $("unread-filter").addEventListener("change", () => {
     unreadFilter = $("unread-filter").checked === true;
     renderChats();
