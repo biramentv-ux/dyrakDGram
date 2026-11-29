@@ -1,0 +1,16 @@
+{
+  "schema_version": 2,
+  "package_id": "example-identity",
+  "package_version": "1.0.0",
+  "minimum_host_version": "0.4.0",
+  "platforms": [
+    "windows",
+    "macos",
+    "linux"
+  ],
+  "capabilities": [
+    "text.transform_local"
+  ],
+  "execution_kind": "wasm_pure",
+  "signer_key_id": "example-publisher"
+}
