@@ -35,7 +35,7 @@ export function buildBrowser({vendor=join(repo,"web/browser/node_modules/tdweb/d
     .replace('<header><strong>✦ dyrakDGram</strong>','<p id="browser-notice" class="browser-notice" role="status">🌐 Браузърна версия: зареждане на TDWeb…</p>\n<header><strong>✦ dyrakDGram Web</strong>')
     .replace('TDLib • експериментална версия','TDWeb • браузърна alpha версия')
     .replace('<p class="hint">Нужна е при всяко стартиране.','<p class="hint" id="desktop-db-hint">Нужна е при всяко стартиране.')
-    .replace('</head>','<meta name="theme-color" content="#101f32">\n</head>');
+    .replace('</head>','<link rel="icon" type="image/png" href="icon.png">\n<meta name="theme-color" content="#101f32">\n</head>');
   writeFileSync(join(output,"index.html"),html,"utf8");
   const manifest={
     id:"./",start_url:"./",scope:"./",display:"standalone",

@@ -51,7 +51,7 @@ test("real Chromium loads self-hosted TDWeb worker and reaches Telegram login se
     throw new Error("TDWeb browser startup failed: "+
       JSON.stringify({state,errors,network,reason:String(error.message)}));
   }
-  assert.equal(errors.length,0,"Browser JavaScript errors: "+errors.join("; "));
+  assert.equal(errors.length,0,"Browser JavaScript errors: "+errors.join("; ")+" Network: "+network.join("; "));
   assert.equal(await page.locator("#database-passphrase").getAttribute("required"),null);
   assert.match(await page.locator("#status").innerText(),/TDLib/);
   await page.setViewportSize({width:390,height:780});
