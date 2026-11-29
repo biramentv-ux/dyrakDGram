@@ -1,11 +1,19 @@
-name: Publish audited TDWeb to GitHub Pages (owner opt-in)
+name: Publish audited TDWeb to GitHub Pages (CI-gated, owner opt-in)
 on:
   workflow_dispatch:
     inputs:
       confirm_replace_site:
-        description: "Type PUBLISH_TDWEB_ALPHA. This replaces this repository's existing Pages site."
+        description: "Type PUBLISH_TDWEB_ALPHA to manually publish the current reviewed main."
         required: true
         type: string
+  workflow_run:
+    workflows:
+      - Telegram Desktop checks
+      - iOS and Android mobile source checks
+      - CodeQL Advanced
+      - Telegram Browser TDWeb checks
+    types: [completed]
+    branches: [main]
 
 permissions:
   contents: read
@@ -18,8 +26,76 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  publish:
-    if: ${{ inputs.confirm_replace_site == 'PUBLISH_TDWEB_ALPHA' }}
+  preflight:
+    # workflow_run must be a successful *push to this repository's main*.
+    # Never execute source from a fork, pull request or unreviewed branch.
+    if: >-
+      ${{
+        (github.event_name == 'workflow_dispatch' && inputs.confirm_replace_site == 'PUBLISH_TDWEB_ALPHA') ||
+        (github.event_name == 'workflow_run' &&
+         github.event.workflow_run.event == 'push' &&
+         github.event.workflow_run.head_branch == 'main' &&
+         github.event.workflow_run.conclusion == 'success' &&
+         github.event.workflow_run.head_repository.full_name == github.repository)
+      }
+    runs-on: ubuntu-22.04
+    timeout-minutes: 7
+    outputs:
+      ready: ${{ steps.gate.outputs.ready }}
+      sha: ${{ steps.gate.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Refuse unrelated main SHA, active Pages custom domain or failed CI
+        id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          # No CNAME file is included in the Pages artifact. GitHub Pages
+          # Actions ignores the source branch's CNAME; do not edit DNS/files.
+          SHA="$(git rev-parse HEAD)"
+          MAIN="$(gh api "repos/${GITHUB_REPOSITORY}/branches/main" --jq '.commit.sha')"
+          MODE="${{ github.event_name }}"
+          if [[ "$SHA" != "$MAIN" ]]; then
+            echo "::notice::Not publishing: CI result is not current main HEAD."
+            if [[ "$MODE" == "workflow_dispatch" ]]; then exit 1; else exit 0; fi
+          fi
+          PAGES="$(gh api "repos/${GITHUB_REPOSITORY}/pages")" || {
+            echo "::error::Pages API unavailable. Fail closed."
+            if [[ "$MODE" == "workflow_dispatch" ]]; then exit 1; else exit 0; fi
+          }
+          DOMAIN="$(jq -r '.cname // empty' <<<"$PAGES")"
+          BUILD_TYPE="$(jq -r '.build_type // empty' <<<"$PAGES")"
+          if [[ -n "$DOMAIN" || "$BUILD_TYPE" != "workflow" ]]; then
+            echo "::error::Pages is bound to a custom domain or not configured for GitHub Actions. No deployment."
+            if [[ "$MODE" == "workflow_dispatch" ]]; then exit 1; else exit 0; fi
+          fi
+          gh api "repos/${GITHUB_REPOSITORY}/actions/runs?head_sha=$SHA&per_page=100" > "$RUNNER_TEMP/ci-runs.json"
+          if ! node scripts/release_gate.mjs --ci-snapshot "$RUNNER_TEMP/ci-runs.json" --commit "$SHA"; then
+            echo "::notice::Other exact-main CI checks have not finished successfully. No deployment."
+            if [[ "$MODE" == "workflow_dispatch" ]]; then exit 1; else exit 0; fi
+          fi
+          # Idempotent: avoid re-publishing an identical reviewed SHA.
+          EXISTING="$(curl --silent --show-error --fail --location --max-time 8 \
+            "https://biramentv-ux.github.io/dyrakDGram/browser-assets.json" \
+            | jq -r '.source_commit // empty' 2>/dev/null || true)"
+          if [[ "$EXISTING" == "$SHA" ]]; then
+            echo "::notice::Exact main SHA is already published to the requested Pages URL."
+            exit 0
+          fi
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+
+  deploy:
+    needs: preflight
+    if: ${{ needs.preflight.outputs.ready == 'true' }}
     runs-on: ubuntu-22.04
     timeout-minutes: 20
     environment:
@@ -29,58 +105,34 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          ref: ${{ needs.preflight.outputs.sha }}
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: REFUSE to replace an existing custom-domain Pages site
+      - name: Re-check Pages settings and main HEAD immediately before upload
         env:
           GH_TOKEN: ${{ github.token }}
+          EXPECTED_SHA: ${{ needs.preflight.outputs.sha }}
         shell: bash
         run: |
           set -euo pipefail
-          # GitHub Pages Actions ignores the source-branch CNAME. Never edit
-          # it or assume it proves that a custom domain is actively configured.
-          # Only GitHub's actual Pages settings determine whether deploy is safe.
-          if [[ -e CNAME ]]; then
-            echo "::notice::Source branch contains CNAME; GitHub Pages Actions ignores it, and staged artifact excludes it."
-          fi
-          # Inspect actual Pages configuration, not just repo homepage metadata.
-          PAGES="$(gh api "repos/${GITHUB_REPOSITORY}/pages")" || {
-            echo "::error::Unable to inspect Pages configuration. Fail closed."
-            exit 1
-          }
-          DOMAIN="$(jq -r '.cname // empty' <<<"$PAGES")"
-          BUILD_TYPE="$(jq -r '.build_type // empty' <<<"$PAGES")"
-          if [[ -n "$DOMAIN" ]]; then
-            echo "::error::Pages custom domain is active ($DOMAIN). Publishing would replace it. No deployment."
-            exit 1
-          fi
-          if [[ "$BUILD_TYPE" != "workflow" ]]; then
-            echo "::error::GitHub Settings > Pages > Source must be GitHub Actions, not a branch. No deployment."
-            exit 1
-          fi
-      - name: Require exact main commit and completed independent CI
-        env:
-          GH_TOKEN: ${{ github.token }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          SHA="$(git rev-parse HEAD)"
-          MAIN="$(gh api "repos/${GITHUB_REPOSITORY}/branches/main" --jq '.commit.sha')"
-          if [[ "$SHA" != "$MAIN" ]]; then
-            echo "::error::Only current reviewed main HEAD can be published"
-            exit 1
-          fi
-          gh api "repos/${GITHUB_REPOSITORY}/actions/runs?head_sha=$SHA&per_page=100" > "$RUNNER_TEMP/ci-runs.json"
-          node scripts/release_gate.mjs --ci-snapshot "$RUNNER_TEMP/ci-runs.json" --commit "$SHA"
-      - name: Verify TDWeb security, UI, localization and GitHub Pages isolation
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+          test "$(gh api "repos/${GITHUB_REPOSITORY}/branches/main" --jq '.commit.sha')" = "$EXPECTED_SHA"
+          PAGES="$(gh api "repos/${GITHUB_REPOSITORY}/pages")"
+          test "$(jq -r '.cname // empty' <<<"$PAGES")" = ""
+          test "$(jq -r '.build_type // empty' <<<"$PAGES")" = "workflow"
+      - name: Verify source tests, translations, and Pages isolation
         run: |
           python3 scripts/generate_i18n.py --check
           node --test tests/browser_runtime.test.mjs tests/browser_build.test.mjs tests/signed_wasm_web.test.mjs tests/ghost_journal.test.mjs tests/encrypted_ghost_archive.test.mjs tests/spotify_links.test.mjs tests/i18n_browser.test.mjs tests/github_pages_publish.test.mjs web/app/app.test.mjs
-      - name: Install upstream TDWeb (no package lifecycle scripts)
+      - name: Install official TDWeb without running dependency install scripts
         run: npm install --prefix web/browser --ignore-scripts --no-audit --no-fund
-      - name: Build verified TDWeb and WebAssembly as a standalone project-root site
+      - name: Build and stage project-root TDWeb WebAssembly
+        env:
+          GITHUB_SHA: ${{ needs.preflight.outputs.sha }}
+        shell: bash
         run: |
+          set -euo pipefail
           node scripts/build_browser.mjs
           node scripts/stage_github_pages.mjs
           test -s web/pages-dist/index.html
@@ -89,7 +141,7 @@ jobs:
           test -f web/pages-dist/.nojekyll
           test ! -e web/pages-dist/CNAME
           find web/pages-dist -maxdepth 1 -name '*.wasm' -size +0c | grep -q .
-      - name: Headless Chromium must initialize TDWeb WASM with staged Pages CSP
+      - name: Real Chromium boots staged TDWeb WASM with strict meta CSP
         env:
           CHROMIUM_EXECUTABLE: /usr/bin/google-chrome
         run: node --test tests/github_pages_chromium.test.mjs
@@ -97,10 +149,11 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: web/pages-dist
-      - name: Deploy ONLY after owner confirmation and no custom-domain conflict
+      - name: Publish reviewed browser alpha at the requested github.io URL
         id: deployment
         uses: actions/deploy-pages@v4
-      - name: Verify public GitHub Pages exact-SHA asset integrity and real Chromium startup
+      - name: Validate deployed SHA-256 asset integrity and real HTTPS Chromium startup
         env:
+          GITHUB_SHA: ${{ needs.preflight.outputs.sha }}
           CHROMIUM_EXECUTABLE: /usr/bin/google-chrome
         run: node --test tests/github_pages_public_smoke.test.mjs
