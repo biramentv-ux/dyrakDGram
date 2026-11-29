@@ -7,31 +7,31 @@
 https://biramentv-ux.github.io/dyrakDGram/
 
 **As of 29 November 2026: configured for staging, NOT a verified live deployment.**
-The current main branch contains **CNAME = \`dyrakarmy.eu\`** and older release
+The current main branch contains **CNAME = `dyrakarmy.eu`** and older release
 notes identify a pre-existing GitHub Pages custom-domain website. Replacing
 this Pages deployment or unbinding its domain can disrupt that site.
 
-The workflow **fails closed** if either root \`CNAME\` still exists or the
+The workflow **fails closed** if either root `CNAME` still exists or the
 GitHub Pages API reports a configured custom domain. It also refuses
 publication unless Pages uses **GitHub Actions** as its build source. No
 DNS records, unrelated websites, or Vercel projects are changed by this work.
 
 A repository can have only one GitHub Pages project deployment and its
 associated custom domain. Publishing to the default
-\`biramentv-ux.github.io/dyrakDGram/\` route while the repository site is
-bound to \`dyrakarmy.eu\` can redirect users to or replace the custom-domain
+`biramentv-ux.github.io/dyrakDGram/` route while the repository site is
+bound to `dyrakarmy.eu` can redirect users to or replace the custom-domain
 site. Therefore this cannot safely be turned on automatically.
 
 ## Safe deployment procedure (repository owner)
 
 1. **Assess the existing site first.** Inspect GitHub **Settings → Pages**,
    its Custom domain, Source and current deployed website. Decide whether
-   \`dyrakarmy.eu\` must retain the current site. If it must, preserve it and
+   `dyrakarmy.eu` must retain the current site. If it must, preserve it and
    do not run this workflow. You cannot use this repository's Pages site for
    an independent default-domain app in parallel.
 2. **Only after an intentional migration:** move the custom-domain website to
    another host if required, remove **Custom domain** in Settings → Pages,
-   and remove this repository's root \`CNAME\` in a separately reviewed commit.
+   and remove this repository's root `CNAME` in a separately reviewed commit.
    **Do not edit DNS** as part of this deployment. DNS changes require a
    separate verified hosting migration.
 3. Under **Settings → Pages → Build and deployment → Source**, choose
@@ -42,34 +42,34 @@ site. Therefore this cannot safely be turned on automatically.
    Advanced** and **Telegram Browser TDWeb checks** (push runs for that SHA).
 5. In GitHub Actions open **Publish audited TDWeb to GitHub Pages (owner opt-in)**,
    select **Run workflow → main**, enter the precise confirmation
-   \`PUBLISH_TDWEB_ALPHA\`. This manually replaces the repo's Pages site.
+   `PUBLISH_TDWEB_ALPHA`. This manually replaces the repo's Pages site.
    The workflow re-reads Pages API settings and checks every guard before
    uploading anything. If any gate fails, the website is **not** replaced.
-6. Confirm successful Actions \`deploy-pages\` output, then independently
+6. The workflow checks the actual public HTTPS address with real Chromium and compares critical TDWeb Worker/WASM assets to the reviewed SHA-256 file manifest (`browser-assets.json`). Confirm the completed postdeploy checks and successful Actions `deploy-pages` output, then independently
    check over HTTPS in a real browser:
-   \`https://biramentv-ux.github.io/dyrakDGram/\`,
-   \`/tdweb.js\`, \`/browser_bootstrap.js\`, and the sibling TDWeb worker/WASM
-   paths. Verify \`#setup\` appears after TDWeb authorization initialization,
+   `https://biramentv-ux.github.io/dyrakDGram/`,
+   `/tdweb.js`, `/browser_bootstrap.js`, and the sibling TDWeb worker/WASM
+   paths. Verify `#setup` appears after TDWeb authorization initialization,
    BG/EN/RU language changes, responsive layout, and no uncaught errors.
    **No live-URL or account-login success can be claimed without this check.**
 
 ## Exactly what gets published
 
-\`npm install --prefix web/browser --ignore-scripts --no-audit --no-fund\`
+`npm install --prefix web/browser --ignore-scripts --no-audit --no-fund`
 loads official TDWeb browser dependencies. The build copies the actual
-TDWeb worker and WebAssembly binaries into \`web/browser-dist/\`.
-\`node scripts/stage_github_pages.mjs\` creates **\`web/pages-dist/\`** with
-the TDWeb application \`index.html\` directly at the root, all sibling
-worker/WASM assets, relative \`./\` PWA paths and \`.nojekyll\`.
+TDWeb worker and WebAssembly binaries into `web/browser-dist/`.
+`node scripts/stage_github_pages.mjs` creates **`web/pages-dist/`** with
+the TDWeb application `index.html` directly at the root, all sibling
+worker/WASM assets, relative `./` PWA paths and `.nojekyll`.
 
-The stage refuses \`CNAME\`, \`.env\`, private database / key files, symlinks,
+The stage refuses `CNAME`, `.env`, private database / key files, symlinks,
 untrusted paths, missing TDWeb runtime assets and unsafe PWA scope.
 A **strict HTML meta Content-Security-Policy** limits scripts, workers and
 Telegram network destinations, and a no-referrer meta tag is added.
 
 **GitHub Pages cannot set arbitrary HTTP response headers.** HTML meta CSP
-cannot enforce \`frame-ancestors\`, and it cannot substitute for HTTP
-\`X-Frame-Options\`, \`X-Content-Type-Options\` or HTTP cache policies. If these
+cannot enforce `frame-ancestors`, and it cannot substitute for HTTP
+`X-Frame-Options`, `X-Content-Type-Options` or HTTP cache policies. If these
 security response headers are mandatory for signing in with valuable accounts,
 prefer the separately hosted, independently audited Vercel HTTPS alpha
 until a reviewed front-end/CDN is in place.
@@ -82,7 +82,7 @@ for review but **does not publish it** or alter Pages settings.
 
 The website is a client-side TDWeb alpha; it has **no dyrakDGram-owned
 Telegram login backend**. Each tester must provide their own
-\`api_id\`/\`api_hash\` to the local browser TDWeb runtime. Never put
+`api_id`/`api_hash` to the local browser TDWeb runtime. Never put
 credentials in the repository, workflow inputs or screenshots. GitHub Pages
 is publicly accessible. This alpha has not passed real-account login,
 full message exchange, physical-device or external security review.
