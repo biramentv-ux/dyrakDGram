@@ -70,7 +70,7 @@ fn python_meta(raw: &str, key: &str) -> Option<String> {
     for line in raw.lines() {
         if line.starts_with(key) {
             if let Some((lhs, rhs)) = line.split_once('=') {
-                if lhs.trim() == key && rhs.trim().starts_with(['"', '\'']) {
+                if lhs.trim() == key && (rhs.trim().starts_with('"') || rhs.trim().starts_with('\'')) {
                     return plain_scalar(rhs);
                 }
             }
@@ -87,7 +87,7 @@ fn structured_meta(raw: &[u8], name: &str, key: &str) -> Option<String> {
             .filter(|v| safe_title(v, 128)).map(str::to_string);
     }
     for line in s.lines() {
-        if line.starts_with([' ', '\t', '#']) { continue; }
+        if (line.starts_with(' ') || line.starts_with('\t') || line.starts_with('#')) { continue; }
         if let Some((k, value)) = line.split_once(':') {
             if k.trim() == key { return plain_scalar(value); }
         }
