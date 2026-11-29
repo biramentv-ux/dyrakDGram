@@ -182,10 +182,10 @@ class ForeignQuarantine {
     clear();
     final epoch=_epoch,sep=Platform.pathSeparator;
     final directories=[
-      Directory('$root$sepextensions'),
-      Directory('$root$sepextensions$sepforeign-quarantine'),
-      Directory('$root$sepextensions$sepforeign-quarantine$sep$environment'),
-      Directory('$root$sepextensions$sepforeign-quarantine$sep$environment$sep$accountId')
+      Directory('$root${sep}extensions'),
+      Directory('$root${sep}extensions${sep}foreign-quarantine'),
+      Directory('$root${sep}extensions${sep}foreign-quarantine$sep$environment'),
+      Directory('$root${sep}extensions${sep}foreign-quarantine$sep$environment$sep$accountId')
     ];
     for(final d in directories) { await safeDir(d); }
     final target=directories.last;
@@ -253,7 +253,9 @@ class ForeignQuarantine {
   Future<void> remove(String hash) async {
     final target=_dir;
     if(target==null||!_reports.containsKey(hash)||!
-        RegExp(r'^[a-f0-9]{64}
+        RegExp(r'^[a-f0-9]{64}$').hasMatch(hash)) {
+      throw StateError('Unknown package');
+    }
     final sep=Platform.pathSeparator;
     final pkg=File('${target.path}$sep$hash.package');
     final meta=File('${target.path}$sep$hash.json');
