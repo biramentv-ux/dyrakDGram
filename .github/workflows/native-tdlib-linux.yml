@@ -13,6 +13,9 @@ on:
       - "scripts/build_official_tdlib_android.sh"
       - "shared/native_client_matrix.json"
       - ".github/workflows/native-tdlib-linux.yml"
+      - "scripts/six_client_candidate.py"
+      - "tests/test_six_client_candidate.py"
+      - ".github/workflows/six-client-candidate.yml"
   pull_request:
     branches: [main]
     paths:
@@ -23,6 +26,9 @@ on:
       - "shared/native_client_matrix.json"
       - "tests/test_multiplatform_native.py"
       - ".github/workflows/native-tdlib-linux.yml"
+      - "scripts/six_client_candidate.py"
+      - "tests/test_six_client_candidate.py"
+      - ".github/workflows/six-client-candidate.yml"
   workflow_dispatch:
 
 permissions:
