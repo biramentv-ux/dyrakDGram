@@ -11,6 +11,9 @@ on:
       - "mobile/**"
       - "shared/**"
       - "scripts/mobile_coverage.py"
+      - "scripts/apple_simulator_ci.py"
+      - "tests/test_apple_simulator_ci.py"
+      - ".github/workflows/apple-preview.yml"
       - "tests/test_mobile_coverage.py"
       - "scripts/stage_android_tdlib.py"
       - "tests/test_stage_android_tdlib.py"
@@ -60,6 +63,7 @@ jobs:
         run: |
           python3 -m py_compile scripts/mobile_coverage.py
           python3 -m unittest discover -s tests -p "test_mobile_coverage.py"
+          python3 -m unittest discover -s tests -p "test_apple_simulator_ci.py"
           python3 -m unittest discover -s tests -p "test_mobile_tdlib_audit.py"
           python3 -m unittest discover -s tests -p "test_mobile_platform_config.py"
           python3 -m unittest discover -s tests -p "test_mobile_platform_audit.py"
