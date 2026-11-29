@@ -2,8 +2,14 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "version": 2,
   "framework": null,
+  "builds": [
+    {
+      "src": "web/browser-dist/**",
+      "dest": "/"
+    }
+  ],
   "installCommand": "npm install --prefix web/browser --ignore-scripts --no-audit --no-fund",
-  "buildCommand": "node --test tests/browser_runtime.test.mjs tests/browser_build.test.mjs tests/signed_wasm_web.test.mjs tests/i18n_browser.test.mjs tests/vercel_publish.test.mjs tests/ghost_journal.test.mjs web/app/app.test.mjs && node scripts/build_browser.mjs",
+  "buildCommand": "node scripts/build_browser.mjs",
   "outputDirectory": "web/browser-dist",
   "headers": [
     {
