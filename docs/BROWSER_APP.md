@@ -29,16 +29,20 @@ The build script refuses to produce a publishable bundle when TDWeb's `tdweb.js`
 
 **Live link:** [dyrakDGram Web alpha](https://dyrakdgram-web-alpha.vercel.app/)
 
-Built from GitHub `main`, reviewed commit `e69354f`, through an isolated
+Built from GitHub `main`, reviewed Ghost Mode commit `e7148253`, through an isolated
 Vercel project. The full self-hosted TDWeb worker/WASM set is live, with
 verified HTTP 200, correct `application/wasm`, CSP and privacy headers.
 An independent public-origin Chromium smoke test passed without any account
 credentials: [verified live browser check](https://github.com/biramentv-ux/dyrakDGram/actions/runs/46223988879).
 Read [public release and tester precautions](PUBLIC_WEB_ALPHA.md).
 
-There is **no automatic Vercel Git deployment yet**, because Vercel's GitHub
-integration has not been installed. New `main` changes require another
-explicit reviewed deployment to update the live site.
+Vercel now confirms this project's **GitHub connection** to
+`biramentv-ux/dyrakDGram`. The Ghost Mode commit `e7148253` was published
+as a production build, and the public HTTPS page, Ghost controls and
+`ghost_journal.js` were independently checked. Future Git-triggered
+releases still require passing CI and code review; the public beta is not
+a credential-tested production Telegram application.
+See [Ghost Mode, deleted text retention and limits](GHOST_MODE.md).
 
 The existing GitHub Pages `CNAME` is `dyrakarmy.eu`. The optional
 [manual GitHub Pages workflow](../.github/workflows/publish-browser.yml)
