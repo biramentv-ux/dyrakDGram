@@ -903,6 +903,11 @@ function eventReceived(event) {
   } else if (type === "updateChatTitle") {
     const chat = chats.get(event.chat_id);
     if (chat) { chat.title = event.title; renderChats(); }
+  } else if (type === "updateChatHasProtectedContent") {
+    const chat = chats.get(event.chat_id);
+    if (chat) chat.has_protected_content = event.has_protected_content === true;
+    if (event.has_protected_content === true) ghostJournal?.clearChat(event.chat_id);
+    if (event.chat_id === activeChat) refreshGhostJournal();
   } else if (type === "updateChatLastMessage") {
     const chat = chats.get(event.chat_id);
     if (chat) {
@@ -993,7 +998,9 @@ function eventReceived(event) {
     if (msg) { msg.edit_date = event.edit_date; if (event.chat_id === activeChat) renderMessages(); }
   } else if (type === "updateDeleteMessages") {
     const collection = messages.get(event.chat_id);
-    ghostJournal?.captureDeleted(event.chat_id,event.message_ids || [],collection,chats.get(event.chat_id));
+    if (event.is_permanent === true && event.from_cache !== true) {
+      ghostJournal?.captureDeleted(event.chat_id,event.message_ids || [],collection,chats.get(event.chat_id));
+    }
     for (const id of event.message_ids || []) collection?.delete(id);
     if (event.chat_id === activeChat) renderMessages();
   } else if (type === "file" || type === "updateFile") {
