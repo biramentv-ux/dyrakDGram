@@ -51,7 +51,7 @@ class ForeignInspector {
       s=s.substring(1,s.length-1);
     }
     if(s.isEmpty||s.runes.length>128||s.contains(r'\')||
-       s.contains('#')||s.runes.any((c)=>c<32||c==127))return null;
+       s.contains('#')||s.runes.any((c)=>c<32||c==127)) { return null; }
     return s;
   }
   static String? pythonField(String source,String field) {
@@ -100,7 +100,7 @@ class ForeignInspector {
       // Use lazy ZIP decode, validate central directory sizes/paths BEFORE
       // accessing any compressed metadata bytes. Never extract files.
       final zipped=ZipDecoder().decodeBytes(bytes,verify:false);
-      if(zipped.length==0||zipped.length>maxEntries) {
+      if(zipped.isEmpty||zipped.length>maxEntries) {
         throw const FormatException('ZIP entry count limit');
       }
       final byName=<String,ArchiveFile>{};
@@ -182,12 +182,12 @@ class ForeignQuarantine {
     clear();
     final epoch=_epoch,sep=Platform.pathSeparator;
     final directories=[
-      Directory('$root${sep}extensions'),
-      Directory('$root${sep}extensions${sep}foreign-quarantine'),
-      Directory('$root${sep}extensions${sep}foreign-quarantine${sep}$environment'),
-      Directory('$root${sep}extensions${sep}foreign-quarantine${sep}$environment${sep}$accountId')
+      Directory('$root$sepextensions'),
+      Directory('$root$sepextensions$sepforeign-quarantine'),
+      Directory('$root$sepextensions$sepforeign-quarantine$sep$environment'),
+      Directory('$root$sepextensions$sepforeign-quarantine$sep$environment$sep$accountId')
     ];
-    for(final d in directories)await safeDir(d);
+    for(final d in directories) { await safeDir(d); }
     final target=directories.last;
     final found=<String,ForeignReport>{};
     await for(final item in target.list(followLinks:false)){
@@ -253,7 +253,20 @@ class ForeignQuarantine {
   Future<void> remove(String hash) async {
     final target=_dir;
     if(target==null||!_reports.containsKey(hash)||!
-        RegExp(r'^[a-f0-9]{64}$').hasMatch(hash))throw StateError('Unknown package');
+        RegExp(r'^[a-f0-9]{64}
+    final sep=Platform.pathSeparator;
+    final pkg=File('${target.path}$sep$hash.package');
+    final meta=File('${target.path}$sep$hash.json');
+    if(await FileSystemEntity.type(pkg.path,followLinks:false)!=FileSystemEntityType.file ||
+        await FileSystemEntity.type(meta.path,followLinks:false)!=FileSystemEntityType.file){
+      throw const FileSystemException('Unsafe package path');
+    }
+    await pkg.delete();
+    await meta.delete();
+    _reports.remove(hash);
+  }
+}
+).hasMatch(hash)){ throw StateError('Unknown package'); }
     final sep=Platform.pathSeparator;
     final pkg=File('${target.path}$sep$hash.package');
     final meta=File('${target.path}$sep$hash.json');
