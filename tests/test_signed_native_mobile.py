@@ -49,6 +49,7 @@ class SignedMobileCandidateTests(unittest.TestCase):
 
     def test_missing_real_publisher_pin_fails_before_signature_checks(self):
         self.make_zip(self.apk, {"metadata": b"test"})
+        self.make_zip(self.ipa, {"Runner.app/Runner": b"unsigned-test-only"})
         with self.assertRaisesRegex(ValueError, "Trusted Android signing certificate"):
             checker.inspect(self.apk, "android", self.commit)
         with self.assertRaisesRegex(ValueError, "Trusted Apple Developer Team"):
