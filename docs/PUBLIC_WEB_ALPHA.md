@@ -1,16 +1,20 @@
 # Public browser alpha: isolated Vercel hosting
 
-**Status:** isolated public developer alpha. This is **not** a production-certified
-Telegram client; no successful Telegram login with a real account or physical
-iPhone/Safari end-to-end acceptance is claimed.
+**Status:** PUBLIC HTTPS alpha at **https://dyrakdgram-web-alpha.vercel.app/**.
+This is **not** a production-certified Telegram client. Source deployed from
+exact commit `e69354ffc038c05e4c009b3ddbbd270c9f38161c`. Real public-origin
+Chromium smoke is green: https://github.com/biramentv-ux/dyrakDGram/actions/runs/46223988879.
+No successful Telegram login with a real account or physical iPhone/Safari
+end-to-end acceptance is claimed.
 
 ## Deployment topology
 
 The official GitHub source stays in `biramentv-ux/dyrakDGram`, branch `main`.
 The public browser test site is a **separate Vercel project**:
 `dyrakdgram-web-alpha` under the repository owner's own Vercel team.
-Its Vercel-provided `.vercel.app` domain does not require a user-managed DNS
-change. In particular, **do not edit `CNAME` (`dyrakarmy.eu`) or run the
+Its public Vercel-provided address is
+**https://dyrakdgram-web-alpha.vercel.app/**. No user-managed DNS changes
+were needed, and only this project's Vercel authentication gate was disabled. In particular, **do not edit `CNAME` (`dyrakarmy.eu`) or run the
 existing manual `publish-browser.yml` workflow**, which explicitly replaces
 the existing GitHub Pages website.
 
@@ -26,18 +30,44 @@ browser, with no dyrakDGram-managed Telegram credential backend.
 
 ## Acceptance checks
 
-- [ ] Unique public HTTPS Vercel URL (not the GitHub Pages custom domain).
-- [ ] HTTP 200 for `/`, HTML references to `tdweb.js` and
+- [x] Unique public HTTPS Vercel URL (not the GitHub Pages custom domain).
+- [x] HTTP 200 for `/`, HTML references to `tdweb.js` and
       `browser_bootstrap.js`; HTML is **not** the desktop Tauri entry point.
-- [ ] Worker JS, TDWeb WASM and language bundles load with valid content types.
-- [ ] Security headers applied: CSP (only same-origin app code / Telegram
+- [x] Worker JS, TDWeb WASM (9,644,513 bytes) and language bundles load
+      with valid content types. Verified from an independent external
+      Vercel sandbox via public HTTPS.
+- [x] Security headers applied: CSP (only same-origin app code / Telegram
       transport), no framing, no referrer, no MIME sniffing, camera/mic off.
-- [ ] Actual browser TDWeb worker reaches the authorization setup without
+- [x] Actual *public HTTPS* Chromium TDWeb worker reaches the authorization setup without
       a live Telegram account. No API credentials in CI.
 - [ ] Native user-driven sign-in, chat sending and logout tested separately
       with a dedicated test account before calling this production ready.
 - [ ] Verify Safari/iPhone, Firefox, mobile interactions, browser storage
       disposal and Telegram session revocation on real devices.
+
+## Publishing status and ongoing updates
+
+Initial **production deployment is READY**, publicly reachable with HTTP 200,
+no Vercel login requirement, and passing live Chromium startup/locale tests.
+It was deployed from the exact reviewed `main` SHA directly through Vercel's
+Git-source deployment API. However, the Vercel team's **GitHub App repository
+integration is not installed**, so **automatic deployment on future pushes is
+not enabled**. Subsequent `main` changes do NOT automatically update this
+public alpha: use a new explicit, reviewed Git-source Vercel deployment or
+install the GitHub integration with owner approval first. The public site can
+therefore intentionally remain on the validated `e69354f` snapshot while
+documentation and tests in the main repository continue to evolve.
+
+Successful external verification (no Telegram secrets supplied): HTTP 200
+for `/`, `/tdweb.js`, `/browser_bootstrap.js`, `/i18n_packs.js`,
+`/manifest.webmanifest`, worker
+`/6c401ab23349ce7bcf14.worker.js` and
+`/3dee0f934ca1a5946a253599e3e442c6.wasm`; the last resource was
+served as `application/wasm`. HTTP security headers including
+Content-Security-Policy, no-store, nosniff and no-referrer were verified.
+The external GitHub Chrome smoke then passed the actual TDWeb
+`authorizationStateWaitTdlibParameters` start flow and the 3 supported
+locale switches. **No real Telegram-account authorization was attempted**.
 
 ## Public tester safety notice
 
