@@ -2,39 +2,9 @@ name: iOS and Android mobile source checks
 
 on:
   push:
+    # Exact-main release gating requires mobile jobs for EVERY main SHA,
+    # including web-only changes that can publish to GitHub Pages.
     branches: [main, "feature/ios-android-*"]
-    paths:
-      - "mobile/**"
-      - "shared/i18n/**"
-      - "web/app/i18n*"
-      - "scripts/generate_i18n.py"
-      - "tests/test_i18n.py"
-      - "tests/i18n_browser.test.mjs"
-      - "shared/**"
-      - "qa/evidence/**"
-      - "tests/plugin_security.test.mjs"
-      - "tests/release_gate.test.mjs"
-      - "scripts/plugin_security.mjs"
-      - "scripts/release_gate.mjs"
-      - "tests/test_plugin_catalog.py"
-      - "tests/test_plugin_scope.py"
-      - "tests/test_community_feature_scope.py"
-      - "scripts/mobile_coverage.py"
-      - "tests/test_mobile_coverage.py"
-      - "scripts/mobile_tdlib_audit.py"
-      - "scripts/stage_android_tdlib.py"
-      - "scripts/build_official_tdlib_linux.sh"
-      - "tests/test_stage_android_tdlib.py"
-      - "tests/test_signed_native_mobile.py"
-      - "scripts/mobile_platform_config.py"
-      - "scripts/mobile_platform_audit.py"
-      - "tests/test_mobile_platform_audit.py"
-      - "scripts/mobile_feature_gate.py"
-      - "mobile/FEATURE_MATRIX.json"
-      - "tests/test_mobile_feature_gate.py"
-      - "tests/test_mobile_platform_config.py"
-      - "tests/test_mobile_tdlib_audit.py"
-      - ".github/workflows/mobile.yml"
   pull_request:
     branches: [main]
     paths:
