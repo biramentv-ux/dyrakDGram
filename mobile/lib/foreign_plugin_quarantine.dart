@@ -109,7 +109,7 @@ class ForeignInspector {
         final path=file.name;
         if(path.isEmpty||path.startsWith('/')||path.contains('\\')||
             path.contains(':')||path.split('/').contains('..')||
-            file.isSymbolicLink || !byName.containsKey(path.toLowerCase())==false) {
+            file.isSymbolicLink) {
           throw const FormatException('Unsafe/duplicate ZIP entry');
         }
         final key=path.toLowerCase();
