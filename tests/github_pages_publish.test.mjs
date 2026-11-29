@@ -49,6 +49,10 @@ test("Pages publishes actual TDWeb at requested project ROOT, not a placeholder 
   assert.equal(existsSync(join(output,"app")),false,"no extra /app redirect base");
   const html=readFileSync(join(output,"index.html"),"utf8");
   assert.match(html,/http-equiv="Content-Security-Policy"/);
+  assert.ok(html.indexOf('http-equiv="Content-Security-Policy"') <
+    html.indexOf('src="tdweb.js"'),"meta CSP must protect even the first script");
+  assert.ok(html.indexOf('http-equiv="Content-Security-Policy"') <
+    html.indexOf('src="browser_bootstrap.js"'),"meta CSP precedes module bootstrap");
   assert.match(html,/script-src 'self' 'wasm-unsafe-eval'/);
   assert.match(html,/worker-src 'self' blob:/);
   assert.match(html,/connect-src 'self' https:\/\/\*\.telegram\.org wss:\/\/\*\.telegram\.org/);
