@@ -341,4 +341,25 @@ void main() {
     expect(app.warnSecrets,isFalse);
   });
 
+  testWidgets('opted-in draft credential warning blocks an outgoing send',
+      (tester) async {
+    fake.emit({'@type': 'updateAuthorizationState',
+      'authorization_state': {'@type': 'authorizationStateReady'}});
+    fake.emit({'@type': 'updateNewChat', 'chat': chat('109')});
+    app.selectChat('109');
+    app.setWarnSecrets(true);
+    await tester.pumpWidget(MaterialApp(
+      home: ChatScreen(controller: app, chatId: '109')));
+    await tester.pump();
+    await tester.enterText(find.byType(TextField), 'password=examplepass123');
+    await tester.tap(find.byTooltip('Изпрати'));
+    await tester.pumpAndSettle();
+    expect(find.text('Възможна поверителна информация'), findsOneWidget);
+    expect(find.textContaining('password=examplepass123'), findsNothing,
+        reason: 'The warning must never print a matched secret');
+    await tester.tap(find.text('Не изпращай'));
+    await tester.pumpAndSettle();
+    expect(fake.sent.where((item) => item['@type'] == 'sendMessage'), isEmpty);
+  });
+
 }
