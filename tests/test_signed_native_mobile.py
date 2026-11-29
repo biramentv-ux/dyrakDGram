@@ -105,14 +105,14 @@ class SignedMobileCandidateTests(unittest.TestCase):
         runner.assert_called_once()
 
     def test_ios_signed_dynamic_tdlib_is_verified_in_framework_not_runner(self):
-        magic = b"\\xcf\\xfa\\xed\\xfe" + b"not-a-real-binary-test"
+        magic = b"\xcf\xfa\xed\xfe" + b"not-a-real-binary-test"
         self.make_zip(self.ipa, {
             "Payload/Runner.app/Runner": magic,
             "Payload/Runner.app/embedded.mobileprovision": b"fixture",
             "Payload/Runner.app/Frameworks/libtdjson.dylib": magic,
         })
         from subprocess import CompletedProcess
-        required = " ".join("0000 T _" + name + "\\n" for name in
+        required = " ".join("0000 T _" + name + "\n" for name in
                             sorted(checker.REQUIRED))
 
         def fake_execute(cmd):
@@ -123,7 +123,7 @@ class SignedMobileCandidateTests(unittest.TestCase):
                 return CompletedProcess(cmd, 0, stdout=required, stderr="")
             if cmd[:2] == ["codesign", "-dv"]:
                 return CompletedProcess(cmd, 0,
-                    stdout="TeamIdentifier=" + self.team + "\\n", stderr="")
+                    stdout="TeamIdentifier=" + self.team + "\n", stderr="")
             return CompletedProcess(cmd, 0, stdout="", stderr="")
 
         with patch.object(checker, "execute", side_effect=fake_execute):
