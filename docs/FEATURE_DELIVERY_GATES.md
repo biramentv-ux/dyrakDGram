@@ -22,7 +22,7 @@ a 100% completion claim.
 | General sandboxed plugin SDK | Limited JSON templates, signed pure WASM text-only transforms and desktop restricted Python AST text transforms are separate capabilities. | OS-certified sandbox, signed plugin provenance and update channel, permissioned audited APIs, revocation, resource quotas and adversarial tests. No arbitrary Python/JS/Telegram privilege by default. |
 | All 105 historic plugin proposals | **Not completed.** Historical registry is a claim inventory, not executable packages. | Independent per-feature legal/technical review, implementation, test+device evidence and signed release. Incompatible payment/Premium/Stars bypass claims remain blocked. |
 | Automatic updates | **Not production-enabled.** | Owner-signed update manifests, pinned release feed, rollback, anti-downgrade, key rotation and cross-platform installer support. |
-| Safe Spotify integration | **Not a licensed music streaming API integration.** | Official OAuth PKCE if account access is required, least-scope tokens held in OS secure storage, Spotify policy compliance. No scraping, DRM bypass or unauthorized media download. |
+| Safe Spotify integration | **Source increment:** user-pasted official HTTPS content link sanitizer and draft-only share on desktop/TDWeb/Flutter; no Spotify account or API. | A licensed music/account integration would require official OAuth PKCE, least-scope tokens in secure storage and Spotify policy compliance. Never scrape, bypass DRM or download media. |
 
 ## Acceptance sequence
 
