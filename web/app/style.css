@@ -56,3 +56,9 @@ header #status{margin-left:0}
 .stars-lab-controls button{font-size:12px;background:#244769;padding:9px 12px;border-radius:7px}
 #stars-lab-status,#stars-lab-count{padding:8px;color:#d4f2e6}
 #stars-lab-log{max-height:190px;overflow:auto;border:1px solid #38516b;border-radius:8px;padding:12px 12px 12px 34px;line-height:1.6}
+
+/* Original lightweight privacy settings inspired by AyuGram/exDesktop; no OS capture hook. */
+.community-settings{border-top:1px solid #334f68;border-bottom:1px solid #334f68;margin:8px 10px;padding:6px 2px}
+.community-settings .privacy-toggle{margin:4px 0;padding:5px}
+#compose-counter{font-size:11px;color:#abc7dc;white-space:nowrap;padding:6px 4px}
+@media(max-width:800px){#compose-counter{order:2}}
