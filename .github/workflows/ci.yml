@@ -37,6 +37,10 @@ jobs:
           python -m unittest discover -s tests -p "test_stage_android_tdlib.py"
           python -m unittest discover -s tests -p "test_mobile_tdlib_audit.py"
           python -m unittest discover -s tests -p "test_tdlib_native_smoke.py"
+      - name: Test restricted user Python text plugins and reject unsafe AST code
+        run: |
+          python -m py_compile scripts/python_plugin_worker.py
+          python -m unittest discover -s tests -p "test_python_text_plugins.py"
       - name: Verify complete BG/EN/RU language packs on WebView and Flutter
         run: |
           python scripts/generate_i18n.py --check
