@@ -101,6 +101,10 @@ per-version grant, and do not automatically send messages. Features requiring
 native Tauri APIs, local file attachments and guaranteed encrypted secret
 chats are outside the browser's supported release claims.
 
+## Requested GitHub Pages URL (separate from the existing Vercel alpha)
+
+The owner requested **https://biramentv-ux.github.io/dyrakDGram/** as another public entrypoint. Source now includes a Pages-ready root deployment and fail-closed domain checks; no live Pages publication is claimed. Details and exact owner steps: [GitHub Pages deployment](GITHUB_PAGES_DEPLOY.md).
+
 ## Never replace the GitHub Pages website by accident
 
 The existing `.github/workflows/publish-browser.yml` is deliberately
