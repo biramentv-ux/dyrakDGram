@@ -99,3 +99,7 @@ jobs:
       - name: Deploy ONLY after owner confirmation and no custom-domain conflict
         id: deployment
         uses: actions/deploy-pages@v4
+      - name: Verify public GitHub Pages exact-SHA asset integrity and real Chromium startup
+        env:
+          CHROMIUM_EXECUTABLE: /usr/bin/google-chrome
+        run: node --test tests/github_pages_public_smoke.test.mjs
