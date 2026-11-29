@@ -21,6 +21,15 @@ export function validateBrowserRequest(request, now=Math.floor(Date.now()/1000))
       !METHODS.has(request["@type"])) throw new Error("Неподдържана TDLib операция.");
   if (JSON.stringify(request).length > 128*1024) throw new Error("Прекалено голяма заявка.");
   const method=request["@type"];
+  if (method==="requestQrCodeAuthentication") {
+    if (!Array.isArray(request.other_user_ids) ||
+        request.other_user_ids.length!==0 ||
+        Object.keys(request).some(key=>!["@type","@extra","other_user_ids"].includes(key)) ||
+        (request["@extra"]!==undefined &&
+         (typeof request["@extra"]!=="string" || request["@extra"].length>64))) {
+      throw new Error("Invalid Telegram QR login request");
+    }
+  }
   if (method === "sendMessage" || method === "editMessageText") {
     const text=request.input_message_content?.text?.text;
     if (request.input_message_content?.["@type"]!=="inputMessageText" ||
@@ -145,6 +154,10 @@ export function createBrowserRuntime({TdClient}) {
       if(status!=="ready") throw new Error("TDWeb още не е готов.");
       const request=params?.request;
       validateBrowserRequest(request);
+      if (request["@type"]==="requestQrCodeAuthentication" &&
+          authState!=="authorizationStateWaitPhoneNumber") {
+        throw new Error("QR login is available only while Telegram awaits a phone number");
+      }
       try {
         const response=await client.send({...request});
         if(response && response["@type"]!=="ok") emit("telegram:event",response);
