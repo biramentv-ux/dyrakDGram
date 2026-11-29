@@ -1047,9 +1047,50 @@ class _ChatScreenState extends State<ChatScreen> {
           final chat = widget.controller.chats[widget.chatId];
           final items = widget.controller.messages[widget.chatId] ?? [];
           return Scaffold(
-            appBar: AppBar(title: Text(CommunityFeatures.visibleTitle(
+            appBar: AppBar(
+              title: Text((chat?['type'] is Map &&
+                  (chat!['type'] as Map)['@type']=='chatTypeSecret'
+                  ? '🔐 ' : '') + CommunityFeatures.visibleTitle(
                 chat?['title']?.toString() ?? 'Разговор',
-                widget.controller.streamerMask))),
+                widget.controller.streamerMask)),
+              actions: [
+                if (chat?['type'] is Map &&
+                    (chat!['type'] as Map)['@type']=='chatTypePrivate')
+                  IconButton(
+                    key: const Key('create-native-secret-chat-mobile'),
+                    tooltip: AppLanguage.t('🔐 Нова тайна беседа'),
+                    icon: const Icon(Icons.lock_outline),
+                    onPressed: () async {
+                      final approved=await showDialog<bool>(
+                        context:context,
+                        builder:(dialog)=>AlertDialog(
+                          title:const I18nText('🔐 Нова тайна беседа'),
+                          content:const I18nText(
+                            'Да започна отделна Telegram тайна беседа с този контакт? Криптирането от край до край важи само в официалната тайна беседа на устройствата участници.'),
+                          actions:[
+                            TextButton(onPressed:()=>Navigator.pop(dialog,false),
+                              child:const I18nText('Отказ')),
+                            TextButton(onPressed:()=>Navigator.pop(dialog,true),
+                              child:const I18nText('Продължи')),
+                          ],
+                        ),
+                      );
+                      if(approved!=true)return;
+                      try{
+                        final id=await widget.controller.createSecretChatFromPrivate(widget.chatId);
+                        if(!mounted)return;
+                        Navigator.of(context).pushReplacement(MaterialPageRoute<void>(
+                          builder:(_)=>ChatScreen(controller:widget.controller,chatId:id),
+                        ));
+                      }catch(err){
+                        if(!mounted)return;
+                        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:
+                          Text(AppLanguage.t('Неуспешно създаване на тайна беседа.'))));
+                      }
+                    },
+                  ),
+              ],
+            ),
             body: SafeArea(
               child: Column(
                 children: [
