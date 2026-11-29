@@ -33,6 +33,7 @@ jobs:
           sudo apt-get install -y libwebkit2gtk-4.0-dev libayatana-appindicator3-dev librsvg2-dev patchelf
       - name: Validate pinned native TDLib audit and Android staging refusal tests
         run: |
+          python -m unittest discover -s tests -p "test_signed_native_mobile.py"
           python -m unittest discover -s tests -p "test_stage_android_tdlib.py"
           python -m unittest discover -s tests -p "test_mobile_tdlib_audit.py"
           python -m unittest discover -s tests -p "test_tdlib_native_smoke.py"
