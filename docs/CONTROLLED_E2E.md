@@ -13,13 +13,38 @@ The two probes use official td_json_client_* functions and **two different test 
 4. Use an independent absolute --data-dir for **each** user. The script adds test-dc/ or (only when explicitly requested) production-dc/ to the root. It never touches dyrakDGram's app-data profile directories.
 5. Select a random shared marker, for example DGTEST- followed by 16 random hex characters. This is not a password; it identifies one intended delivery result.
 
+## Obtain both account IDs before sending
+
+Each consenting test participant must know the **other** account's numeric
+Telegram user ID. Resolve both IDs in separate state directories first:
+
+```powershell
+python scripts/tdlib_e2e.py --mode identify --library "C:\TDLib\tdjson.dll" --data-dir "C:\TelegramTests\receiver" --api-id YOUR_API_ID
+python scripts/tdlib_e2e.py --mode identify --library "C:\TDLib\tdjson.dll" --data-dir "C:\TelegramTests\sender" --api-id YOUR_API_ID
+```
+
+Identity-only mode does not send anything. Its success **must never count**
+as message E2E acceptance. It prints only the authorized account's numeric ID.
+Both test operators should use the same dedicated profile directories and
+local database passphrases for the subsequent delivery probe.
+
+Create a **new** shared random marker for each attempt, for example:
+
+```powershell
+"DGTEST-" + [Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(16)).ToLowerInvariant()
+```
+
+The marker must be `DGTEST-` followed by 16–32 hexadecimal characters.
+The two terminals must use the same freshly generated marker. Do not reuse
+or share it beyond the controlled test.
+
 ## Receiver terminal (PowerShell)
 
 With separate TDLib account state and local database passphrase:
 
-    python scripts/tdlib_e2e.py --mode receive --library "C:\TDLib\tdjson.dll" --data-dir "C:\TelegramTests\receiver" --api-id YOUR_API_ID --marker "DGTEST-0123456789abcdef" --evidence "C:\TelegramTests\receiver-result.json"
+    python scripts/tdlib_e2e.py --mode receive --library "C:\TDLib\tdjson.dll" --data-dir "C:\TelegramTests\receiver" --api-id YOUR_API_ID --peer-user-id SENDER_USER_ID --marker "DGTEST-0123456789abcdef" --evidence "C:\TelegramTests\receiver-result.json"
 
-It prompts locally for API hash and Telegram codes. Do not put passwords or hashes on the command line. Once authorized, it prints the controlled recipient's **numeric user ID**. The receiver waits for an incoming message containing the chosen marker. It does not print received message text.
+It prompts locally for API hash and Telegram codes. Do not put passwords or hashes on the command line. Once authorized, it prints the controlled recipient's **numeric user ID**. The receiver accepts only a fresh incoming message with **exact** expected text and sender ID, then confirms via official TDLib that its chat is a private conversation with that peer. Forwarded copies and group chats cannot count. Received text is not printed.
 
 ## Sender terminal (PowerShell)
 
@@ -27,7 +52,7 @@ Use a second, different account and a different local state directory:
 
     python scripts/tdlib_e2e.py --mode send --library "C:\TDLib\tdjson.dll" --data-dir "C:\TelegramTests\sender" --api-id YOUR_API_ID --peer-user-id RECEIVER_USER_ID --marker "DGTEST-0123456789abcdef" --evidence "C:\TelegramTests\sender-result.json"
 
-The sender calls the official createPrivateChat and sendMessage methods and waits for updateMessageSendSucceeded. If test data centers do not permit the destination chat, the script reports a failure rather than simulating delivery.
+The sender calls official createPrivateChat/sendMessage and requires the pending outgoing message ID to match updateMessageSendSucceeded.old_message_id, the exact destination chat ID and exact text. Out-of-order acknowledgments are supported; unrelated successful sends are not proof. If test data centers reject delivery, the probe fails rather than simulating it.
 
 ## Acceptance evidence
 
@@ -35,7 +60,7 @@ Both processes must exit with code 0 and leave independent evidence files:
 
 - Sender: auth_ready: true and message_send_succeeded: true.
 - Receiver: auth_ready: true and message_received: true.
-- Both: test_dc: true, matching official TDLib SHA256, same test marker, separate database directories, UTC completion times.
+- Both: test_dc: true, matching official TDLib SHA256, matching marker_sha256 (without exposing the marker), independent state directories, UTC completion times, and explicit peer-user ID inputs. Identity-only receipts cannot prove E2E.
 
 No evidence file contains a phone number, Telegram API ID/hash, login code, account password, chat ID, or raw message content. Evidence filenames must be new and absolute; the runner refuses to overwrite existing files.
 
