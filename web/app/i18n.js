@@ -15,6 +15,7 @@
     "foreign-plugin-choice", "foreign-plugin-details", "signed-plugin-choice",
     "signed-plugin-details", "signed-plugin-status", "signed-plugin-preview",
     "stars-lab-log", "search-query", "message", "chat-search", "auth-value",
+    "ghost-journal-list",
   ]);
   const excludedTags = new Set(["SCRIPT", "STYLE", "CODE", "TEXTAREA", "INPUT", "NOSCRIPT", "PRE"]);
   const attrs = Object.freeze(["placeholder", "title", "aria-label"]);
