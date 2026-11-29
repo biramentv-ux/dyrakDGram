@@ -46,6 +46,10 @@ jobs:
           test -s web/browser-dist/vendor/tdweb/tdweb.js
           find web/browser-dist/vendor/tdweb -name '*.wasm' -size +0c | grep -q .
           ! grep -q 'src="app.js"' web/browser-dist/index.html
+      - name: Verify a real Chromium runs TDWeb WASM to Telegram authorization setup
+        env:
+          CHROMIUM_EXECUTABLE: /usr/bin/google-chrome
+        run: node --test tests/browser_chromium.test.mjs
       - name: Upload browser-only source preview (NOT production release)
         uses: actions/upload-artifact@v4
         with:

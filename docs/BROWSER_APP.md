@@ -45,3 +45,7 @@ The browser artifact can also be hosted at any trusted static HTTPS origin under
 ## Release requirements
 
 Before production, require a green [browser CI workflow](../.github/workflows/browser.yml), provenance and vulnerability review of bundled `tdweb`, browser compatibility matrix (Chrome, Firefox, Safari incl. iPhone), real controlled Telegram test account login, delivery/search behavior, authenticated logout/revocation, storage review, CSP/HTTPS review, and owner-approved Pages publishing. Exact-main SHA review and signed native QA remain separate gates.
+
+## Headless browser startup verification
+
+The CI build additionally runs **real Chromium** against the packaged static app (no Telegram credentials) and requires TDWeb's actual WASM worker to advance to `authorizationStateWaitTdlibParameters`. It checks that the browser UI is not a static fake, native-only controls are hidden, and no JavaScript page errors occur. This is **not** a live Telegram login or end-to-end message test.
