@@ -104,6 +104,49 @@ class SignedMobileCandidateTests(unittest.TestCase):
         self.assertEqual(report["inspection"]["platform"], "android")
         runner.assert_called_once()
 
+    def test_ios_signed_dynamic_tdlib_is_verified_in_framework_not_runner(self):
+        magic = b"\\xcf\\xfa\\xed\\xfe" + b"not-a-real-binary-test"
+        self.make_zip(self.ipa, {
+            "Payload/Runner.app/Runner": magic,
+            "Payload/Runner.app/embedded.mobileprovision": b"fixture",
+            "Payload/Runner.app/Frameworks/libtdjson.dylib": magic,
+        })
+        from subprocess import CompletedProcess
+        required = " ".join("0000 T _" + name + "\\n" for name in
+                            sorted(checker.REQUIRED))
+
+        def fake_execute(cmd):
+            if cmd[0] == "lipo":
+                return CompletedProcess(cmd, 0, stdout="arm64\\n", stderr="")
+            if cmd[0] == "nm":
+                self.assertIn("libtdjson.dylib", cmd[-1])
+                return CompletedProcess(cmd, 0, stdout=required, stderr="")
+            if cmd[:2] == ["codesign", "-dv"]:
+                return CompletedProcess(cmd, 0,
+                    stdout="TeamIdentifier=" + self.team + "\\n", stderr="")
+            return CompletedProcess(cmd, 0, stdout="", stderr="")
+
+        with patch.object(checker, "execute", side_effect=fake_execute):
+            report = checker.inspect(self.ipa, "ios", self.commit,
+                                     team_id=self.team)
+        self.assertTrue(report["signature_verified"])
+        self.assertEqual(report["inspection"]["native_architectures"], ["arm64"])
+        self.assertEqual(set(report["inspection"]["native_symbols"]), checker.REQUIRED)
+        self.assertEqual(len(report["inspection"]["native_library_sha256"]), 64)
+        self.assertFalse(report["production_release_approved"])
+
+        with patch.object(checker, "execute", side_effect=ValueError("dylib signature invalid")):
+            with self.assertRaisesRegex(ValueError, "dylib signature invalid"):
+                checker.inspect(self.ipa, "ios", self.commit, team_id=self.team)
+
+    def test_ios_ipa_without_official_linked_native_tdlib_is_rejected(self):
+        self.make_zip(self.ipa, {
+            "Payload/Runner.app/Runner": b"\\xcf\\xfa\\xed\\xfe",
+            "Payload/Runner.app/embedded.mobileprovision": b"fixture",
+        })
+        with self.assertRaisesRegex(ValueError, "not a signed device IPA"):
+            checker.inspect(self.ipa, "ios", self.commit, team_id=self.team)
+
     def test_cert_mismatch_rejected(self):
         entries = {
             f"lib/{abi}/libtdjson.so": b"\x7fELF\x02\x01" + b"\0" * 18
