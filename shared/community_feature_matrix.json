@@ -11,9 +11,9 @@
   "coverage_measure": "source_implemented is NOT physical-device verified; partial_source is NOT feature parity",
   "count": 64,
   "status_totals": {
-    "partial_source": 7,
-    "not_implemented": 48,
+    "partial_source": 9,
     "source_implemented": 7,
+    "not_implemented": 46,
     "blocked_claim": 2
   },
   "features": [
@@ -111,9 +111,9 @@
       "id": "ghost_story_views",
       "label": "Suppress story view reporting",
       "origin": "AyuGram",
-      "status": "not_implemented",
+      "status": "partial_source",
       "risk": "privacy",
-      "notes": "Cannot promise server-side anonymity.",
+      "notes": "Official TDLib activateStoryStealthMode is exposed as explicit opt-in; Telegram Premium and server confirmation required. No free account invisibility, no automatic story interception, no viewer bypass, and no physical device verification.",
       "platforms": {
         "windows": "unverified",
         "macos": "unverified",
@@ -155,37 +155,37 @@
       "platform_behavior": {
         "windows": {
           "target": "planned",
-          "current_source": "not_implemented",
+          "current_source": "partial_source",
           "verified_on_device": false,
           "limitation": null
         },
         "macos": {
           "target": "planned",
-          "current_source": "not_implemented",
+          "current_source": "partial_source",
           "verified_on_device": false,
           "limitation": null
         },
         "linux": {
           "target": "planned",
-          "current_source": "not_implemented",
+          "current_source": "partial_source",
           "verified_on_device": false,
           "limitation": null
         },
         "android": {
           "target": "planned",
-          "current_source": "not_implemented",
+          "current_source": "partial_source",
           "verified_on_device": false,
           "limitation": null
         },
         "ios": {
           "target": "planned",
-          "current_source": "not_implemented",
+          "current_source": "partial_source",
           "verified_on_device": false,
           "limitation": null
         },
         "web": {
           "target": "planned",
-          "current_source": "not_verified_in_browser",
+          "current_source": "partial_source",
           "verified_on_device": false,
           "limitation": "Browser parity incomplete; TDWeb and browser security/storage limits apply."
         }
@@ -201,9 +201,9 @@
       "id": "ghost_online",
       "label": "Suppress online presence",
       "origin": "AyuGram",
-      "status": "not_implemented",
+      "status": "partial_source",
       "risk": "privacy",
-      "notes": "TDLib state and all official constraints must be studied.",
+      "notes": "Explicit TDLib setOption online true/false request with strict desktop/browser allowlist and mobile UI. Server presence, other clients and read actions may override; no guaranteed invisibility; physical-device evidence pending.",
       "platforms": {
         "windows": "unverified",
         "macos": "unverified",
@@ -245,37 +245,37 @@
       "platform_behavior": {
         "windows": {
           "target": "planned",
-          "current_source": "not_implemented",
+          "current_source": "partial_source",
           "verified_on_device": false,
           "limitation": "No server presence anonymity guarantee"
         },
         "macos": {
           "target": "planned",
-          "current_source": "not_implemented",
+          "current_source": "partial_source",
           "verified_on_device": false,
           "limitation": "No server presence anonymity guarantee"
         },
         "linux": {
           "target": "planned",
-          "current_source": "not_implemented",
+          "current_source": "partial_source",
           "verified_on_device": false,
           "limitation": "No server presence anonymity guarantee"
         },
         "android": {
           "target": "planned",
-          "current_source": "not_implemented",
+          "current_source": "partial_source",
           "verified_on_device": false,
           "limitation": "No server presence anonymity guarantee"
         },
         "ios": {
           "target": "planned",
-          "current_source": "not_implemented",
+          "current_source": "partial_source",
           "verified_on_device": false,
           "limitation": "No server presence anonymity guarantee"
         },
         "web": {
           "target": "planned",
-          "current_source": "not_verified_in_browser",
+          "current_source": "partial_source",
           "verified_on_device": false,
           "limitation": "Browser parity incomplete; TDWeb and browser security/storage limits apply."
         }
@@ -743,7 +743,7 @@
       "origin": "AyuGram",
       "status": "partial_source",
       "risk": "privacy",
-      "notes": "Original opt-in 24h/200-entry RAM-only text journal on updateDeleteMessages. Non-text, protected, secret and self-destructing data excluded; cleared on opt-out/logout/profile switch. Full encrypted account-scoped persistent retention and real-device privacy review NOT yet implemented.",
+      "notes": "Session-only 200-entry/24h opt-in text snapshot remains. New separately unlocked AES-256-GCM PBKDF2-SHA256 310000-round local file (Android/iOS) or IndexedDB (desktop/browser) vault, scoped by getMe identity, up to 500 records/30 days. Secret/protected/TTL/non-text excluded. Existing messages only; no server recovery. Privacy review, production build and physical device tests still pending.",
       "platforms": {
         "windows": "unverified",
         "macos": "unverified",
@@ -770,11 +770,11 @@
       },
       "data_handling": {
         "storage": "encrypted_account_scoped_local_opt_in",
-        "retention": "bounded_user_configurable_with_delete_all",
+        "retention": "RAM 24h/200; encrypted vault 30d/500, explicit unlock, clear and lock",
         "account_isolation": "required",
         "export": "off_by_default",
         "logging": "no plaintext message_contents_or_tokens",
-        "backup": "off_unless_encrypted_reviewed_opt_in"
+        "backup": "no built-in sync/export; OS backups require audit; iOS exclusion applied via existing security channel"
       },
       "consent": {
         "activation": "explicit_opt_in",
@@ -833,7 +833,7 @@
       "origin": "AyuGram",
       "status": "partial_source",
       "risk": "privacy",
-      "notes": "Original opt-in RAM-only pre-edit text snapshots on updateMessageContent, 24h/200 bound, visible in current chat and purged on opt-out/logout. Reviewed encrypted account-scoped durable history NOT yet implemented.",
+      "notes": "Session-only 200-entry/24h opt-in text snapshot remains. New separately unlocked AES-256-GCM PBKDF2-SHA256 310000-round local file (Android/iOS) or IndexedDB (desktop/browser) vault, scoped by getMe identity, up to 500 records/30 days. Secret/protected/TTL/non-text excluded. Existing messages only; no server recovery. Privacy review, production build and physical device tests still pending.",
       "platforms": {
         "windows": "unverified",
         "macos": "unverified",
@@ -860,11 +860,11 @@
       },
       "data_handling": {
         "storage": "encrypted_account_scoped_local_opt_in",
-        "retention": "bounded_user_configurable_with_delete_all",
+        "retention": "RAM 24h/200; encrypted vault 30d/500, explicit unlock, clear and lock",
         "account_isolation": "required",
         "export": "off_by_default",
         "logging": "no plaintext message_contents_or_tokens",
-        "backup": "off_unless_encrypted_reviewed_opt_in"
+        "backup": "no built-in sync/export; OS backups require audit; iOS exclusion applied via existing security channel"
       },
       "consent": {
         "activation": "explicit_opt_in",
