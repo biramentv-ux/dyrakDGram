@@ -9,6 +9,7 @@ import 'stars_payment_security_lab.dart';
 import 'message_schedule.dart';
 import 'sensitive_text_guard.dart';
 import 'community_features.dart';
+import 'signed_wasm_ui.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -136,6 +137,20 @@ class _MobileHomeState extends State<MobileHome> {
                   onTap: () {
                     Navigator.of(sheetContext).pop();
                     _showStarsLab();
+                  },
+                ),
+                ListTile(
+                  key: const Key('native-signed-wasm-manager'),
+                  leading: const Icon(Icons.verified_user_outlined),
+                  title: const Text('🔐 Подписани WASM плъгини (Android / iOS)'),
+                  subtitle: const Text('Изолиран Dart isolate, Ed25519 подпис, '
+                      'отделно доверие и разрешение, отнемане и ръчен преглед.'),
+                  onTap: () {
+                    Navigator.of(sheetContext).pop();
+                    if (!mounted) return;
+                    Navigator.of(this.context).push(MaterialPageRoute<void>(
+                      builder: (_) => SignedWasmManagerPage(controller: widget.controller),
+                    ));
                   },
                 ),
                 const ListTile(
@@ -539,6 +554,7 @@ class _ChatScreenState extends State<ChatScreen> {
 
   @override
   void dispose() {
+    widget.controller.signedWasm.cancelActive('Chat screen closed');
     _typingStop?.cancel();
     if (_typingStarted) widget.controller.setTyping(false);
     _composer.dispose();
@@ -654,6 +670,29 @@ class _ChatScreenState extends State<ChatScreen> {
         );
       }
     }
+  }
+
+  Future<void> _runSignedWasm() async {
+    if (!widget.controller.signedWasmReady ||
+        widget.controller.activeChatId != widget.chatId) return;
+    final source=_composer.text;
+    if(source.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Напиши чернова преди изпълнение на WASM.')));
+      return;
+    }
+    final result=await showModalBottomSheet<String>(
+      context:context,
+      isScrollControlled:true,
+      builder:(_)=>SignedWasmRunSheet(
+        controller:widget.controller, chatId:widget.chatId,source:source),
+    );
+    // Prevent inserting text from a previous conversation or changed draft.
+    if(!mounted||result==null ||
+        widget.controller.authorizationState!='authorizationStateReady' ||
+        widget.controller.activeChatId!=widget.chatId ||
+        _composer.text!=source) return;
+    setState(()=>_composer.text=result);
   }
 
   Future<void> _insertTemplate() async {
@@ -866,6 +905,12 @@ class _ChatScreenState extends State<ChatScreen> {
                             ),
                             onSubmitted: (_) => _send(),
                           ),
+                        ),
+                        IconButton(
+                          key: const Key('run-native-signed-wasm'),
+                          tooltip: 'Изпълни подписан WASM върху черновата',
+                          icon: const Icon(Icons.extension_outlined),
+                          onPressed: _runSignedWasm,
                         ),
                         IconButton(
                           tooltip: 'Вмъкни шаблон',
