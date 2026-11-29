@@ -1,5 +1,6 @@
 // Real Telegram state only. No demo chats. User strings use textContent.
 const $ = (id) => document.getElementById(id);
+const tr = (value, values) => window.DyrakI18n?.t(value, values) ?? value;
 // Native Tauri and TDWeb browser mode share one controlled command contract.
 const bridge = window.__TAURI__ || window.DyrakWebRuntime;
 const invoke = bridge?.tauri?.invoke;
@@ -31,7 +32,7 @@ function community() {
 }
 function requireSensitiveDraftConsent(value) {
   if (!warnSensitiveDrafts || !window.DyrakSensitiveTextGuard?.flagged(value)) return true;
-  return confirm("Възможна парола или API ключ. Наистина ли искаш да изпратиш този текст? Не споделяй тайни с непознати.");
+  return confirm(tr("Възможна парола или API ключ. Наистина ли искаш да изпратиш този текст? Не споделяй тайни с непознати."));
 }
 function updateCharacterCounter() {
   const value = $("message").value || "";
@@ -54,15 +55,15 @@ function refreshPrivacyRendering() {
   renderMessages();
   showReply();
   const chat = chats.get(activeChat);
-  $("chat-title").textContent = streamerMode ? "Разговор (скрит)" :
-    (chat?.title || "Избери разговор");
+  $("chat-title").textContent = streamerMode ? tr("Разговор (скрит)") :
+    (chat?.title || tr("Избери разговор"));
 }
 function changeStreamerMode() {
   streamerMode = $("streamer-mode").checked === true;
   // Mask local user profile labels too; original names are restored via backend.
   const picker = $("profile-picker");
   if (streamerMode) {
-    for (const option of picker.children) option.textContent = "Telegram акаунт";
+    for (const option of picker.children) option.textContent = tr("Telegram акаунт");
   } else {
     refreshProfiles().catch(() => {});
   }
@@ -70,14 +71,14 @@ function changeStreamerMode() {
 }
 
 function toast(value) {
-  $("notice").textContent = String(value);
+  $("notice").textContent = tr(String(value));
   $("notice").classList.add("visible");
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => $("notice").classList.remove("visible"), 5000);
 }
 
 async function request(method, args = {}, extra = "") {
-  if (profileSwitchPending) throw new Error("Изчакай рестартиране след смяна на Telegram профила.");
+  if (profileSwitchPending) throw new Error(tr("Изчакай рестартиране след смяна на Telegram профила."));
   const payload = { "@type": method, ...args };
   if (extra) payload["@extra"] = extra;
   await invoke("telegram_send", { request: payload });
@@ -92,7 +93,7 @@ function renderProfiles(registry) {
     if (!profile?.id || !profile?.label) continue;
     const option = document.createElement("option");
     option.value = String(profile.id);
-    option.textContent = streamerMode ? "Telegram акаунт" : String(profile.label);
+    option.textContent = streamerMode ? tr("Telegram акаунт") : String(profile.label);
     select.append(option);
   }
   select.value = String(registry?.selected_id || registry?.launched_id || "primary");
@@ -116,7 +117,7 @@ async function refreshProfiles() {
     authorization("authorizationStateWaitTdlibParameters");
     $("setup").hidden = true;
     $("login").hidden = true;
-    $("status").textContent = "Смени профила чрез рестартиране";
+    $("status").textContent = tr("Смени профила чрез рестартиране");
   }
 }
 
@@ -139,30 +140,30 @@ async function activateProfile(profileId) {
   $("profile-switch").disabled = true;
   $("profile-create").disabled = true;
   $("profile-picker").disabled = true;
-  $("status").textContent = "Смяна на Telegram акаунта…";
+  $("status").textContent = tr("Смяна на Telegram акаунта…");
   try {
     if (typeof window.__TAURI__?.process?.relaunch !== "function") {
       throw new Error("Relaunch API is unavailable");
     }
     await window.__TAURI__.process.relaunch();
   } catch (error) {
-    toast("Профилът е избран. Затвори и отвори приложението отново, за да завършиш превключването.");
+    toast(tr("Профилът е избран. Затвори и отвори приложението отново, за да завършиш превключването."));
   }
 }
 
 async function createProfile() {
-  const input = prompt("Име на нов локален Telegram профил (не се запазват пароли):", "");
+  const input = prompt(tr("Име на нов локален Telegram профил (не се запазват пароли):"), "");
   if (input == null) return;
   const label = input.trim();
   if (!label || [...label].length > 48) {
-    toast("Въведи име от 1 до 48 символа.");
+    toast(tr("Въведи име от 1 до 48 символа."));
     return;
   }
   try {
     const profile = await invoke("telegram_profile_create", { label });
     await refreshProfiles();
     await activateProfile(profile.id);
-  } catch (error) { toast("Профил: " + String(error)); }
+  } catch (error) { toast(tr("Профил: ") + String(error)); }
 }
 
 
@@ -195,8 +196,8 @@ function updateForeignSelected(){
   $("foreign-plugin-remove").disabled=!entry||profileSwitchPending;
   $("foreign-plugin-details").textContent=entry
     ? String(entry.id)+" · v"+String(entry.version)+" · SHA256: "+String(entry.sha256)+
-      " · КАРАНТИНА, изпълнение: ЗАБРАНЕНО"
-    : "Няма импортирани изпълними пакети.";
+      tr(" · КАРАНТИНА, изпълнение: ЗАБРАНЕНО")
+    : tr("Няма импортирани изпълними пакети.");
 }
 async function refreshForeignPlugins(){
   if(profileSwitchPending||!window.__TAURI__?.tauri?.invoke) return;
@@ -206,11 +207,11 @@ async function refreshForeignPlugins(){
 async function removeForeignPlugin(){
   if(profileSwitchPending) return;
   const target=foreignRegistry.get($("foreign-plugin-choice").value);
-  if(!target || !confirm("Да изтрия този карантинен пакет без изпълнение?")) return;
+  if(!target || !confirm(tr("Да изтрия този карантинен пакет без изпълнение?"))) return;
   try{
     await invoke("telegram_foreign_plugin_remove",{sha256:target.sha256});
     await refreshForeignPlugins();
-  }catch(err){toast("Карантина: "+String(err));}
+  }catch(err){toast(tr("Карантина: ")+String(err));}
 }
 
 function renderPluginManager(entries) {
@@ -234,7 +235,7 @@ function renderPluginManager(entries) {
 function updatePluginToggle() {
   const info = pluginRegistry.get($("plugin-manager-choice").value);
   $("plugin-toggle").disabled = !info || profileSwitchPending;
-  $("plugin-toggle").textContent = info?.enabled ? "Изключи плъгина" : "Включи плъгина";
+  $("plugin-toggle").textContent = info?.enabled ? tr("Изключи плъгина") : tr("Включи плъгина");
 }
 
 async function togglePlugin() {
@@ -249,7 +250,7 @@ async function togglePlugin() {
     });
     await refreshTemplates();
   } catch (error) {
-    toast("Плъгин: " + String(error));
+    toast(tr("Плъгин: ") + String(error));
     updatePluginToggle();
   }
 }
@@ -263,7 +264,7 @@ function renderTemplates(entries) {
     const template = templateExtensions[i];
     const option = document.createElement("option");
     option.value = String(i);
-    option.textContent = String(template.plugin_name || "Шаблони") + ": " + String(template.label || "Съобщение");
+    option.textContent = String(template.plugin_name || tr("Шаблони")) + ": " + String(template.label || tr("Съобщение"));
     dropdown.append(option);
   }
   dropdown.disabled = templateExtensions.length === 0;
@@ -283,14 +284,14 @@ async function refreshTemplates() {
 function insertTemplate() {
   if (profileSwitchPending) return;
   if (activeChat === null) {
-    toast("Избери разговор, преди да използваш шаблон.");
+    toast(tr("Избери разговор, преди да използваш шаблон."));
     return;
   }
   const index = Number($("template-choice").value);
   if (!Number.isSafeInteger(index) || index < 0 || index >= templateExtensions.length) return;
   const template = templateExtensions[index];
   if (typeof template.text !== "string" || template.text.length > 4096) {
-    toast("Невалиден шаблон.");
+    toast(tr("Невалиден шаблон."));
     return;
   }
   // This is inert text, not HTML and not an automatic Telegram send.
@@ -298,7 +299,7 @@ function insertTemplate() {
   updateCharacterCounter();
   drafts.set(activeChat, template.text);
   $("message").focus?.();
-  toast("Шаблонът е вмъкнат. Провери го преди изпращане.");
+  toast(tr("Шаблонът е вмъкнат. Провери го преди изпращане."));
 }
 
 
@@ -308,7 +309,7 @@ let starsLab = null;
 function showStarsLab() {
   const provider = window.DyrakStarsLab;
   if (!provider || typeof provider.createLab !== "function") {
-    toast("Локалната платежна лаборатория не е заредена.");
+    toast(tr("Локалната платежна лаборатория не е заредена."));
     return;
   }
   starsLab = provider.createLab();
@@ -319,10 +320,10 @@ function renderStarsLab() {
   if (!starsLab) return;
   const snapshot = starsLab.snapshot();
   $("stars-lab-status").textContent = snapshot.simulated_content_unlocked
-    ? "САМО ТЕСТ: локално съдържание отключено след синтетично successful_payment."
-    : "САМО ТЕСТ: съдържанието остава заключено. Клиентският резултат не е плащане.";
+    ? tr("САМО ТЕСТ: локално съдържание отключено след синтетично successful_payment.")
+    : tr("САМО ТЕСТ: съдържанието остава заключено. Клиентският резултат не е плащане.");
   $("stars-lab-count").textContent =
-    "Изпълнени тестови доставки: " + snapshot.simulated_deliveries;
+    tr("Изпълнени тестови доставки: ") + snapshot.simulated_deliveries;
   const log = $("stars-lab-log");
   log.replaceChildren();
   for (const record of snapshot.log) {
@@ -340,7 +341,7 @@ function starsLabScenario(key) {
 }
 
 function runtimeStatus(value) {
-  $("status").textContent = value === "ready" ? "TDLib е зареден" : value;
+  $("status").textContent = value === "ready" ? tr("TDLib е зареден") : value;
   if (value.startsWith("error:")) {
     $("welcome").hidden = false;
     $("messenger").hidden = true;
@@ -350,11 +351,11 @@ function runtimeStatus(value) {
 }
 
 const formStates = {
-  authorizationStateWaitPhoneNumber: ["Телефон", "Въведи номер с международен код.", "Телефонен номер", "tel", "setAuthenticationPhoneNumber"],
-  authorizationStateWaitCode: ["Потвърждение", "Въведи Telegram кода.", "Код", "text", "checkAuthenticationCode"],
-  authorizationStateWaitPassword: ["Двустепенна защита", "Въведи Telegram 2FA паролата.", "Парола", "password", "checkAuthenticationPassword"],
-  authorizationStateWaitEmailAddress: ["Имейл", "Въведи имейла, поискан от Telegram.", "Имейл", "email", "setAuthenticationEmailAddress"],
-  authorizationStateWaitEmailCode: ["Имейл код", "Въведи кода от имейла.", "Код", "text", "checkAuthenticationEmailCode"]
+  authorizationStateWaitPhoneNumber: [tr("Телефон"), tr("Въведи номер с международен код."), tr("Телефонен номер"), "tel", "setAuthenticationPhoneNumber"],
+  authorizationStateWaitCode: [tr("Потвърждение"), tr("Въведи Telegram кода."), tr("Код"), "text", "checkAuthenticationCode"],
+  authorizationStateWaitPassword: [tr("Двустепенна защита"), tr("Въведи Telegram 2FA паролата."), tr("Парола"), "password", "checkAuthenticationPassword"],
+  authorizationStateWaitEmailAddress: [tr("Имейл"), tr("Въведи имейла, поискан от Telegram."), tr("Имейл"), "email", "setAuthenticationEmailAddress"],
+  authorizationStateWaitEmailCode: [tr("Имейл код"), tr("Въведи кода от имейла."), tr("Код"), "text", "checkAuthenticationEmailCode"]
 };
 
 function authorization(state) {
@@ -372,7 +373,7 @@ function authorization(state) {
     clearMessageSearch();
     $("chats").replaceChildren(); $("messages").replaceChildren();
     $("message").disabled = $("send").disabled = $("attach").disabled = true;
-    $("chat-title").textContent = "Избери разговор";
+    $("chat-title").textContent = tr("Избери разговор");
   }
   currentState = state;
   if (state === "authorizationStateReady") {
@@ -397,7 +398,7 @@ function authorization(state) {
     loginMethod = form[4];
   }
   if (state === "authorizationStateWaitPremiumPurchase") {
-    toast("Telegram изисква официален Premium абонамент за този вход. Заобикаляне не се поддържа.");
+    toast(tr("Telegram изисква официален Premium абонамент за този вход. Заобикаляне не се поддържа."));
   }
 }
 
@@ -412,7 +413,7 @@ async function configure(event) {
     });
     $("api-hash").value = "";
     $("database-passphrase").value = "";
-    toast("Telegram конфигурацията е изпратена.");
+    toast(tr("Telegram конфигурацията е изпратена."));
   } catch (error) { toast(error); }
 }
 
@@ -453,18 +454,18 @@ function refresh() {
 async function searchKnownChatsOnServer() {
   const query = $("chat-search").value.trim();
   if (query.length < 2 || [...query].length > 200) {
-    toast("Въведи поне 2 и най-много 200 символа за търсене в Telegram.");
+    toast(tr("Въведи поне 2 и най-много 200 символа за търсене в Telegram."));
     return;
   }
   searchTerm = query.toLocaleLowerCase("bg-BG");
   const seq = ++serverChatSequence;
   serverChatIds.clear();
   renderChats();
-  $("known-chat-hint").textContent = "Търсене в известните на Telegram разговори…";
+  $("known-chat-hint").textContent = tr("Търсене в известните на Telegram разговори…");
   try {
     await request("searchChatsOnServer", { query, limit: 50 }, "known-chat-search:" + seq);
   } catch (error) {
-    if (seq === serverChatSequence) $("known-chat-hint").textContent = "Търсенето не успя.";
+    if (seq === serverChatSequence) $("known-chat-hint").textContent = tr("Търсенето не успя.");
     toast(error);
   }
 }
@@ -474,7 +475,7 @@ function showOlder() {
   const button = $("older");
   button.hidden = !state || state.exhausted;
   button.disabled = !state || state.loading;
-  button.textContent = state?.loading ? "Зареждане…" : "Зареди по-стари съобщения";
+  button.textContent = state?.loading ? tr("Зареждане…") : tr("Зареди по-стари съобщения");
 }
 
 function loadHistory(chatId, older = false) {
@@ -508,9 +509,9 @@ function readText(message) {
   const content = message?.content;
   if (content?.["@type"] === "messageText") return content.text?.text || "";
   const captions = {
-    messagePhoto: "🖼 Снимка", messageVideo: "🎬 Видео", messageDocument: "📄 Документ",
-    messageAudio: "🎵 Аудио", messageVoiceNote: "🎤 Гласово съобщение",
-    messageAnimation: "🎞 GIF", messageSticker: "🎟 Стикер",
+    messagePhoto: tr("🖼 Снимка"), messageVideo: tr("🎬 Видео"), messageDocument: tr("📄 Документ"),
+    messageAudio: tr("🎵 Аудио"), messageVoiceNote: tr("🎤 Гласово съобщение"),
+    messageAnimation: "🎞 GIF", messageSticker: tr("🎟 Стикер"),
   };
   const label = captions[content?.["@type"]] || (content?.["@type"] ? "[" + content["@type"] + "]" : "");
   const caption = content?.caption?.text || "";
@@ -557,7 +558,7 @@ function renderChats() {
       $("search-query").disabled = $("search-submit").disabled = $("search-clear").disabled = streamerMode;
       $("message").value = drafts.get(chat.id) || "";
       updateCharacterCounter();
-      $("chat-title").textContent = community().visibleTitle(chat.title || "Разговор", streamerMode);
+      $("chat-title").textContent = community().visibleTitle(chat.title || tr("Разговор"), streamerMode);
       $("message").disabled = $("send").disabled = $("attach").disabled = false;
       if (!messages.has(chat.id)) messages.set(chat.id, new Map());
       renderMessages();
@@ -597,7 +598,7 @@ function updateFile(file) {
 function showReply() {
   const panel = $("reply-preview");
   panel.hidden = !replyTo;
-  $("reply-label").textContent = replyTo ? "Отговор на: " + (streamerMode ? "скрито съобщение" : replyTo.summary) : "";
+  $("reply-label").textContent = replyTo ? tr("Отговор на: ") + (streamerMode ? tr("скрито съобщение") : replyTo.summary) : "";
 }
 
 function clearMessageSearch() {
@@ -612,14 +613,14 @@ async function searchCurrentChat(event) {
   if (activeChat === null || streamerMode) return;
   const query = $("search-query").value.trim();
   if (!query || query.length > 200) {
-    toast("Въведи текст за търсене от 1 до 200 символа.");
+    toast(tr("Въведи текст за търсене от 1 до 200 символа."));
     return;
   }
   const marker = "search:" + activeChat + ":" + (++searchSequence);
   $("search-results").hidden = false;
   $("search-results").replaceChildren();
   const p = document.createElement("p");
-  p.textContent = "Търсене в Telegram…";
+  p.textContent = tr("Търсене в Telegram…");
   $("search-results").append(p);
   try {
     await request("searchChatMessages", {
@@ -643,7 +644,7 @@ function renderSearchResults(found, extra) {
   const results = found.messages || [];
   if (!results.length) {
     const p = document.createElement("p");
-    p.textContent = "Няма резултати.";
+    p.textContent = tr("Няма резултати.");
     target.append(p);
     return;
   }
@@ -651,11 +652,11 @@ function renderSearchResults(found, extra) {
     if (message.chat_id !== chatId) continue;
     const button = document.createElement("button");
     button.type = "button";
-    button.textContent = readText(message) || "[друг тип съдържание]";
+    button.textContent = readText(message) || tr("[друг тип съдържание]");
     button.addEventListener("click", () => {
       addMessage(message);
       renderMessages();
-      toast("Съобщението е добавено към историята на разговора.");
+      toast(tr("Съобщението е добавено към историята на разговора."));
     });
     target.append(button);
   }
@@ -671,10 +672,10 @@ function buildAction(label, onClick) {
 
 function editTextMessage(message) {
   if (!message.is_outgoing || message.content?.["@type"] !== "messageText") return;
-  const updated = prompt("Редактиране на изпратеното съобщение:", readText(message));
+  const updated = prompt(tr("Редактиране на изпратеното съобщение:"), readText(message));
   if (updated == null) return;
   if (!updated.trim() || [...updated].length > 4096) {
-    toast("Въведи между 1 и 4096 символа.");
+    toast(tr("Въведи между 1 и 4096 символа."));
     return;
   }
   request("editMessageText", {
@@ -689,7 +690,7 @@ function editTextMessage(message) {
 
 function deleteTextMessage(message) {
   if (!message.is_outgoing) return;
-  if (!confirm("Изтриване за всички участници, ако Telegram позволява?")) return;
+  if (!confirm(tr("Изтриване за всички участници, ако Telegram позволява?"))) return;
   request("deleteMessages", {
     chat_id: message.chat_id,
     message_ids: [message.id],
@@ -710,7 +711,7 @@ function chooseForward(message) {
     .filter((chat) => (chat.positions || []).some((pos) => pos.list?.["@type"] === "chatListMain" && BigInt(pos.order || 0) > 0n))
     .sort((a, b) => String(a.title || "").localeCompare(String(b.title || ""), "bg-BG"));
   if (!destinations.length) {
-    toast("Зареди разговорите, преди да препратиш съобщение.");
+    toast(tr("Зареди разговорите, преди да препратиш съобщение."));
     return;
   }
   forwardSelection = { chatId: message.chat_id, messageId: message.id };
@@ -723,7 +724,7 @@ function chooseForward(message) {
     target.append(option);
   }
   target.value = String(destinations[0].id);
-  $("forward-label").textContent = "Препращане на: " + (readText(message).slice(0, 70) || "съобщение");
+  $("forward-label").textContent = tr("Препращане на: ") + (readText(message).slice(0, 70) || tr("съобщение"));
   $("forward-panel").hidden = false;
 }
 
@@ -731,7 +732,7 @@ async function submitForward() {
   const selected = forwardSelection;
   const destination = Number($("forward-target").value);
   if (!selected || !Number.isSafeInteger(destination) || !chats.has(destination)) {
-    toast("Избери действителен разговор от списъка.");
+    toast(tr("Избери действителен разговор от списъка."));
     return;
   }
   try {
@@ -745,7 +746,7 @@ async function submitForward() {
       remove_caption: false
     }, "forward:" + selected.chatId + ":" + selected.messageId);
     closeForward();
-    toast("Заявката за препращане е изпратена към Telegram.");
+    toast(tr("Заявката за препращане е изпратена към Telegram."));
   } catch (error) { toast(error); }
 }
 
@@ -780,18 +781,18 @@ function renderMessages() {
     item.append(body, time);
     const actions = document.createElement("div");
     actions.className = "actions";
-    actions.append(buildAction("↩ Отговор", () => {
-      replyTo = { chatId: msg.chat_id, messageId: msg.id, summary: streamerMode ? "скрито съобщение" : readText(msg).slice(0, 80) || "съобщение" };
+    actions.append(buildAction(tr("↩ Отговор"), () => {
+      replyTo = { chatId: msg.chat_id, messageId: msg.id, summary: streamerMode ? tr("скрито съобщение") : readText(msg).slice(0, 80) || tr("съобщение") };
       showReply();
       $("message").focus?.();
     }));
     if (msg.is_outgoing && msg.content?.["@type"] === "messageText") {
-      if (!streamerMode) actions.append(buildAction("Редактирай", () => editTextMessage(msg)));
+      if (!streamerMode) actions.append(buildAction(tr("Редактирай"), () => editTextMessage(msg)));
     }
     if (msg.is_outgoing) {
-      actions.append(buildAction("Изтрий", () => deleteTextMessage(msg)));
+      actions.append(buildAction(tr("Изтрий"), () => deleteTextMessage(msg)));
     }
-    if (!streamerMode) actions.append(buildAction("Препрати", () => chooseForward(msg)));
+    if (!streamerMode) actions.append(buildAction(tr("Препрати"), () => chooseForward(msg)));
     for (const emoji of ["👍", "❤️", "😂", "🔥"]) {
       const reactions = msg.interaction_info?.reactions?.reactions || [];
       const reaction = reactions.find((entry) => entry.type?.["@type"] === "reactionTypeEmoji" && entry.type.emoji === emoji);
@@ -807,13 +808,13 @@ function renderMessages() {
       if (saved?.local?.is_downloading_completed) {
         const info = document.createElement("div");
         info.className = "download-note";
-        info.textContent = streamerMode ? "Файлът е скрит" : "Файл: " + (saved.local.path || "изтеглен");
+        info.textContent = streamerMode ? tr("Файлът е скрит") : tr("Файл: ") + (saved.local.path || tr("изтеглен"));
         item.append(info);
       } else {
         const download = document.createElement("button");
         download.type = "button";
         download.className = "attachment";
-        download.textContent = saved?.local?.is_downloading_active ? "Изтегляне…" : "Изтегли файла";
+        download.textContent = saved?.local?.is_downloading_active ? tr("Изтегляне…") : tr("Изтегли файла");
         download.disabled = !!saved?.local?.is_downloading_active;
         download.addEventListener("click", () => {
           request("downloadFile", { file_id: original.id, priority: 16, offset: 0, limit: 0, synchronous: false }, "download:" + original.id).catch(toast);
@@ -836,11 +837,11 @@ function eventReceived(event) {
     authorization(type);
   } else if (type === "updateConnectionState") {
     const statuses = {
-      connectionStateWaitingForNetwork: "Чакане на интернет…",
-      connectionStateConnecting: "Свързване към Telegram…",
-      connectionStateConnectingToProxy: "Свързване чрез прокси…",
-      connectionStateUpdating: "Синхронизиране…",
-      connectionStateReady: "Свързан"
+      connectionStateWaitingForNetwork: tr("Чакане на интернет…"),
+      connectionStateConnecting: tr("Свързване към Telegram…"),
+      connectionStateConnectingToProxy: tr("Свързване чрез прокси…"),
+      connectionStateUpdating: tr("Синхронизиране…"),
+      connectionStateReady: tr("Свързан")
     };
     $("connection").textContent = statuses[event.state?.["@type"]] || "";
   } else if (type === "chats") {
@@ -854,8 +855,8 @@ function eventReceived(event) {
         request("getChat", { chat_id: id }, "known-chat:" + seq + ":" + id).catch(toast);
       }
       $("known-chat-hint").textContent = serverChatIds.size
-        ? "Намерени разговори: " + serverChatIds.size
-        : "Няма намерени разговори.";
+        ? tr("Намерени разговори: ") + serverChatIds.size
+        : tr("Няма намерени разговори.");
       renderChats();
     } else {
       for (const id of event.chat_ids || []) request("getChat", { chat_id: id }, "chat:" + id).catch(toast);
@@ -934,7 +935,7 @@ function eventReceived(event) {
       messages.get(msg.chat_id)?.delete(event.old_message_id);
       addMessage(msg);
       if (msg.chat_id === activeChat) renderMessages();
-      if (type === "updateMessageSendFailed") toast("Съобщението не е изпратено: " + (event.error?.message || "Грешка"));
+      if (type === "updateMessageSendFailed") toast(tr("Съобщението не е изпратено: ") + (event.error?.message || tr("Грешка")));
     }
   } else if (type === "updateMessageContent") {
     const msg = messages.get(event.chat_id)?.get(event.message_id);
@@ -961,7 +962,7 @@ function eventReceived(event) {
       if (state) state.loading = false;
       showOlder();
     }
-    toast("Telegram: " + (event.message || "Грешка"));
+    toast("Telegram: " + (event.message || tr("Грешка")));
   }
 }
 
@@ -972,7 +973,7 @@ async function scheduleMessage() {
   const chatId=activeChat;
   const text=$("message").value.trim();
   if (!text || Array.from(text).length>4096) {
-    toast("Напиши съобщение до 4096 символа.");
+    toast(tr("Напиши съобщение до 4096 символа."));
     return;
   }
   let options;
@@ -983,7 +984,7 @@ async function scheduleMessage() {
     return;
   }
   if (!requireSensitiveDraftConsent(text)) return;
-  if (!confirm("Да планирам еднократно изпращане чрез Telegram на избраната дата?")) return;
+  if (!confirm(tr("Да планирам еднократно изпращане чрез Telegram на избраната дата?"))) return;
   const reply=replyTo?.chatId===chatId?replyTo:null;
   try {
     await request("sendMessage",{
@@ -1000,9 +1001,9 @@ async function scheduleMessage() {
       showReply();
       updateCharacterCounter();
     }
-    toast("Заявката за планиране е изпратена към TDLib. Изчакай потвърждение от Telegram.");
+    toast(tr("Заявката за планиране е изпратена към TDLib. Изчакай потвърждение от Telegram."));
   } catch (error) {
-    toast("Планиране: "+String(error));
+    toast(tr("Планиране: ")+String(error));
   }
 }
 
@@ -1013,7 +1014,7 @@ async function compose(event) {
   const text = $("message").value.trim();
   if (!text) return;
   if (!requireSensitiveDraftConsent(text)) return;
-  if (confirmBeforeSend && !confirm("Да изпратя това съобщение?")) return;
+  if (confirmBeforeSend && !confirm(tr("Да изпратя това съобщение?"))) return;
   const reply = replyTo?.chatId === chatId ? replyTo : null;
   $("message").value = "";
   updateCharacterCounter();
@@ -1090,18 +1091,18 @@ async function boot() {
   $("foreign-plugin-import").addEventListener("click",async()=>{
     if(profileSwitchPending)return;
     try{await invoke("telegram_foreign_plugin_import");}
-    catch(err){toast("Карантина: "+String(err));}
+    catch(err){toast(tr("Карантина: ")+String(err));}
   });
   $("plugin-manager-choice").addEventListener("change", updatePluginToggle);
   $("template-import").addEventListener("click", async () => {
     if (profileSwitchPending) return;
     try { await invoke("telegram_import_template_extension"); }
-    catch (error) { toast("Импорт на шаблон: " + String(error)); }
+    catch (error) { toast(tr("Импорт на шаблон: ") + String(error)); }
   });
   $("profile-create").addEventListener("click", createProfile);
   $("profile-switch").addEventListener("click", async () => {
     try { await activateProfile($("profile-picker").value); }
-    catch (error) { toast("Профил: " + String(error)); }
+    catch (error) { toast(tr("Профил: ") + String(error)); }
   });
   $("setup").addEventListener("submit", configure);
   $("login").addEventListener("submit", login);
@@ -1122,7 +1123,7 @@ async function boot() {
         chatId: activeChat, kind: $("attachment-kind").value || "document"
       });
     }
-    catch (error) { toast("Файл: " + error); }
+    catch (error) { toast(tr("Файл: ") + error); }
   });
   $("chat-search-server").addEventListener("click", searchKnownChatsOnServer);
   $("chat-search").addEventListener("input", () => {
@@ -1133,34 +1134,34 @@ async function boot() {
     renderChats();
   });
   $("logout").addEventListener("click", () => {
-    if (confirm("Да излезеш от Telegram на това устройство?")) {
+    if (confirm(tr("Да излезеш от Telegram на това устройство?"))) {
       window.DyrakSignedPlugins?.reset();
       request("logOut").catch(toast);
     }
   });
   updateCharacterCounter();
   if (!invoke || !listen) {
-    runtimeStatus("error: Няма защитена връзка с TDLib. Използвай Tauri или браузърния TDWeb пакет.");
+    runtimeStatus(tr("error: Няма защитена връзка с TDLib. Използвай Tauri или браузърния TDWeb пакет."));
     return;
   }
   await listen("telegram:event", (event) => eventReceived(event.payload));
-  await listen("telegram:file-error", (event) => toast("Файл: " + String(event.payload)));
+  await listen("telegram:file-error", (event) => toast(tr("Файл: ") + String(event.payload)));
   await listen("telegram:foreign-plugin",(event)=>{
     if(profileSwitchPending)return;
     if(event.payload?.ok){
-      toast("Пакетът е поставен в карантина. Кодът НЕ се изпълнява.");
-      refreshForeignPlugins().catch(error=>toast("Карантина: "+error));
+      toast(tr("Пакетът е поставен в карантина. Кодът НЕ се изпълнява."));
+      refreshForeignPlugins().catch(error=>toast(tr("Карантина: ")+error));
     }else{
-      toast("Отказан чужд плъгин: "+String(event.payload?.error||"Невалиден пакет"));
+      toast(tr("Отказан чужд плъгин: ")+String(event.payload?.error||tr("Невалиден пакет")));
     }
   });
   await listen("telegram:template-extension", (event) => {
     if (profileSwitchPending) return;
     if (event.payload?.ok) {
-      toast("Импортирани локални шаблони.");
-      refreshTemplates().catch((error) => toast("Шаблони: " + String(error)));
+      toast(tr("Импортирани локални шаблони."));
+      refreshTemplates().catch((error) => toast(tr("Шаблони: ") + String(error)));
     } else {
-      toast("Шаблони: " + String(event.payload?.error || "Невалиден JSON"));
+      toast(tr("Шаблони: ") + String(event.payload?.error || tr("Невалиден JSON")));
     }
   });
   await listen("telegram:status", (event) => {
@@ -1170,9 +1171,9 @@ async function boot() {
   try {
     await refreshProfiles();
     try { await refreshTemplates(); }
-    catch (error) { toast("Шаблони: " + String(error)); }
+    catch (error) { toast(tr("Шаблони: ") + String(error)); }
     try { await refreshForeignPlugins(); }
-    catch (error) { toast("Карантина: "+String(error)); }
+    catch (error) { toast(tr("Карантина: ")+String(error)); }
     const status = await invoke("telegram_status");
     runtimeStatus(status);
     if (status === "ready") await request("getAuthorizationState");
