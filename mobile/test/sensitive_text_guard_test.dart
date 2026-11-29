@@ -14,6 +14,6 @@ void main(){
   });
   test('false positive disclaimer and bounded input',(){
     expect(SensitiveTextGuard.flagged('password is a concept'),false);
-    expect(SensitiveTextGuard.categories('a'*32769),isEmpty);
+    expect(SensitiveTextGuard.categories(List<String>.filled(32769,'a').join()),isEmpty);
   });
 }
