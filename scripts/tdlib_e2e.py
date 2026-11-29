@@ -146,14 +146,57 @@ def next_auth_action(state: str, *, api_id: int, api_hash: str, key: str,
     return None
 
 
-def message_matches(event: dict, marker: str) -> bool:
+def expected_text(marker: str) -> str:
+    """A full fixed-format probe body, never a substring of unrelated chat text."""
+    return "DyrakDGram controlled delivery check " + marker
+
+
+def message_matches(event: dict, marker: str, *,
+                    peer_user_id: int, started_at: int) -> bool:
+    """Incoming candidate, still requiring private-chat identity verification."""
     if event.get("@type") != "updateNewMessage":
         return False
-    message = event.get("message", {})
-    if message.get("is_outgoing", False):
+    message = event.get("message")
+    if not isinstance(message, dict) or message.get("is_outgoing") is not False:
         return False
-    content = message.get("content", {})
-    return content.get("@type") == "messageText" and marker in content.get("text", {}).get("text", "")
+    sender = message.get("sender_id")
+    if (not isinstance(sender, dict)
+            or sender.get("@type") != "messageSenderUser"
+            or sender.get("user_id") != peer_user_id):
+        return False
+    if (not isinstance(message.get("chat_id"), int)
+            or isinstance(message["chat_id"], bool) or message["chat_id"] == 0
+            or not isinstance(message.get("date"), int)
+            or isinstance(message["date"], bool)
+            or message["date"] < started_at - 30
+            or message["date"] > int(time.time()) + 30):
+        return False
+    content = message.get("content")
+    return (isinstance(content, dict)
+            and content.get("@type") == "messageText"
+            and isinstance(content.get("text"), dict)
+            and content["text"].get("text") == expected_text(marker))
+
+
+def send_ack_matches(event: dict, *, chat_id: int, marker: str,
+                     pending_id: int | None = None) -> bool:
+    """Only the exact outgoing message (and optional TDLib old ID) is proof."""
+    if event.get("@type") != "updateMessageSendSucceeded":
+        return False
+    message = event.get("message")
+    if not isinstance(message, dict) or message.get("is_outgoing") is not True:
+        return False
+    if (message.get("chat_id") != chat_id
+            or not isinstance(message.get("id"), int)
+            or isinstance(message["id"], bool) or message["id"] == 0):
+        return False
+    if pending_id is not None and event.get("old_message_id") != pending_id:
+        return False
+    content = message.get("content")
+    return (isinstance(content, dict)
+            and content.get("@type") == "messageText"
+            and isinstance(content.get("text"), dict)
+            and content["text"].get("text") == expected_text(marker))
 
 
 def run(args) -> dict:
