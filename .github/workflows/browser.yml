@@ -67,6 +67,12 @@ jobs:
           node --check web/app/signed_wasm_extensions.js
           node --check web/app/signed_wasm_worker.js
           node --check web/app/signed_plugins_ui.js
+      - name: Validate opt-in read-only Alchemy wallet bridge and secure UI
+        run: |
+          node --check web3/readonly_gateway.mjs
+          node --check scripts/serve_web3_browser.mjs
+          node --check web/app/web3_readonly.js
+          node --test tests/web3_alchemy.test.mjs
       - name: Install official MIT-licensed TDWeb package, no install scripts
         run: npm install --prefix web/browser --ignore-scripts --no-audit --no-fund
       - name: Build complete browser client with self-hosted TDWeb workers and WASM
