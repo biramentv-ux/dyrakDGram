@@ -199,6 +199,16 @@ def send_ack_matches(event: dict, *, chat_id: int, marker: str,
             and content["text"].get("text") == expected_text(marker))
 
 
+def private_chat_matches(event: dict, chat_id: int, peer_user_id: int) -> bool:
+    """Confirm the received probe belongs to an official one-to-one cloud chat."""
+    chat_type = event.get("type")
+    return (event.get("@type") == "chat"
+            and event.get("id") == chat_id
+            and isinstance(chat_type, dict)
+            and chat_type.get("@type") == "chatTypePrivate"
+            and chat_type.get("user_id") == peer_user_id)
+
+
 def run(args) -> dict:
     root = safe_state_root(Path(args.data_dir), args.production)
     library = Path(args.library)
@@ -332,11 +342,8 @@ def run(args) -> dict:
             if (args.mode == "receive" and receive_candidate_chat_id is not None
                     and event.get("@extra") == "probe-verify-private"
                     and event.get("@type") == "chat"):
-                chat_type = event.get("type")
-                if (event.get("id") != receive_candidate_chat_id
-                        or not isinstance(chat_type, dict)
-                        or chat_type.get("@type") != "chatTypePrivate"
-                        or chat_type.get("user_id") != args.peer_user_id):
+                if not private_chat_matches(event, receive_candidate_chat_id,
+                                            args.peer_user_id):
                     raise RuntimeError("Unexpected chat identity in received E2E probe")
                 result["message_received"] = True
                 break
@@ -355,17 +362,19 @@ def main() -> int:
     parser.add_argument("--data-dir", required=True, help="Absolute *unique* state root for this test account")
     parser.add_argument("--api-id", type=int, default=0, help="Public API ID; API hash is always prompted")
     parser.add_argument("--mode", choices=["send", "receive"], required=True)
-    parser.add_argument("--peer-user-id", type=int, default=0, help="Receiver's numeric user ID, required for sender")
+    parser.add_argument("--peer-user-id", type=int, required=True,
+                        help="The OTHER controlled account's numeric user ID (required in both modes)")
     parser.add_argument("--marker", required=True, help="Shared, non-secret test marker (no private messages)")
     parser.add_argument("--timeout", type=int, default=DEFAULT_TIMEOUT)
     parser.add_argument("--production", action="store_true",
                         help="Explicitly use production Telegram, never enabled by default")
     parser.add_argument("--evidence", help="Optional output JSON path; no credentials or message contents included")
     args = parser.parse_args()
-    if not args.marker.startswith("DGTEST-") or len(args.marker) > 80 or not args.marker.isascii():
-        parser.error("Use an ASCII marker starting with DGTEST-, maximum 80 characters")
-    if args.mode == "send" and args.peer_user_id <= 0:
-        parser.error("Sender requires --peer-user-id from a different controlled account")
+    import re
+    if not re.fullmatch(r"DGTEST-[A-Fa-f0-9]{16,32}", args.marker):
+        parser.error("Use DGTEST- followed by 16-32 randomly generated hexadecimal characters")
+    if args.peer_user_id <= 0:
+        parser.error("Both sender and receiver require the OTHER account's --peer-user-id")
     if args.timeout < 30 or args.timeout > 900:
         parser.error("Timeout must be between 30 and 900 seconds")
     if args.production:
