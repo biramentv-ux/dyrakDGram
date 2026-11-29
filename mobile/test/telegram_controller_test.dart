@@ -390,6 +390,13 @@ void main() {
     expect(app.messages['200']?.single['content']['text']['text'], 'Edited text');
     expect(app.ghostJournal.entriesForChat('200').single.text, 'Original text');
 
+    fake.emit({'@type': 'updateNewMessage',
+      'message': message('503', 'Cache-only text')});
+    fake.emit({'@type': 'updateDeleteMessages',
+      'chat_id': 200, 'message_ids': [503],
+      'is_permanent': false, 'from_cache': true});
+    expect(app.ghostJournal.entriesForChat('200').length, 1,
+        reason: 'Only the previously edited revision, not cache eviction');
     fake.emit({'@type': 'updateDeleteMessages',
       'chat_id': 200, 'message_ids': [501], 'is_permanent': true});
     expect(app.messages['200'], isEmpty);
