@@ -12,6 +12,7 @@ import 'td_transport.dart';
 import 'template_extensions.dart';
 import 'foreign_plugin_quarantine.dart';
 import 'message_schedule.dart';
+import 'ghost_journal.dart';
 import 'signed_wasm_plugins.dart';
 
 abstract class DatabaseKeyStore {
@@ -73,6 +74,22 @@ class TelegramController extends ChangeNotifier {
   bool unreadOnly = false;
   bool confirmBeforeSend = false;
   bool suppressTyping = false;
+  final GhostJournal ghostJournal = GhostJournal();
+  bool get ghostMode => !markAsRead && suppressTyping;
+  void setGhostMode(bool enabled) {
+    // Only explicit outbound read and typing requests from THIS client.
+    markAsRead = !enabled;
+    suppressTyping = enabled;
+    notifyListeners();
+  }
+  void setGhostArchive(bool enabled) {
+    ghostJournal.setEnabled(enabled);
+    notifyListeners();
+  }
+  void clearGhostArchive() {
+    ghostJournal.clear();
+    notifyListeners();
+  }
   bool warnSecrets = false; // local draft analysis, explicitly opt-in
   void setWarnSecrets(bool enabled) {
     warnSecrets = enabled;
@@ -580,6 +597,7 @@ class TelegramController extends ChangeNotifier {
           _pluginAccount = null;
           chats.clear();
           messages.clear();
+          ghostJournal.setEnabled(false);
           typing.clear();
           searchResults.clear();
           completedFiles.clear();
@@ -691,6 +709,36 @@ class TelegramController extends ChangeNotifier {
       case 'updateChatReadInbox':
         final chat = chats[event['chat_id'].toString()];
         if (chat != null) chat['unread_count'] = event['unread_count'];
+      case 'updateMessageContent':
+        final chatId = event['chat_id']?.toString();
+        final id = event['message_id']?.toString();
+        final loaded = messages[chatId];
+        if (chatId != null && id != null && loaded != null &&
+            event['new_content'] is Map) {
+          final index = loaded.indexWhere((msg) => msg['id'].toString() == id);
+          if (index >= 0) {
+            final old = loaded[index];
+            final newContent = Map<String, dynamic>.from(event['new_content'] as Map);
+            final oldText = old['content'] is Map &&
+                (old['content'] as Map)['@type'] == 'messageText'
+                ? (old['content'] as Map)['text'] : null;
+            final nextText = newContent['@type'] == 'messageText'
+                ? newContent['text'] : null;
+            if (oldText is Map && nextText is Map &&
+                oldText['text'] != nextText['text']) {
+              ghostJournal.captureEdited(old, chats[chatId]);
+            }
+            loaded[index] = <String,dynamic>{...old, 'content': newContent};
+          }
+        }
+      case 'updateMessageEdited':
+        final chatId = event['chat_id']?.toString();
+        final id = event['message_id']?.toString();
+        final loaded = messages[chatId];
+        if (loaded != null && id != null) {
+          final index = loaded.indexWhere((msg) => msg['id'].toString() == id);
+          if (index >= 0) loaded[index]['edit_date'] = event['edit_date'];
+        }
       case 'updateNewMessage':
         if (event['message'] is Map) {
           _rememberMessage(Map<String, dynamic>.from(event['message'] as Map));
@@ -723,6 +771,8 @@ class TelegramController extends ChangeNotifier {
         final id = event['chat_id']?.toString();
         final deleted = (event['message_ids'] as List? ?? [])
             .map((e) => e.toString()).toSet();
+        if (id != null) ghostJournal.captureDeleted(
+            id, deleted, messages[id] ?? <TdObject>[], chats[id]);
         messages[id]?.removeWhere((m) => deleted.contains(m['id'].toString()));
       case 'error':
         error = event['message']?.toString() ?? 'Telegram върна грешка.';
