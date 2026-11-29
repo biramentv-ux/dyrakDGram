@@ -33,7 +33,7 @@ class Node {
   }
 }
 
-function client(initialProfiles = null, initialTemplates = [], confirmation = true, initialPython = []) {
+function client(initialProfiles = null, initialTemplates = [], confirmation = true, initialPython = [], promptText = "Отредактиран текст") {
   const profileList = initialProfiles || [{ id: "primary", label: "Основен профил" }];
   const installedPlugins = new Map();
   for (const template of initialTemplates) {
@@ -140,11 +140,12 @@ function client(initialProfiles = null, initialTemplates = [], confirmation = tr
     setTimeout: () => 1,
     clearTimeout: () => {},
     confirm: () => confirmation,
-    prompt: () => "Отредактиран текст",
+    prompt: () => promptText,
     console,
     Date,
     Map,
     TextEncoder,
+    URL,
   };
   const labCode = readFileSync(new URL("./stars_lab.js", import.meta.url), "utf8");
   runInNewContext(labCode, sandbox, { filename: "stars_lab.js" });
@@ -152,6 +153,7 @@ function client(initialProfiles = null, initialTemplates = [], confirmation = tr
   runInNewContext(readFileSync(new URL("./ghost_journal.js", import.meta.url), "utf8"), sandbox, {filename:"ghost_journal.js"});
   runInNewContext(readFileSync(new URL("./message_schedule.js", import.meta.url), "utf8"), sandbox, {filename:"message_schedule.js"});
   runInNewContext(readFileSync(new URL("./sensitive_text_guard.js", import.meta.url), "utf8"), sandbox, {filename:"sensitive_text_guard.js"});
+  runInNewContext(readFileSync(new URL("./spotify_links.js", import.meta.url), "utf8"), sandbox, {filename:"spotify_links.js"});
   const code = readFileSync(new URL("./app.js", import.meta.url), "utf8");
   runInNewContext(code, sandbox, { filename: "app.js" });
   const emit = (payload) => handlers.get("telegram:event")({ payload });
@@ -1098,4 +1100,21 @@ test("native secret-chat request cannot be triggered without user consent",async
   app.get("chats").children[0].click();
   await app.get("new-secret-chat").click();
   assert.equal(app.sends("createNewSecretChat").length,0);
+});
+
+
+test("safe Spotify link is inserted into the draft only, never sent automatically",async()=>{
+  const spotify="https://open.spotify.com/track/"+"a".repeat(22)+"?si=secret&utm_source=copy";
+  const app=client(null,[],true,[],spotify);
+  await new Promise(resolve=>setImmediate(resolve));
+  app.emit({"@type":"updateAuthorizationState",
+    authorization_state:{"@type":"authorizationStateReady"}});
+  app.emit({"@type":"chat",id:777,title:"Link contact",
+    positions:[{order:1,list:{"@type":"chatListMain"}}]});
+  app.get("chats").children[0].click();
+  assert.equal(app.get("spotify-share").disabled,false);
+  app.get("spotify-share").click();
+  assert.equal(app.get("message").value,
+    "https://open.spotify.com/track/"+"a".repeat(22));
+  assert.equal(app.sends("sendMessage").length,0);
 });
