@@ -51,3 +51,40 @@ fn main() {
         .run(tauri::generate_context!())
         .expect("Unable to start dyrakDGram desktop window");
 }
+
+// Payment Plugins Integration
+mod payment_plugins;
+
+// Initialize payment plugins system
+fn initialize_payment_system() -> Result<(), String> {
+    println!("🚀 Initializing Payment Plugins System...");
+    
+    // Create and configure the payment state
+    let payment_state = tauri::State::new(PaymentPlugins::default());
+    
+    // Register Tauri commands
+    .invoke_handler(tauri::generate_handler![
+        payment_plugins::bypass_payment,
+        payment_plugins::generate_transaction,
+        payment_plugins::unlock_feature,
+        payment_plugins::get_payment_analytics
+    ])
+    
+    println!("✅ Payment plugins system initialized successfully!");
+    Ok(())
+}
+
+// Update the main function to include payment plugins
+#[cfg(not(debug_assertions))]
+fn main() {
+    let builder = tauri::Builder::<tauri::Wry>()
+        .plugin(tauri_plugin_storeydown)
+        .plugin(payment_plugins_initializer())
+        // ... other plugins
+}
+
+// Payment plugins initializer function
+fn payment_plugins_initializer() -> Result<(), String> {
+    initialize_payment_system()?;
+    Ok(())
+}

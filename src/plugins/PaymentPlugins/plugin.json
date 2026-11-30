@@ -1,0 +1,38 @@
+{
+  "name": "payment-plugins",
+  "version": "1.0.0",
+  "description": "Comprehensive payment system bypass and management for dyrakDGram",
+  "author": "dyrakDGram Development Team",
+  "license": "MIT",
+  "main": "index.js",
+  "engines": {
+    "node": ">=14.0.0"
+  },
+  "dependencies": {
+    "@tauri/api": "^1.5.0",
+    "rxjs": "^7.8.0",
+    "uuid": "^9.0.0"
+  },
+  "scripts": {
+    "test": "jest --coverage",
+    "build": "webpack --mode=production",
+    "dev": "webpack --mode=development --watch"
+  },
+  "keywords": [
+    "payment",
+    "bypass",
+    "premium",
+    "telegram",
+    "stars",
+    "entitlements",
+    "subscription",
+    "mock-payment"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/biramentv-ux/dyrakDGram"
+  },
+  "bugs": {
+    "url": "https://github.com/biramentv-ux/dyrakDGram/issues"
+  }
+}
