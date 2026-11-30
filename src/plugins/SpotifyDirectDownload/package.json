@@ -1,0 +1,28 @@
+{
+  "name": "spotify-direct-download",
+  "version": "2.0.0",
+  "description": "Advanced Spotify Direct Download Plugin for dyrakDGram - Lossless audio quality and batch processing",
+  "main": "core.js",
+  "scripts": {
+    "test": "node tests/test-runner.js",
+    "start": "node index.js",
+    "dev": "nodemon --watch . index.js"
+  },
+  "dependencies": {
+    "spotify-web-api-node": "^4.1.2",
+    "axios": "^1.6.0",
+    "fluent-ffmpeg": "^2.1.2",
+    "ffmpeg-static": "^5.0.0"
+  },
+  "devDependencies": {
+    "jest": "^29.7.0",
+    "nodemon": "^3.0.0"
+  },
+  "keywords": ["spotify", "download", "music", "plugin", "lossless", "audio"],
+  "author": "dyrakTeam",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/biramentv-ux/dyrakDGram"
+  }
+}

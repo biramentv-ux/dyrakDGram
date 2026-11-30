@@ -1,0 +1,32 @@
+# Spotify Direct Download Plugin - Git Ignore
+
+# Node modules
+node_modules/
+
+# Build output
+dist/
+build/
+*.js.map
+
+# Logs
+*.log
+logs/
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Test coverage
+coverage/
+.nyc_output/
+
+# Environment variables
+.env
+.env.local
+.env.production

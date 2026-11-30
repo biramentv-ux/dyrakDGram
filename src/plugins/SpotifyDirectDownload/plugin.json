@@ -1,15 +1,31 @@
 
 {
-  "name": "SpotifyDirectDownload",
-  "version": "1.0.0",
-  "description": "Direct download Spotify music tracks with full functionality",
-  "author": "biramentv-ux",
+  "name": "spotify-direct-download",
+  "version": "2.0.0",
+  "description": "Advanced Spotify Direct Download Plugin for dyrakDGram - Multiple quality modes, batch processing, metadata handling",
+  "author": "dyrakTeam",
+  "main": "index.js",
+  "features": [
+    "lossless_download",
+    "batch_processing", 
+    "metadata_handling",
+    "format_conversion",
+    "progress_tracking",
+    "quality_optimization"
+  ],
   "dependencies": {
     "@spotify/web-api-ts-sdk": "^1.2.0",
+    "ffmpeg-static": "^4.4.0",
+    "fluent-ffmpeg": "^2.1.2",
     "axios": "^1.7.4"
   },
-  "main": "index.js",
-  "scripts": {
-    "test": "echo \"Spotify Direct Download plugin ready\""
+  "permissions": [
+    "spotify:read",
+    "filesystem:write",
+    "network:download"
+  ],
+  "compatibility": {
+    "minimum_version": "1.0.0",
+    "supported_platforms": ["windows", "linux", "darwin"]
   }
 }
