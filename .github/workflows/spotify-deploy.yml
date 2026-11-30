@@ -1,0 +1,77 @@
+name: Spotify Plugin CI/CD Pipeline
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'src/plugins/SpotifyDirectDownload/**'
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+    inputs:
+      release_type:
+        description: 'Release type'
+        required: true
+        default: 'minor'
+        type: choice
+        options: ['patch', 'minor', 'major']
+
+jobs:
+  test-and-deploy:
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v3
+      
+      - name: Setup Node.js
+        uses: actions/setup-node@v3
+        with:
+          node-version: '18'
+      
+      - name: Cache npm dependencies
+        uses: actions/cache@v3
+        with:
+          path: ~/.npm
+          key: ${{ runner.os }}-node-${{ hashFiles('**/package-lock.json') }}
+      
+      - name: Install dependencies
+        run: npm ci
+      
+      - name: Run Spotify Plugin Tests
+        run: |
+          cd src/plugins/SpotifyDirectDownload
+          npm test -- --coverage
+      
+      - name: Build Application
+        run: |
+          npm run build
+      
+      - name: Create Release Notes
+        id: release_notes
+        run: |
+          echo "## Spotify Direct Download Plugin Release" > RELEASE_NOTES.md
+          echo "" >> RELEASE_NOTES.md
+          echo "- **Version**: ${{ github.run_number }}" >> RELEASE_NOTES.md
+          echo "- **Build Date**: $(date)" >> RELEASE_NOTES.md
+      
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v1
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        with:
+          tag_name: v${{ github.run_number }}.${{ github.run_attempt }}
+          name: Spotify Plugin v${{ github.run_number }}.${{ github.run_attempt }}
+          body: ${{ steps.release_notes.outputs.body }}
+          files: |
+            dist/*.*
+      
+      - name: Deploy to Vercel
+        uses: amondet/vercel-action@v2
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        with:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_SCOPE: biramentv-ux
+          VERCEL_ACTION: deploy
+          VERCEL_ARGUMENTS: --prod
+          VERCEL_PROJECT_NAME: dyrak-dgram

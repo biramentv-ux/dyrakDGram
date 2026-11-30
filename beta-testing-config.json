@@ -1,0 +1,62 @@
+{
+  "name": "Spotify Direct Download Plugin Beta Testing",
+  "version": "1.0.0-beta.1",
+  "description": "Beta testing configuration for Spotify plugin",
+  "testing_environment": {
+    "spotify_accounts_required": 3,
+    "account_types": [
+      "free",
+      "premium"
+    ],
+    "required_permissions": [
+      "streaming",
+      "user-read-private",
+      "playlist-read-private"
+    ]
+  },
+  "test_cases": [
+    {
+      "id": "TC001",
+      "name": "Authentication Flow",
+      "steps": [
+        "Login with Spotify account",
+        "Verify OAuth2 PKCE flow completes",
+        "Check token storage security"
+      ],
+      "expected_result": "Successful authentication and secure token storage"
+    },
+    {
+      "id": "TC002",
+      "name": "Direct Download - 128k Quality",
+      "steps": [
+        "Enter Spotify track URL",
+        "Select 128k quality",
+        "Start download",
+        "Verify file integrity"
+      ],
+      "expected_result": "Track downloaded successfully at 128k kbps"
+    },
+    {
+      "id": "TC003",
+      "name": "Lossless Download - Premium Only",
+      "steps": [
+        "Use premium account",
+        "Select lossless quality",
+        "Download track",
+        "Verify FLAC/ALAC format"
+      ],
+      "expected_result": "High-quality download in lossless format"
+    },
+    {
+      "id": "TC004",
+      "name": "Playlist Management",
+      "steps": [
+        "Load playlist from Spotify",
+        "Add/remove tracks",
+        "Create new playlist",
+        "Verify sync with Spotify"
+      ],
+      "expected_result": "Full CRUD operations working correctly"
+    }
+  ]
+}
