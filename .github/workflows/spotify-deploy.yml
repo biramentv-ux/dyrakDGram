@@ -1,77 +1,41 @@
-name: Spotify Plugin CI/CD Pipeline
+name: Spotify Link Safety Checks (not a downloader release)
 
 on:
   push:
-    branches: [ main ]
-    paths:
-      - 'src/plugins/SpotifyDirectDownload/**'
+    branches: [main]
   pull_request:
-    branches: [ main ]
+    branches: [main]
   workflow_dispatch:
-    inputs:
-      release_type:
-        description: 'Release type'
-        required: true
-        default: 'minor'
-        type: choice
-        options: ['patch', 'minor', 'major']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: spotify-link-guard-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  test-and-deploy:
+  spotify-link-safety:
+    name: Official Spotify share links only
     runs-on: ubuntu-latest
-    
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v3
-      
-      - name: Setup Node.js
-        uses: actions/setup-node@v3
+      - name: Checkout exact commit
+        uses: actions/checkout@v4
+      - name: Install supported Node.js
+        uses: actions/setup-node@v4
         with:
-          node-version: '18'
-      
-      - name: Cache npm dependencies
-        uses: actions/cache@v3
-        with:
-          path: ~/.npm
-          key: ${{ runner.os }}-node-${{ hashFiles('**/package-lock.json') }}
-      
-      - name: Install dependencies
-        run: npm ci
-      
-      - name: Run Spotify Plugin Tests
+          node-version: '22'
+      - name: Validate standalone safe sharing link module
         run: |
-          cd src/plugins/SpotifyDirectDownload
-          npm test -- --coverage
-      
-      - name: Build Application
+          node --check web/app/spotify_links.js
+          node --test tests/spotify_links.test.mjs
+      - name: Guard Telegram release against legacy downloader deployment
+        shell: bash
         run: |
-          npm run build
-      
-      - name: Create Release Notes
-        id: release_notes
+          set -euo pipefail
+          ! grep -F 'SpotifyDirectDownload' web/app/browser_bootstrap.js
+          ! grep -F 'SpotifyDirectDownload' web/app/index.html
+          ! grep -F 'SpotifyDirectDownload' scripts/build_browser.mjs
+      - name: State the scope of this check
         run: |
-          echo "## Spotify Direct Download Plugin Release" > RELEASE_NOTES.md
-          echo "" >> RELEASE_NOTES.md
-          echo "- **Version**: ${{ github.run_number }}" >> RELEASE_NOTES.md
-          echo "- **Build Date**: $(date)" >> RELEASE_NOTES.md
-      
-      - name: Create GitHub Release
-        uses: softprops/action-gh-release@v1
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        with:
-          tag_name: v${{ github.run_number }}.${{ github.run_attempt }}
-          name: Spotify Plugin v${{ github.run_number }}.${{ github.run_attempt }}
-          body: ${{ steps.release_notes.outputs.body }}
-          files: |
-            dist/*.*
-      
-      - name: Deploy to Vercel
-        uses: amondet/vercel-action@v2
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        with:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-          VERCEL_SCOPE: biramentv-ux
-          VERCEL_ACTION: deploy
-          VERCEL_ARGUMENTS: --prod
-          VERCEL_PROJECT_NAME: dyrak-dgram
+          echo "::notice::This is a Spotify share-link safety check, not a license grant, audio downloader, build, release, or Vercel deployment."
