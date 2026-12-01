@@ -123,6 +123,8 @@ jobs:
             $errors | ForEach-Object { Write-Error $_ }
             throw 'PowerShell package script has syntax errors'
           }
+      - name: Guard desktop entry point against fake payment plugins
+        run: python -m unittest discover -s tests -p "test_desktop_payment_boundary.py"
       - name: Check Rust code
         run: cargo check --workspace
       - name: Run Rust tests
