@@ -135,13 +135,16 @@ export function normalizeTDLibPage(response,chatId) {
   if(!response || response["@type"]!=="messages" || !Array.isArray(response.messages))
     throw Error("Невалиден отговор от TDLib за история.");
   if(!Number.isSafeInteger(chatId)||chatId===0)throw Error("Невалиден chat ID.");
-  return response.messages.filter(m=>m&&m.chat_id===chatId&&Number.isSafeInteger(m.id)&&m.id>0)
+  return response.messages.filter(m=>m&&m.chat_id===chatId&&Number.isSafeInteger(m.id)&&m.id>0 &&
+      m.can_be_saved !== false && m.is_secret !== true &&
+      !["messageExpiredPhoto","messageExpiredVideo"].includes(m.content?.["@type"]))
     .map(m=>{
       const c=m.content||{};
       const text=clean(c["@type"]==="messageText"?c.text?.text : c.caption?.text,RECOVERY_LIMITS.maxText);
       const mediaName=c.document?.file_name||c.audio?.file_name||c.video?.file_name||"";
       return {source:"tdlib",chat:String(chatId),id:String(m.id),
-        date:Number.isFinite(m.date)?new Date(m.date*1000).toISOString():"",
+        date:Number.isSafeInteger(m.date)&&m.date>0&&m.date<=4102444800
+          ?new Date(m.date*1000).toISOString():"",
         sender:"",text,media:mediaName?[{field:"name",path:clean(mediaName,160)}]:[]};
     });
 }
@@ -149,9 +152,13 @@ export function filterRecoveryRows(rows,query) {
   const term=clean(query,160).toLocaleLowerCase().trim();
   return term ? rows.filter(r=>[r.chat,r.sender,r.text,r.date].some(s=>String(s||"").toLocaleLowerCase().includes(term))) : rows;
 }
-export function exportRecoveryJSON(rows) {
+export function exportRecoveryJSON(rows,scan=null) {
+  const inventory=scan?{
+    scanned:scan.scanned,ignored:scan.ignored,
+    exports:scan.exports,media:scan.media
+  }:null;
   return JSON.stringify({format:"dyrakdgram-recovery-1",note:"Local evidence only; not restored to Telegram",
-    count:rows.length,messages:rows},null,2);
+    count:rows.length,messages:rows,inventory},null,2);
 }
 export function exportRecoveryCSV(rows) {
   const q=v=>'"'+String(v??"").replace(/\r?\n/g," ").replace(/"/g,'""')
