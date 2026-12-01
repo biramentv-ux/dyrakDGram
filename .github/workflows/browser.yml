@@ -45,6 +45,10 @@ jobs:
           node --check scripts/stage_github_pages.mjs
           node --check tests/github_pages_chromium.test.mjs
           node --check tests/github_pages_public_smoke.test.mjs
+      - name: Test independent keyboard navigation and focus behavior
+        run: |
+          node --check web/app/keyboard_navigation.js
+          node --test tests/tweb_keyboard_navigation.test.mjs
       - name: Verify Bulgarian, English and Russian translations and browser safety
         run: |
           python3 scripts/generate_i18n.py --check

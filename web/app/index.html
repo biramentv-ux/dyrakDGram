@@ -16,6 +16,7 @@
 <script defer src="qr_login.js"></script>
 <script type="module" src="signed_plugins_ui.js"></script>
 <script type="module" src="web3_readonly.js"></script>
+<script type="module" src="keyboard_navigation.js"></script>
 <script type="module" src="app.js"></script>
 </head>
 <body>
@@ -90,12 +91,12 @@
 <section id="messenger" hidden>
 <aside>
 <div class="chat-header"><h2>Разговори</h2><button id="refresh" type="button">↻</button></div>
-<label class="search-label">Търси в разговорите<input id="chat-search" type="search" maxlength="200" placeholder="Име на разговор…"></label>
+<label class="search-label">Търси в разговорите<input id="chat-search" aria-keyshortcuts="Control+k Meta+k" type="search" maxlength="200" placeholder="Име на разговор…"></label>
 <button id="chat-search-server" type="button" class="server-search-button">Търси и в Telegram</button>
 <p id="known-chat-hint" role="status" class="search-hint"></p>
 <form id="global-message-search" class="global-message-search" role="search">
 <label for="global-search-query">🔎 Търси съобщения във всички чатове</label>
-<input id="global-search-query" type="search" maxlength="200" placeholder="Търси в Telegram…" disabled>
+<input id="global-search-query" aria-keyshortcuts="Control+Shift+k Meta+Shift+k" type="search" maxlength="200" placeholder="Търси в Telegram…" disabled>
 <button id="global-search-submit" type="submit" disabled>Търси навсякъде</button>
 </form>
 <p id="global-search-status" class="search-hint" role="status" aria-live="polite"></p>
