@@ -226,7 +226,7 @@
 <option value="audio">Аудио</option>
 <option value="animation">GIF</option>
 </select>
-</label><button id="attach" type="button" title="Избери файл за изпращане" disabled>📎</button><button id="spotify-share" type="button" title="Вмъкни безопасен Spotify линк, без сваляне или изпращане" disabled>🎵 Spotify</button>
+</label><button id="attach" type="button" title="Избери файл за изпращане" disabled>📎</button><input id="browser-file-picker" type="file" hidden tabindex="-1" aria-hidden="true"><button id="spotify-share" type="button" title="Вмъкни безопасен Spotify линк, без сваляне или изпращане" disabled>🎵 Spotify</button>
 <label class="template-picker-label" for="template-choice">Шаблон
 <select id="template-choice" aria-label="Шаблон за съобщение" disabled></select></label>
 <button id="template-insert" type="button" disabled>Вмъкни</button>
@@ -235,6 +235,7 @@
 <select id="plugin-manager-choice" aria-label="Управление на JSON плъгин" disabled></select></label>
 <button id="plugin-toggle" type="button" disabled>Включи плъгина</button>
 <input id="message" placeholder="Напиши съобщение…" maxlength="4096" required disabled><output id="compose-counter" for="message" aria-live="off">0/4096</output><label class="schedule-label" for="schedule-date">Планирай <input id="schedule-date" type="datetime-local" aria-label="Местна дата и час за изпращане"></label><button id="schedule-send" type="button" title="Потвърдено еднократно планиране през Telegram">🗓️ Планирай</button><button id="send" disabled>Изпрати</button></form>
+<p id="browser-media-hint" class="browser-media-hint" role="note" hidden>🌐 Медия през TDWeb: избери файл до 20 MiB и потвърди преди изпращане. Няма качване към сървър на dyrakDGram.</p>
 </div>
 </section>
 </main>
