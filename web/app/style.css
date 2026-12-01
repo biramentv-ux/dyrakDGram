@@ -69,6 +69,8 @@ header #status{margin-left:0}
 #schedule-send{padding:7px 9px;font-size:11px;background:#28577a}
 
 /* Static browser TDWeb mode, responsive without extra JavaScript frameworks. */
+.browser-media-hint{margin:4px 12px 8px;padding:8px 10px;font-size:12px;line-height:1.4;color:#c7e4f6;border:1px solid #375877;border-radius:8px;background:#10293d}
+#browser-file-picker[hidden]{display:none!important}
 .browser-notice{margin:0;padding:10px 24px;background:#12334d;border-bottom:1px solid #397da5;color:#d6eeff;line-height:1.45;font-size:12px}
 body:has(.browser-notice) main{height:calc(100dvh - 140px)}
 @media(max-width:850px){
