@@ -1657,7 +1657,8 @@ async function browserFileChosen(event) {
   const mib=(file.size/(1024*1024)).toFixed(2);
   const question=window.DyrakBrowserMedia.text("confirm",window.DyrakI18n?.locale)+"\n"+file.name+" ("+mib+" MiB)";
   if(!confirm(question))return;
-  if(currentState!=="authorizationStateReady" || activeChat!==chatId || profileSwitchPending)return;
+  if(currentState!=="authorizationStateReady" || activeChat!==chatId ||
+      profileSwitchPending || streamerMode || browserFileUploadPending)return;
   browserFileUploadPending=true;
   $("attach").disabled=true;
   try {
