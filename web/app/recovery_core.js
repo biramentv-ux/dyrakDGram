@@ -162,7 +162,7 @@ export function exportRecoveryJSON(rows,scan=null) {
 }
 export function exportRecoveryCSV(rows) {
   const q=v=>'"'+String(v??"").replace(/\r?\n/g," ").replace(/"/g,'""')
-    .replace(/^[\s]*[=+\-@\t\r]/,"'")+'"';
+    .replace(/^(\s*[=+\-@\t\r])/,"'$1")+'"';
   const columns=["source","chat","id","date","sender","text","media"];
   return "\uFEFF"+columns.join(",")+"\r\n"+rows.map(row=>columns.map(c=>
     q(c==="media"?(row.media||[]).map(x=>x.path).join("; "):row[c])).join(",")).join("\r\n")+"\r\n";
