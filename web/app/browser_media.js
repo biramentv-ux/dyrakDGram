@@ -111,3 +111,28 @@ export function validateBrowserMediaRequest(request) {
     throw new Error("Неподдържани или опасни параметри на медийно съобщение.");
   return true;
 }
+
+// All file UI strings are local; no outside translation service sees names.
+const MEDIA_UI = Object.freeze({
+  bg: Object.freeze({
+    hint: "🌐 Файл през TDWeb: до 20 MiB, ръчно потвърждение, без качване към сървър на dyrakDGram.",
+    confirm: "Да изпратя избрания файл?",
+    queued: "Файлът е подаден към TDWeb. Изчаква се потвърждение от Telegram.",
+    changed: "Избери отново файла след смяна на разговора или влизане."
+  }),
+  en: Object.freeze({
+    hint: "🌐 File via TDWeb: up to 20 MiB, explicit confirmation, no upload to a dyrakDGram server.",
+    confirm: "Send the selected file?",
+    queued: "The file was submitted to TDWeb. Telegram delivery has not been confirmed.",
+    changed: "Select the file again after switching chats or signing in."
+  }),
+  ru: Object.freeze({
+    hint: "🌐 Файл через TDWeb: до 20 МиБ, отправка только с подтверждением, без загрузки на сервер dyrakDGram.",
+    confirm: "Отправить выбранный файл?",
+    queued: "Файл передан TDWeb. Доставка в Telegram ещё не подтверждена.",
+    changed: "Выберите файл заново после смены чата или входа."
+  })
+});
+export function browserMediaText(key, locale = "bg") {
+  return (MEDIA_UI[locale] || MEDIA_UI.bg)[key] || MEDIA_UI.bg[key] || "";
+}
