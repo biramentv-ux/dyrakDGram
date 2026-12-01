@@ -96,6 +96,16 @@ export function mountRecoveryUI(){
      article.append(label,body);rowsNode.append(article);
    }
    if(match.length>200){const p=document.createElement("p");p.textContent=t("truncated");rowsNode.append(p);}
+   // Selected-folder inventory is metadata only. Never open or dereference paths.
+   const found=[...(scan?.exports||[]),...(scan?.media||[])];
+   for(const item of found.slice(0,100)){
+     const entry=document.createElement("article");
+     const label=document.createElement("small");
+     label.textContent=t("media")+": "+item.bytes+" bytes";
+     const path=document.createElement("div");
+     path.textContent=item.path;
+     entry.append(label,path);rowsNode.append(entry);
+   }
    for(const id of ["recovery-json","recovery-csv"]){el(id).disabled=!rows.length;}
    el("recovery-tdlib").disabled=pending;
    el("recovery-import").disabled=pending;
@@ -124,8 +134,10 @@ export function mountRecoveryUI(){
    }
    pending=true;render();
    try{
+     const token=++epoch;
      let incoming=[];
      for(const file of selected){
+       if(token!==epoch)throw Error(t("stale"));
        const text=await file.text();
        const parsed=/\.json$/i.test(file.name)
          ?parseTelegramJSON(text):parseTelegramHTML(text,file.name);
@@ -133,6 +145,7 @@ export function mountRecoveryUI(){
          throw Error(t("limit"));
        incoming.push(...parsed);
      }
+     if(token!==epoch)throw Error(t("stale"));
      rows.push(...incoming);
      status.textContent=t("imported")+": "+incoming.length;
    }catch(error){status.textContent=t("error")+": "+String(error.message||error);}
@@ -217,7 +230,7 @@ export function mountRecoveryUI(){
  el("recovery-scan").addEventListener("click",scanFolder);
  el("recovery-tdlib").addEventListener("click",fetchHistory);
  el("recovery-search").addEventListener("input",render);
- el("recovery-json").addEventListener("click",()=>{if(rows.length)download(exportRecoveryJSON(rows),"dyrak-recovery.json","application/json;charset=utf-8");});
+ el("recovery-json").addEventListener("click",()=>{if(rows.length)download(exportRecoveryJSON(rows,scan),"dyrak-recovery.json","application/json;charset=utf-8");});
  el("recovery-csv").addEventListener("click",()=>{if(rows.length)download(exportRecoveryCSV(rows),"dyrak-recovery.csv","text/csv;charset=utf-8");});
  el("recovery-clear").addEventListener("click",reset);
  window.addEventListener?.("dyrakdgram:languagechange",setText);
