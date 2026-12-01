@@ -108,7 +108,7 @@ test("TDLib normalizes only allowed chat messages and strips raw paths",()=>{
 test("search and downloadable JSON/CSV are local and CSV neutralizes Excel formulas",()=>{
  const rows=parseTelegramJSON(chatJSON);
  assert.equal(filterRecoveryRows(rows,"първа").length,1);
- assert.equal(filterRecoveryRows(rows,"admin").length,1);
+ assert.equal(filterRecoveryRows(rows,"admin").length,2);
  assert.equal(filterRecoveryRows(rows,"непознато").length,0);
  const json=JSON.parse(exportRecoveryJSON(rows));
  assert.equal(json.format,"dyrakdgram-recovery-1");
