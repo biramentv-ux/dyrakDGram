@@ -1,7 +1,7 @@
 // Browser bootstrap. TDWeb runs only on this origin in a Web Worker.
 // Desktop Tauri remains unchanged and continues loading app.js directly.
 import {createBrowserRuntime} from "./browser_runtime.js";
-import {BROWSER_FILE_ACCEPT, buildBrowserMediaMessage} from "./browser_media.js";
+import {BROWSER_FILE_ACCEPT, buildBrowserMediaMessage, browserMediaText} from "./browser_media.js";
 
 const message=document.getElementById("browser-notice");
 const tr = (value, values) => window.DyrakI18n?.t(value, values) ?? value;
@@ -13,7 +13,7 @@ try {
   const runtime=createBrowserRuntime({TdClient});
   window.DyrakWebRuntime=runtime;
   window.__DYRAKDGRAM_BROWSER__=true;
-  window.DyrakBrowserMedia=Object.freeze({BROWSER_FILE_ACCEPT, buildBrowserMediaMessage});
+  window.DyrakBrowserMedia=Object.freeze({BROWSER_FILE_ACCEPT, buildBrowserMediaMessage, text:browserMediaText});
   const field=document.getElementById("database-passphrase");
   if(field) {
     field.required=false;
@@ -31,7 +31,12 @@ try {
   }
   // The actual File object is chosen by the user, and passed only to TDWeb.
   const mediaHint=document.getElementById("browser-media-hint");
-  if(mediaHint)mediaHint.hidden=false;
+  if(mediaHint) {
+    mediaHint.hidden=false;
+    const updateMediaHint=()=>{mediaHint.textContent=browserMediaText("hint",window.DyrakI18n?.locale);};
+    updateMediaHint();
+    window.addEventListener?.("dyrakdgram:languagechange",updateMediaHint);
+  }
   const readyNotice =
     "🌐 Уеб режим: Telegram работи локално чрез TDWeb/WebAssembly. " +
     "Без собствен backend и без запазена парола за базата. Ползвай личен браузър. " +
