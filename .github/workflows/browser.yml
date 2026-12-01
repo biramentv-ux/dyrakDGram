@@ -35,6 +35,8 @@ jobs:
       - name: Check exact browser sources and build scripts
         run: |
           node --check web/app/browser_runtime.js
+          node --check web/app/recovery_core.js
+          node --check web/app/recovery_ui.js
           node --check web/app/browser_bootstrap.js
           node --check web/app/ghost_journal.js
           node --check web/app/encrypted_archive.js
@@ -60,6 +62,8 @@ jobs:
         run: node --test tests/github_pages_publish.test.mjs tests/github_packages.test.mjs
       - name: Validate offline Telegram QR authentication tokens and browser request safety
         run: node --test tests/qr_login.test.mjs tests/browser_runtime.test.mjs
+      - name: Test independent offline Telegram recovery without session-file access
+        run: node --test tests/recovery_core.test.mjs
       - name: Test official Spotify share-link handling without credentials or downloads
         run: node --test tests/spotify_links.test.mjs
       - name: Verify isolated public static hosting and CSP policy
@@ -89,6 +93,8 @@ jobs:
           test -s web/browser-dist/tdweb.js
           test -s web/browser-dist/qr_generator.js
           test -s web/browser-dist/qr_login.js
+          test -s web/browser-dist/recovery_core.js
+          test -s web/browser-dist/recovery_ui.js
           find web/browser-dist -maxdepth 1 -name '*.wasm' -size +0c | grep -q .
           ! grep -q 'src="app.js"' web/browser-dist/index.html
       - name: Verify a real Chromium runs TDWeb WASM to Telegram authorization setup
