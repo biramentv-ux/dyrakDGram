@@ -1644,7 +1644,7 @@ async function browserFileChosen(event) {
   if(chatId===null || chatId!==activeChat ||
       currentState!=="authorizationStateReady" || streamerMode ||
       profileSwitchPending || browserFileUploadPending) {
-    toast(tr("Избери отново файла след смяна на разговора или влизане."));
+    toast(window.DyrakBrowserMedia.text("changed",window.DyrakI18n?.locale));
     return;
   }
   let content;
@@ -1655,14 +1655,14 @@ async function browserFileChosen(event) {
     return;
   }
   const mib=(file.size/(1024*1024)).toFixed(2);
-  const question=tr("Да изпратя избрания файл?")+"\n"+file.name+" ("+mib+" MiB)";
+  const question=window.DyrakBrowserMedia.text("confirm",window.DyrakI18n?.locale)+"\n"+file.name+" ("+mib+" MiB)";
   if(!confirm(question))return;
   if(currentState!=="authorizationStateReady" || activeChat!==chatId || profileSwitchPending)return;
   browserFileUploadPending=true;
   $("attach").disabled=true;
   try {
     await request("sendMessage",{chat_id:chatId,input_message_content:content}, "browser-file:"+chatId);
-    toast(tr("Файлът е подаден към TDWeb. Изчаква се потвърждение от Telegram."));
+    toast(window.DyrakBrowserMedia.text("queued",window.DyrakI18n?.locale));
   } catch(error) {
     toast(tr("Файл: ")+String(error));
   } finally {
