@@ -29,7 +29,7 @@ function fakeEnvironment({browser = true, narrow = true, online = true, locale =
   const view = {
     navigator: {onLine: online},
     matchMedia: () => ({matches: narrow}),
-    DyrakI18n: {locale, t: v => locale === 'en' ? (v === 'Разговори' ? 'Chats' : v) : v},
+    DyrakI18n: {locale, t(value) {return this.locale === 'en' && value === 'Разговори' ? 'Chats' : value;}},
     addEventListener: (type, cb) => handlers.set(type, cb),
     removeEventListener: type => handlers.delete(type)
   };
