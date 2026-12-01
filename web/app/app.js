@@ -11,6 +11,9 @@ const history = new Map();
 const drafts = new Map();
 const files = new Map();
 let activeChat = null;
+let browserFileSelectionChatId = null;
+let browserFileSelectionKind = null;
+let browserFileUploadPending = false;
 let searchTerm = "";
 const serverChatIds = new Set();
 let serverChatSequence = 0;
@@ -736,6 +739,8 @@ function authorization(state, details=null) {
     resetGlobalSearch(true);
     $("chats").replaceChildren(); $("messages").replaceChildren();
     $("message").disabled = $("send").disabled = $("attach").disabled = true;
+    browserFileSelectionChatId = null;
+    browserFileSelectionKind = null;
     $("chat-title").textContent = tr("Избери разговор");
   }
   currentState = state;
@@ -1625,6 +1630,49 @@ async function scheduleMessage() {
   }
 }
 
+// Browser-only: the selected File goes to the official TDWeb worker, not to
+// the application host. Never retry automatically after navigation or logout.
+async function browserFileChosen(event) {
+  const picker=event?.target || $("browser-file-picker");
+  const file=picker?.files?.[0];
+  if(picker) picker.value="";
+  const chatId=browserFileSelectionChatId;
+  const kind=browserFileSelectionKind;
+  browserFileSelectionChatId=null;
+  browserFileSelectionKind=null;
+  if(!file || !window.__DYRAKDGRAM_BROWSER__)return;
+  if(chatId===null || chatId!==activeChat ||
+      currentState!=="authorizationStateReady" || streamerMode ||
+      profileSwitchPending || browserFileUploadPending) {
+    toast(window.DyrakBrowserMedia.text("changed",window.DyrakI18n?.locale));
+    return;
+  }
+  let content;
+  try {
+    content=window.DyrakBrowserMedia.buildBrowserMediaMessage(chatId,kind,file).input_message_content;
+  } catch(error) {
+    toast(tr("Файл: ")+String(error));
+    return;
+  }
+  const mib=(file.size/(1024*1024)).toFixed(2);
+  const question=window.DyrakBrowserMedia.text("confirm",window.DyrakI18n?.locale)+"\n"+file.name+" ("+mib+" MiB)";
+  if(!confirm(question))return;
+  if(currentState!=="authorizationStateReady" || activeChat!==chatId ||
+      profileSwitchPending || streamerMode || browserFileUploadPending)return;
+  browserFileUploadPending=true;
+  $("attach").disabled=true;
+  try {
+    await request("sendMessage",{chat_id:chatId,input_message_content:content}, "browser-file:"+chatId);
+    toast(window.DyrakBrowserMedia.text("queued",window.DyrakI18n?.locale));
+  } catch(error) {
+    toast(tr("Файл: ")+String(error));
+  } finally {
+    browserFileUploadPending=false;
+    $("attach").disabled=activeChat===null || currentState!=="authorizationStateReady" ||
+      profileSwitchPending;
+  }
+}
+
 async function compose(event) {
   event.preventDefault();
   if (activeChat === null) return;
@@ -1813,7 +1861,25 @@ async function boot() {
   $("forward-cancel").addEventListener("click", closeForward);
   $("message").addEventListener("input", () => { updateCharacterCounter(); if (activeChat !== null) drafts.set(activeChat, $("message").value); });
   $("older").addEventListener("click", () => loadHistory(activeChat, true));
+  if (window.__DYRAKDGRAM_BROWSER__) {
+    $("browser-file-picker").addEventListener("change", browserFileChosen);
+  }
   $("attach").addEventListener("click", async () => {
+    if (window.__DYRAKDGRAM_BROWSER__) {
+      if (currentState!=="authorizationStateReady" || profileSwitchPending ||
+          streamerMode || browserFileUploadPending) return;
+      const picker=$("browser-file-picker");
+      const media=window.DyrakBrowserMedia;
+      if (!picker || !media) return;
+      const kind=$("attachment-kind").value || "document";
+      if (!Object.prototype.hasOwnProperty.call(media.BROWSER_FILE_ACCEPT,kind)) return;
+      browserFileSelectionChatId=activeChat;
+      browserFileSelectionKind=kind;
+      picker.value="";
+      picker.accept=media.BROWSER_FILE_ACCEPT[kind];
+      picker.click();
+      return;
+    }
     if (activeChat === null) return;
     try {
       await invoke("telegram_pick_attachment", {
