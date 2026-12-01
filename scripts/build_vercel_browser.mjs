@@ -6,6 +6,7 @@ import {fileURLToPath} from "node:url";
 const root=resolve(dirname(fileURLToPath(import.meta.url)),"..");
 const suites=[
   "tests/browser_runtime.test.mjs",
+  "tests/recovery_core.test.mjs",
   "tests/browser_build.test.mjs",
   "tests/qr_login.test.mjs",
   "tests/signed_wasm_web.test.mjs",
