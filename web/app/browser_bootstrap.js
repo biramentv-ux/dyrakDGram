@@ -1,6 +1,7 @@
 // Browser bootstrap. TDWeb runs only on this origin in a Web Worker.
 // Desktop Tauri remains unchanged and continues loading app.js directly.
 import {createBrowserRuntime} from "./browser_runtime.js";
+import {BROWSER_FILE_ACCEPT, buildBrowserMediaMessage} from "./browser_media.js";
 
 const message=document.getElementById("browser-notice");
 const tr = (value, values) => window.DyrakI18n?.t(value, values) ?? value;
@@ -12,6 +13,7 @@ try {
   const runtime=createBrowserRuntime({TdClient});
   window.DyrakWebRuntime=runtime;
   window.__DYRAKDGRAM_BROWSER__=true;
+  window.DyrakBrowserMedia=Object.freeze({BROWSER_FILE_ACCEPT, buildBrowserMediaMessage});
   const field=document.getElementById("database-passphrase");
   if(field) {
     field.required=false;
@@ -23,10 +25,13 @@ try {
   const desktopDbHint=document.getElementById("desktop-db-hint");
   if(desktopDbHint) desktopDbHint.hidden=true;
   document.querySelector(".profile-switcher")?.setAttribute("hidden","");
-  for(const id of ["attach","template-import","plugin-toggle","profile-switch","profile-create"]) {
+  for(const id of ["template-import","plugin-toggle","profile-switch","profile-create"]) {
     const button=document.getElementById(id);
     if(button){button.disabled=true;button.hidden=true;}
   }
+  // The actual File object is chosen by the user, and passed only to TDWeb.
+  const mediaHint=document.getElementById("browser-media-hint");
+  if(mediaHint)mediaHint.hidden=false;
   const readyNotice =
     "🌐 Уеб режим: Telegram работи локално чрез TDWeb/WebAssembly. " +
     "Без собствен backend и без запазена парола за базата. Ползвай личен браузър. " +
