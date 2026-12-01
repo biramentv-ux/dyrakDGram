@@ -26,6 +26,17 @@ let pendingGlobalOpen=null;
 const HISTORY_SIZE = 40;
 let loginMethod = null;
 let currentState = "";
+// Recovery may read the selected authorized non-protected chat only.
+// No credentials, full chat map or raw TDLib client are exported.
+window.DyrakRecoveryContext=Object.freeze({
+ selectedChatId:()=>activeChat,
+ isAuthorized:()=>currentState==="authorizationStateReady" && !profileSwitchPending,
+ isRestricted:()=>{
+   const chat=chats.get(activeChat);
+   return !chat || chat.has_protected_content === true ||
+     chat.type?.["@type"]==="chatTypeSecret";
+ }
+});
 // Explicit user choice only; never persist credentials or generate QR tokens.
 let preferredAuthMethod = "phone";
 let qrAutoAttempted = false;
@@ -722,6 +733,7 @@ async function beginQrLogin() {
 function authorization(state, details=null) {
   if (currentState === "authorizationStateReady" && state !== "authorizationStateReady") {
     purgeGhostJournal();
+    window.DyrakRecoveryClear?.();
     window.DyrakSignedPlugins?.reset();
     // Never display conversations from a previous logged-out account.
     chats.clear(); messages.clear(); history.clear(); files.clear(); drafts.clear();
@@ -1833,6 +1845,7 @@ async function boot() {
   $("logout").addEventListener("click", () => {
     if (confirm(tr("Да излезеш от Telegram на това устройство?"))) {
       purgeGhostJournal();
+      window.DyrakRecoveryClear?.();
       resetGlobalSearch(true);
       window.DyrakSignedPlugins?.reset();
       request("logOut").catch(toast);

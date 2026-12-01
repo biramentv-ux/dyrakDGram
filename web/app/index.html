@@ -17,6 +17,7 @@
 <script type="module" src="signed_plugins_ui.js"></script>
 <script type="module" src="web3_readonly.js"></script>
 <script type="module" src="keyboard_navigation.js"></script>
+<script type="module" src="recovery_ui.js"></script>
 <script type="module" src="app.js"></script>
 </head>
 <body>
@@ -27,6 +28,7 @@
 <option value="en" lang="en">English</option>
 <option value="ru" lang="ru">Русский</option>
 </select></label>
+<button id="recovery-open" type="button" class="recovery-trigger">🗃 Recovery</button>
 <button id="web3-open" type="button" class="web3-trigger" aria-haspopup="dialog" aria-expanded="false">🌐 Web3</button>
 <button id="stars-lab-open" type="button" class="stars-lab-trigger" title="Локална лаборатория без реални плащания">⭐ Stars Lab</button>
 <div class="profile-switcher" aria-label="Локални Telegram акаунти">
@@ -238,6 +240,31 @@
 </div>
 </section>
 </main>
+<dialog id="recovery-dialog" class="recovery-dialog" aria-labelledby="recovery-title">
+<section class="recovery-dashboard" aria-describedby="recovery-intro">
+<div class="recovery-heading"><h2 id="recovery-title">Recovery</h2><button id="recovery-close" type="button">Close</button></div>
+<p id="recovery-intro"></p>
+<div class="recovery-tools">
+<label><span id="recovery-files-label">JSON/HTML</span>
+<input id="recovery-files" type="file" accept=".json,.html,.htm,application/json,text/html" multiple></label>
+<button id="recovery-import" type="button">Import</button>
+<label><span id="recovery-folder-label">Folder metadata</span>
+<input id="recovery-folder" type="file" webkitdirectory directory multiple></label>
+<button id="recovery-scan" type="button">Scan</button>
+<p id="recovery-hint"></p>
+<button id="recovery-tdlib" type="button">TDLib</button>
+</div>
+<p id="recovery-status" role="status" aria-live="polite"></p>
+<p id="recovery-stats" aria-live="polite"></p>
+<div class="recovery-search-row"><input id="recovery-search" type="search" maxlength="160" placeholder="Search"></div>
+<div id="recovery-results" class="recovery-results" aria-live="off"></div>
+<div class="recovery-bottom">
+<button id="recovery-json" type="button" disabled>JSON</button>
+<button id="recovery-csv" type="button" disabled>CSV</button>
+<button id="recovery-clear" type="button">Clear</button>
+</div>
+</section>
+</dialog>
 <section id="web3-panel" class="web3-overlay" role="dialog" aria-modal="true" aria-labelledby="web3-title" hidden>
   <div class="web3-card">
     <div class="web3-heading"><h2 id="web3-title">🌐 Web3 · Alchemy</h2>
