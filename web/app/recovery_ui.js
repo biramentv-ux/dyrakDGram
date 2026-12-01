@@ -106,7 +106,8 @@ export function mountRecoveryUI(){
      path.textContent=item.path;
      entry.append(label,path);rowsNode.append(entry);
    }
-   for(const id of ["recovery-json","recovery-csv"]){el(id).disabled=!rows.length;}
+   el("recovery-json").disabled=!rows.length && !(scan?.scanned>0);
+   el("recovery-csv").disabled=!rows.length;
    el("recovery-tdlib").disabled=pending;
    el("recovery-import").disabled=pending;
    el("recovery-scan").disabled=pending;
@@ -230,7 +231,7 @@ export function mountRecoveryUI(){
  el("recovery-scan").addEventListener("click",scanFolder);
  el("recovery-tdlib").addEventListener("click",fetchHistory);
  el("recovery-search").addEventListener("input",render);
- el("recovery-json").addEventListener("click",()=>{if(rows.length)download(exportRecoveryJSON(rows,scan),"dyrak-recovery.json","application/json;charset=utf-8");});
+ el("recovery-json").addEventListener("click",()=>{if(rows.length || scan?.scanned>0)download(exportRecoveryJSON(rows,scan),"dyrak-recovery.json","application/json;charset=utf-8");});
  el("recovery-csv").addEventListener("click",()=>{if(rows.length)download(exportRecoveryCSV(rows),"dyrak-recovery.csv","text/csv;charset=utf-8");});
  el("recovery-clear").addEventListener("click",reset);
  window.addEventListener?.("dyrakdgram:languagechange",setText);
