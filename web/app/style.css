@@ -78,11 +78,17 @@ body:has(.browser-notice) main{height:calc(100dvh - 140px)}
  body:has(.browser-notice) #messenger{grid-template-columns:minmax(200px,36%) minmax(0,1fr)}
  body:has(.browser-notice) #compose{flex-wrap:wrap}
 }
+.mobile-back-to-chats{display:none}
+.browser-connection-warning{margin:0;padding:9px 18px;background:#42351f;color:#fff4d6;border-bottom:1px solid #9a7734;font-size:13px;line-height:1.45}
 @media(max-width:570px){
- body:has(.browser-notice) #messenger{display:flex;flex-direction:column;min-height:75dvh}
- body:has(.browser-notice) #messenger aside{max-height:38dvh;border-bottom:1px solid #314058}
- body:has(.browser-notice) #messenger .conversation{min-height:55dvh}
- body:has(.browser-notice) #messages{min-height:30dvh}
+ body:has(.browser-notice) #messenger{display:flex;flex-direction:column;height:calc(100dvh - 160px);min-height:450px}
+ body:has(.browser-notice) #messenger[data-mobile-view="chats"] aside{display:flex;flex:1;min-height:0;max-height:none;overflow-y:auto;border-bottom:0}
+ body:has(.browser-notice) #messenger[data-mobile-view="chats"] .conversation{display:none}
+ body:has(.browser-notice) #messenger[data-mobile-view="conversation"] aside{display:none}
+ body:has(.browser-notice) #messenger[data-mobile-view="conversation"] .conversation{display:flex;flex:1;min-height:0}
+ body:has(.browser-notice) #messenger #messages{flex:1;min-height:0}
+ body:has(.browser-notice) #messenger .mobile-back-to-chats{display:flex;align-items:center;margin:0;padding:12px 16px;border-radius:0;background:#183c5b;color:#fff;text-align:left;width:100%;font-size:14px}
+ body:has(.browser-notice) #messenger .mobile-back-to-chats:focus-visible{outline:3px solid #8cc6ff;outline-offset:-3px}
 }
 
 .foreign-manager{margin:5px 10px;padding:10px 12px;border:1px solid #405b7c;

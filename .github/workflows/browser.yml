@@ -45,6 +45,11 @@ jobs:
           node --check scripts/stage_github_pages.mjs
           node --check tests/github_pages_chromium.test.mjs
           node --check tests/github_pages_public_smoke.test.mjs
+      - name: Check responsive single-pane browser and reconnect UI
+        run: |
+          node --check web/app/mobile_navigation.js
+          node --check web/app/connection_health.js
+          node --test tests/browser_resilience.test.mjs
       - name: Verify Bulgarian, English and Russian translations and browser safety
         run: |
           python3 scripts/generate_i18n.py --check
