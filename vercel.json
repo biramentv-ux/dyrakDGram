@@ -1,34 +1,37 @@
 {
-  "builds": [
-    {
-      "src": "src/plugins/SpotifyDirectDownload",
-      "useBuildScript": true,
-      "cleanUrls": true,
-      "framework": "react"
-    }
-  ],
-  "env": {
-    "SPOTIFY_CLIENT_ID": "@spotify-client-id",
-    "SPOTIFY_REDIRECT_URI": "@spotify-redirect-uri",
-    "NODE_ENV": "production"
-  },
-  "rewrites": [
-    {
-      "source": "/api/:path*",
-      "destination": "/api/index.js"
-    }
-  ],
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "version": 2,
+  "framework": null,
+  "installCommand": "npm install --prefix web/browser --ignore-scripts --no-audit --no-fund",
+  "buildCommand": "node scripts/build_vercel_browser.mjs",
+  "outputDirectory": "web/browser-dist",
   "headers": [
     {
-      "source": "/api/*",
+      "source": "/(.*)",
       "headers": [
         {
-          "key": "Access-Control-Allow-Origin",
-          "value": "*"
+          "key": "Content-Security-Policy",
+          "value": "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' blob: data:; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://*.telegram.org wss://*.telegram.org; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
         },
         {
-          "key": "Access-Control-Allow-Methods",
-          "value": "GET, POST, PUT, DELETE"
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(), microphone=(), geolocation=()"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
         }
       ]
     }
