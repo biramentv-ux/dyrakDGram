@@ -1,6 +1,8 @@
 // Browser bootstrap. TDWeb runs only on this origin in a Web Worker.
 // Desktop Tauri remains unchanged and continues loading app.js directly.
 import {createBrowserRuntime} from "./browser_runtime.js";
+import {installMobileNavigation} from "./mobile_navigation.js";
+import {installBrowserConnectionHealth} from "./connection_health.js";
 
 const message=document.getElementById("browser-notice");
 const tr = (value, values) => window.DyrakI18n?.t(value, values) ?? value;
@@ -44,4 +46,7 @@ try {
   };
   setInfo(tr("Уеб режимът не може да стартира: ")+detail);
 }
+// Original UI helpers: no Telegram API calls, messages or credentials.
+window.DyrakMobileNav = installMobileNavigation({doc: document, view: window});
+window.DyrakBrowserHealth = installBrowserConnectionHealth({doc: document, view: window});
 await import("./app.js");
