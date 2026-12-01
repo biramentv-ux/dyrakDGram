@@ -63,7 +63,7 @@ jobs:
       - name: Validate offline Telegram QR authentication tokens and browser request safety
         run: node --test tests/qr_login.test.mjs tests/browser_runtime.test.mjs
       - name: Test independent offline Telegram recovery without session-file access
-        run: node --test tests/recovery_core.test.mjs
+        run: node --test tests/recovery_core.test.mjs tests/recovery_ui.test.mjs
       - name: Test official Spotify share-link handling without credentials or downloads
         run: node --test tests/spotify_links.test.mjs
       - name: Verify isolated public static hosting and CSP policy
