@@ -90,6 +90,10 @@ test("scanner only counts file metadata, excludes Telegram account sessions and 
  assert.equal(scan.ignored,3);
  assert.equal(scan.exports[0].bytes,5);
  assert.equal(scan.media.some(m=>m.name==="auth.session"),false);
+ const json=JSON.parse(exportRecoveryJSON([],scan));
+ assert.equal(json.inventory.media.length,2);
+ assert.equal(json.inventory.ignored,3);
+ assert.equal(json.messages.length,0);
  assert.throws(()=>scanSelectedFiles(Array.from({length:3001},()=>({name:"x.jpg",size:2}))),/много/);
 });
 test("TDLib normalizes only allowed chat messages and strips raw paths",()=>{
@@ -102,6 +106,14 @@ test("TDLib normalizes only allowed chat messages and strips raw paths",()=>{
  assert.equal(page[0].text,"Hello");
  assert.equal(page[1].media[0].path,"paper.pdf");
  assert.equal(JSON.stringify(page).includes("/private/device"),false);
+ const filtered=normalizeTDLibPage({"@type":"messages",messages:[
+   {chat_id:12,id:99,can_be_saved:false,content:{"@type":"messageText",text:{text:"protected"}}},
+   {chat_id:12,id:98,is_secret:true,content:{"@type":"messageText",text:{text:"secret"}}},
+   {chat_id:12,id:97,content:{"@type":"messageExpiredPhoto"}},
+   {chat_id:12,id:96,date:9999999999999,content:{"@type":"messageText",text:{text:"bad date"}}}
+ ]},12);
+ assert.deepEqual(filtered.map(x=>x.id),["96"]);
+ assert.equal(filtered[0].date,"");
  assert.throws(()=>normalizeTDLibPage({messages:[]},12),/Невалиден/);
  assert.throws(()=>normalizeTDLibPage({"@type":"messages",messages:[]},0),/chat ID/);
 });
