@@ -1,4 +1,5 @@
 // MIT, independently written. Browser-only adapter for official TDWeb.
+import {validateBrowserMediaRequest} from "./browser_media.js";
 // All Telegram calls run locally inside the browser TDLib WebAssembly worker.
 // Never proxy Telegram credentials, messages or session state to dyrakDGram.
 const METHODS = new Set([
@@ -37,6 +38,11 @@ export function validateBrowserRequest(request, now=Math.floor(Date.now()/1000))
          (typeof request["@extra"]!=="string" || request["@extra"].length>64))) {
       throw new Error("Invalid Telegram QR login request");
     }
+  }
+  if (method === "sendMessage" &&
+      request.input_message_content?.["@type"] !== "inputMessageText") {
+    validateBrowserMediaRequest(request);
+    return true;
   }
   if (method === "sendMessage" || method === "editMessageText") {
     const text=request.input_message_content?.text?.text;
@@ -177,6 +183,11 @@ export function createBrowserRuntime({TdClient}) {
       if(status!=="ready") throw new Error("TDWeb още не е готов.");
       const request=params?.request;
       validateBrowserRequest(request);
+      if (request["@type"] === "sendMessage" &&
+          request.input_message_content?.["@type"] !== "inputMessageText" &&
+          authState !== "authorizationStateReady") {
+        throw new Error("За изпращане на файл е необходим потвърден Telegram вход.");
+      }
       if (request["@type"]==="requestQrCodeAuthentication" &&
           authState!=="authorizationStateWaitPhoneNumber") {
         throw new Error("QR login is available only while Telegram awaits a phone number");
