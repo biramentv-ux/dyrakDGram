@@ -739,6 +739,10 @@ function authorization(state, details=null) {
     $("chat-title").textContent = tr("Избери разговор");
   }
   currentState = state;
+  if (state !== "authorizationStateReady") {
+    window.DyrakMobileNav?.reset();
+    window.DyrakBrowserHealth?.reset();
+  }
   if (state==="authorizationStateWaitTdlibParameters") qrAutoAttempted=false;
   clearCodeDelivery();
   updateAuthMethodControls();
@@ -1023,6 +1027,7 @@ function openChat(chat) {
       markRead(chat.id);
       renderChats();
   updateSecretChatAction();
+  window.DyrakMobileNav?.showConversation();
 }
 function addMessage(msg) {
   if (!msg || msg.chat_id == null || msg.id == null) return;
@@ -1415,6 +1420,7 @@ function eventReceived(event) {
       connectionStateReady: tr("Свързан")
     };
     $("connection").textContent = statuses[event.state?.["@type"]] || "";
+    window.DyrakBrowserHealth?.setTelegramState(event.state?.["@type"]);
   } else if (type === "user" && extra === "ghost-account:" + ghostAuthEpoch) {
     const id = String(event.id || "");
     if (currentState === "authorizationStateReady" && /^[1-9][0-9]{0,18}$/.test(id)) {
