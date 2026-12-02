@@ -26,6 +26,7 @@ test("build stages self-hosted TDWeb JS/worker/WASM, not a fake web UI",()=>{
    assert.doesNotMatch(html,/<script type="module" src="app\.js"><\/script>/);
    assert.equal(existsSync(join(output,"td_wasm.test.wasm")),true);
    assert.equal(existsSync(join(output,"browser_runtime.js")),true);
+   assert.equal(existsSync(join(output,"browser_templates.js")),true);
    assert.equal(existsSync(join(output,"stars_lab.js")),true);
    assert.equal(existsSync(join(output,"icon.png")),true);
    assert.equal(existsSync(join(output,"qr_login.js")),true);

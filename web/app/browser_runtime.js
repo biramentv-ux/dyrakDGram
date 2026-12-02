@@ -1,6 +1,8 @@
 // MIT, independently written. Browser-only adapter for official TDWeb.
 // All Telegram calls run locally inside the browser TDLib WebAssembly worker.
 // Never proxy Telegram credentials, messages or session state to dyrakDGram.
+import {createTemplateStore, MAX_TEMPLATE_BYTES} from "./browser_templates.js";
+
 const METHODS = new Set([
   "getAuthorizationState", "setAuthenticationPhoneNumber",
   "checkAuthenticationCode", "resendAuthenticationCode", "checkAuthenticationPassword",
@@ -121,10 +123,22 @@ function credentialsFromForm(args) {
     }
   };
 }
-export function createBrowserRuntime({TdClient}) {
+export function createBrowserRuntime({TdClient,pickTemplate=null}) {
   if(typeof TdClient!=="function") throw new Error("TDWeb не е зареден.");
   const listeners=new Map(), lastEvent=new Map();
   let status="starting",authState=null;
+  const templates=createTemplateStore();
+  let templateEpoch=0, pendingImport=null, signingOut=false;
+  const templatesReady=()=>status==="ready" &&
+    authState==="authorizationStateReady" && !signingOut;
+  function clearTemplates(){
+    templateEpoch++;
+    pendingImport=null;
+    templates.clear();
+    // Never replay prior import events into another auth session.
+    lastEvent.delete("telegram:template-extension");
+    emit("telegram:template-session-cleared",null);
+  }
   let nextCodeType=null,codeResendAt=0,codeResendRequested=false;
   const emit=(name,payload)=>{
     lastEvent.set(name,payload);
@@ -137,7 +151,11 @@ export function createBrowserRuntime({TdClient}) {
       if (!update || typeof update["@type"]!=="string") return;
       if(update["@type"]==="updateAuthorizationState") {
         const state=update.authorization_state;
-        authState=state?.["@type"]||null;
+        const next=state?.["@type"]||null;
+        const previous=authState;
+        authState=next;
+        if(next!=="authorizationStateReady") signingOut=false;
+        if(previous==="authorizationStateReady" && next!==previous) clearTemplates();
         // Only server-provided next_type and timeout permit a resend.
         nextCodeType=authState==="authorizationStateWaitCode" ?
           (state?.code_info?.next_type?.["@type"]||null) : null;
@@ -152,6 +170,7 @@ export function createBrowserRuntime({TdClient}) {
       }
       if(update["@type"]==="updateFatalError") {
         status="error: TDWeb: "+String(update.error||"грешка на WebAssembly");
+        clearTemplates();
         emit("telegram:status",status);
       }
       emit("telegram:event",update);
@@ -163,7 +182,35 @@ export function createBrowserRuntime({TdClient}) {
       profiles:[{id:"browser-session",label:"Този браузър"}],
       selected_id:"browser-session",launched_id:"browser-session",restart_required:false
     };
-    if(command==="telegram_template_extensions") return {templates:[],plugins:[]};
+    if(command==="telegram_template_extensions") {
+      return templatesReady() ? templates.list() : {templates:[],plugins:[]};
+    }
+    if(command==="telegram_import_template_extension" && typeof pickTemplate==="function"){
+      if(!templatesReady() || pendingImport) throw new Error("Template import needs an active browser session");
+      if(Object.keys(params).length) throw new Error("Choose a template with the local file picker");
+      const token={},epoch=templateEpoch;
+      pendingImport=token;
+      try{
+        const file=await pickTemplate();
+        if(!file) return;
+        if(!templatesReady() || epoch!==templateEpoch) throw new Error("Template session ended");
+        if(!Number.isSafeInteger(file.size) || file.size<1 || file.size>MAX_TEMPLATE_BYTES)
+          throw new Error("Template file must fit in 32 KiB");
+        const raw=new TextDecoder("utf-8",{fatal:true}).decode(await file.arrayBuffer());
+        if(!templatesReady() || epoch!==templateEpoch) throw new Error("Template session ended");
+        templates.add(raw);
+        emit("telegram:template-extension",{ok:true});
+      }finally{
+        if(pendingImport===token) pendingImport=null;
+      }
+      return;
+    }
+    if(command==="telegram_set_template_extension_enabled" && typeof pickTemplate==="function"){
+      if(!templatesReady() || Object.keys(params).sort().join()!=="enabled,pluginId")
+        throw new Error("Invalid template extension session or action");
+      templates.setEnabled(params.pluginId,params.enabled);
+      return;
+    }
     if(command==="telegram_configure") {
       if(authState!=="authorizationStateWaitTdlibParameters") {
         throw new Error("Telegram не очаква конфигурация.");
@@ -187,12 +234,17 @@ export function createBrowserRuntime({TdClient}) {
         throw new Error("Telegram code resend is not yet permitted");
       }
       if (request["@type"]==="resendAuthenticationCode") codeResendRequested=true;
+      if (request["@type"]==="logOut") {
+        signingOut=true;
+        clearTemplates();
+      }
       try {
         const response=await client.send({...request});
         if(response && response["@type"]!=="ok") emit("telegram:event",response);
         return;
       } catch(error) {
         if(request["@type"]==="resendAuthenticationCode") codeResendRequested=false;
+        if(request["@type"]==="logOut") signingOut=false;
         // Native Tauri also surfaces TDLib errors. Do not log login fields.
         const kind=typeof error?.message==="string"?error.message:"Telegram заявката е отказана.";
         if(request["@type"]!=="checkAuthenticationPassword" &&
