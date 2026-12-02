@@ -275,6 +275,7 @@ async function createProfile() {
 
 
 let templateExtensions = [];
+let templateUiEpoch = 0;
 const pluginRegistry = new Map();
 
 
@@ -508,15 +509,16 @@ function renderTemplates(entries) {
 
 async function refreshTemplates() {
   if (profileSwitchPending) return;
+  const epoch = templateUiEpoch;
   const response = await invoke("telegram_template_extensions");
-  if (!profileSwitchPending) {
+  if (!profileSwitchPending && epoch === templateUiEpoch) {
     renderTemplates(response?.templates || []);
     renderPluginManager(response?.plugins || []);
   }
 }
 
 function insertTemplate() {
-  if (profileSwitchPending) return;
+  if (profileSwitchPending || (window.__DYRAKDGRAM_BROWSER__ && currentState!=="authorizationStateReady")) return;
   if (activeChat === null) {
     toast(tr("Избери разговор, преди да използваш шаблон."));
     return;
@@ -1874,6 +1876,12 @@ async function boot() {
       ? tr("Python плъгинът е проверен и инсталиран, но остава забранен.")
       : tr("Отказан Python плъгин: ") + String(event.payload?.error || tr("Невалиден код"));
     if (event.payload?.ok) refreshPythonPlugins().catch(()=>{});
+  });
+  await listen("telegram:template-session-cleared", () => {
+    if (!window.__DYRAKDGRAM_BROWSER__) return;
+    templateUiEpoch++;
+    renderTemplates([]);
+    renderPluginManager([]);
   });
   await listen("telegram:template-extension", (event) => {
     if (profileSwitchPending) return;

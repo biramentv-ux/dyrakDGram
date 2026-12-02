@@ -198,3 +198,65 @@ test("official SMS/Telegram code resend obeys TDLib next_type, timeout and auth 
     authorization_state:{"@type":"authorizationStateReady"}});
   await assert.rejects(runtime.tauri.invoke("telegram_send",{request:resend}),/not yet permitted/);
 });
+
+test("data-only template parser accepts the cross-platform vectors and rejects unbounded input",async()=>{
+  const {parseTemplateManifest}=await import("../web/app/browser_templates.js");
+  const vectors=JSON.parse(readFileSync(new URL("../shared/plugins/test_vectors.json",import.meta.url),"utf8"));
+  for(const item of vectors.valid) assert.ok(parseTemplateManifest(item.raw).templates.length,item.id);
+  for(const item of vectors.invalid) assert.throws(()=>parseTemplateManifest(item.raw),item.id);
+  assert.throws(()=>parseTemplateManifest("Ж".repeat(20000)),/32 KiB/);
+});
+const updateTemplateAuthorization=(state)=>FakeTdClient.last.emit({
+  "@type":"updateAuthorizationState", authorization_state:{"@type":state}
+});
+const manifestForBrowser=readFileSync(new URL("../examples/template-extension.json",import.meta.url),"utf8");
+test("web template import is session-bound, local, reversible, and never invokes TDLib",async()=>{
+  let picks=0;
+  const file=new Blob([manifestForBrowser],{type:"application/json"});
+  const rt=createBrowserRuntime({TdClient:FakeTdClient,pickTemplate:async()=>{picks++;return file;}});
+  const run=rt.tauri.invoke, imported=[];
+  await rt.event.listen("telegram:template-extension",e=>imported.push(e.payload));
+  await assert.rejects(run("telegram_import_template_extension"),/active browser session/);
+  updateTemplateAuthorization("authorizationStateReady");
+  await assert.rejects(run("telegram_import_template_extension",{path:"blocked"}),/local file picker/);
+  await run("telegram_import_template_extension");
+  assert.equal(picks,1);
+  assert.deepEqual(imported,[{ok:true}]);
+  const {templates,plugins}=await run("telegram_template_extensions");
+  assert.ok(templates.length>0);
+  assert.equal(plugins.length,1);
+  await run("telegram_set_template_extension_enabled",{pluginId:plugins[0].id,enabled:false});
+  assert.deepEqual((await run("telegram_template_extensions")).templates,[]);
+  await assert.rejects(run("telegram_set_template_extension_enabled",{pluginId:plugins[0].id,enabled:"yes"}),/Invalid/);
+  await run("telegram_set_template_extension_enabled",{pluginId:plugins[0].id,enabled:true});
+  assert.deepEqual((await run("telegram_template_extensions")).templates,templates);
+  await assert.rejects(run("telegram_import_template_extension"),/already installed/);
+  assert.deepEqual(FakeTdClient.last.sent,[]);
+  await run("telegram_send",{request:{"@type":"logOut"}});
+  assert.deepEqual(await run("telegram_template_extensions"),{templates:[],plugins:[]});
+  assert.deepEqual(FakeTdClient.last.sent,[{"@type":"logOut"}]);
+  updateTemplateAuthorization("authorizationStateWaitPhoneNumber");
+  updateTemplateAuthorization("authorizationStateReady");
+  assert.deepEqual((await run("telegram_template_extensions")).templates,[]);
+});
+test("an older Web template picker or file read cannot populate the next signed-in session",async()=>{
+  let finishPick, finishRead;
+  const rt=createBrowserRuntime({TdClient:FakeTdClient,pickTemplate:()=>new Promise(resolve=>{finishPick=resolve;})});
+  const run=rt.tauri.invoke,file=new Blob([manifestForBrowser]);
+  updateTemplateAuthorization("authorizationStateReady");
+  const pending=run("telegram_import_template_extension");
+  await assert.rejects(run("telegram_import_template_extension"),/active browser session/);
+  updateTemplateAuthorization("authorizationStateClosing");
+  updateTemplateAuthorization("authorizationStateReady");
+  finishPick(file);
+  await assert.rejects(pending,/session ended/);
+  const reading=run("telegram_import_template_extension");
+  finishPick({size:file.size,arrayBuffer:()=>new Promise(resolve=>{finishRead=resolve;})});
+  await Promise.resolve();
+  updateTemplateAuthorization("authorizationStateLoggingOut");
+  updateTemplateAuthorization("authorizationStateReady");
+  finishRead(await file.arrayBuffer());
+  await assert.rejects(reading,/session ended/);
+  assert.deepEqual(await run("telegram_template_extensions"),{templates:[],plugins:[]});
+  assert.deepEqual(FakeTdClient.last.sent,[]);
+});
