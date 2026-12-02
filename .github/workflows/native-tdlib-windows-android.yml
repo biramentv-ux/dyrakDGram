@@ -213,6 +213,15 @@ jobs:
           done
           cp "$apk" "release-native-android/dyrakDGram-android-TDLib-${GITHUB_SHA:0:12}-DEBUG-NO-REAL-ACCOUNT.apk"
           (cd release-native-android && sha256sum *.apk > SHA256SUMS && sha256sum -c SHA256SUMS)
+      - name: Verify Android emulator KVM access on the hosted runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -c /dev/kvm || { echo "::error::This runner lacks /dev/kvm; native emulator smoke cannot run"; exit 1; }
+          # Grant access only to the current user on this ephemeral runner.
+          sudo chown "$(id -u)" /dev/kvm
+          sudo chmod u+rw /dev/kvm
+          test -r /dev/kvm && test -w /dev/kvm
       - name: Real official TDLib FFI and authorization-state smoke on Android emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -220,6 +229,7 @@ jobs:
           arch: x86_64
           profile: pixel_6
           target: google_apis
+          disable-linux-hw-accel: false
           disable-animations: true
           script: cd mobile && flutter test -d emulator-5554 integration_test/android_native_tdlib_test.dart
       - uses: actions/upload-artifact@v4

@@ -15,7 +15,7 @@ OUTPUT="${3:?Pass new absolute output dir}"
   echo "Existing output would overwrite provenance; refusing" >&2; exit 2;
 }
 [[ "$(uname -s)" == Darwin ]] || { echo "Apple TDLib requires macOS and Xcode" >&2; exit 2; }
-for tool in git cmake ninja python3 nm otool xcrun xcodebuild brew; do
+for tool in git cmake ninja python3 nm otool xcrun xcodebuild brew codesign; do
   command -v "$tool" >/dev/null || { echo "Missing Apple build tool: $tool" >&2; exit 2; }
 done
 mkdir -p "$WORK" "$OUTPUT"
@@ -110,17 +110,40 @@ else
     cmake --build "$BUILD" --target tdjson --parallel "${TDLIB_APPLE_BUILD_JOBS:-3}"
     BIN="$(find "$BUILD" \( -type f -o -type l \) -name libtdjson.dylib -print -quit)"
     test -n "$BIN"
-    mkdir -p "$OUTPUT/$name"
-    cp -L "$BIN" "$OUTPUT/$name/libtdjson.dylib"
-    install_name_tool -id @rpath/libtdjson.dylib "$OUTPUT/$name/libtdjson.dylib"
-    verify "$OUTPUT/$name/libtdjson.dylib" "$name"
+    # iOS supports third-party dynamic code inside frameworks, not bare dylibs.
+    FRAMEWORK="$OUTPUT/$name/libtdjson.framework"
+    mkdir -p "$FRAMEWORK/Headers/td/telegram"
+    cp -L "$BIN" "$FRAMEWORK/libtdjson"
+    cp "$TD/td/telegram/td_json_client.h" "$FRAMEWORK/Headers/td/telegram/"
+    cp "$BUILD/td/telegram/tdjson_export.h" "$FRAMEWORK/Headers/td/telegram/"
+    install_name_tool -id @rpath/libtdjson.framework/libtdjson "$FRAMEWORK/libtdjson"
+    apple_platform=iPhoneOS
+    [[ "$variant" != iOS-simulator ]] || apple_platform=iPhoneSimulator
+    python3 - "$FRAMEWORK/Info.plist" "$apple_platform" <<'PY'
+import plistlib
+import sys
+
+with open(sys.argv[1], "wb") as file:
+    plistlib.dump({
+        "CFBundleDevelopmentRegion": "en",
+        "CFBundleExecutable": "libtdjson",
+        "CFBundleIdentifier": "eu.dyrakarmy.libtdjson",
+        "CFBundleInfoDictionaryVersion": "6.0",
+        "CFBundleName": "libtdjson",
+        "CFBundlePackageType": "FMWK",
+        "CFBundleShortVersionString": "1.0",
+        "CFBundleVersion": "1",
+        "CFBundleSupportedPlatforms": [sys.argv[2]],
+    }, file)
+PY
+    # Refresh the local ad-hoc Mach-O signature after editing its load command.
+    # This uses no Apple identity and is not distribution signing.
+    codesign --force --sign - "$FRAMEWORK"
+    verify "$FRAMEWORK/libtdjson" "$name"
   done
-  mkdir -p "$OUTPUT/headers/td/telegram"
-  cp "$TD/td/telegram/td_json_client.h" "$OUTPUT/headers/td/telegram/"
-  cp "$WORK/build-ios-device/td/telegram/tdjson_export.h" "$OUTPUT/headers/td/telegram/"
   xcodebuild -create-xcframework \
-    -library "$OUTPUT/ios-device/libtdjson.dylib" -headers "$OUTPUT/headers" \
-    -library "$OUTPUT/ios-simulator/libtdjson.dylib" -headers "$OUTPUT/headers" \
+    -framework "$OUTPUT/ios-device/libtdjson.framework" \
+    -framework "$OUTPUT/ios-simulator/libtdjson.framework" \
     -output "$OUTPUT/libtdjson.xcframework"
   test -s "$OUTPUT/libtdjson.xcframework/Info.plist"
 fi
@@ -129,6 +152,6 @@ python3 "$ROOT/scripts/verify_apple_tdlib.py" \
   --manifest "$OUTPUT/TDLIB_APPLE_PROVENANCE.json" \
   --source-lock "$ROOT/mobile/native/tdlib.lock.json" \
   --output-dir "$OUTPUT" --platform "$PROFILE"
-(cd "$OUTPUT" && find . -type f -print0 | xargs -0 shasum -a 256 > SHA256SUMS)
+(cd "$OUTPUT" && find . -type f ! -path ./SHA256SUMS -print0 | xargs -0 shasum -a 256 > SHA256SUMS)
 echo "Official Apple TDLib build passed source, ABI and dependency checks: $PROFILE"
 echo "Not Apple-signed, notarized, security-audited or verified on a real Telegram account."
