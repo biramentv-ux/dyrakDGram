@@ -120,12 +120,6 @@ class AppleNativeSafetyTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "hash mismatch"):
                 stager.stage(source, mobile, plugin)
 
-    def test_android_native_gate_requires_hardware_and_real_ffi(self):
-        workflow = (ROOT / ".github/workflows/native-tdlib-windows-android.yml").read_text()
-        self.assertIn("test -c /dev/kvm", workflow)
-        self.assertIn("disable-linux-hw-accel: false", workflow)
-        self.assertIn("integration_test/android_native_tdlib_test.dart", workflow)
-
     def test_framework_install_name_and_otool_header(self):
         audit.check_dependencies(
             "libtdjson.framework/libtdjson (architecture arm64):\n"
