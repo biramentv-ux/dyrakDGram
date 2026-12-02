@@ -98,6 +98,37 @@ def _hash(path: Path) -> str:
     return digest.hexdigest()
 
 
+def _feature_inventory() -> dict:
+    """Copy declared coverage, never turn a catalogue item into release evidence."""
+    root = Path(__file__).resolve().parents[1]
+    matrix_path = "shared/community_feature_matrix.json"
+    plugins_path = "shared/plugins/release_scope.json"
+    matrix = json.loads((root / matrix_path).read_text(encoding="utf-8"))
+    scope = json.loads((root / plugins_path).read_text(encoding="utf-8"))
+    features = matrix["features"]
+    entries = scope["entries"]
+    if len(features) != matrix["count"] or len(entries) != scope["catalog_claim_count"]:
+        raise ValueError("Incomplete feature inventory")
+    if len({item["id"] for item in features}) != len(features) or len({
+        item["legacy_id"] for item in entries
+    }) != len(entries):
+        raise ValueError("Duplicate feature inventory ID")
+    return {
+        "kind": "catalogue-not-runtime-evidence",
+        "feature_source": matrix_path,
+        "plugin_source": plugins_path,
+        "community_features": [
+            {key: item[key] for key in ("id", "label", "status")} for item in features
+        ],
+        "plugin_catalogue": [
+            {key: item[key] for key in (
+                "legacy_id", "name", "canonical_delivery_id", "decision",
+                "implementation_status", "counts_as_distinct_delivery",
+            )} for item in entries
+        ],
+    }
+
+
 def build_candidate(stage: Path, output: Path, sha: str) -> dict:
     if not SHA40.fullmatch(sha):
         raise ValueError("Exact commit SHA required")
@@ -150,6 +181,7 @@ def build_candidate(stage: Path, output: Path, sha: str) -> dict:
         "source_commit": sha,
         "platforms": list(TARGETS),
         "artifacts": records,
+        "feature_inventory": _feature_inventory(),
         **PREVIEW_ONLY,
         "warning": "NOT SIGNED OR DISTRIBUTABLE. No real Telegram account, production security, or device QA.",
     }

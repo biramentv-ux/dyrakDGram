@@ -94,6 +94,17 @@ class SixClientCandidateTests(unittest.TestCase):
             with zipfile.ZipFile(out) as bundle:
                 actual = json.loads(bundle.read("CANDIDATE_MANIFEST.json"))
                 self.assertEqual(actual["source_commit"], COMMIT)
+                coverage = actual["feature_inventory"]
+                self.assertEqual(coverage["kind"], "catalogue-not-runtime-evidence")
+                self.assertEqual(len(coverage["community_features"]), 64)
+                self.assertEqual(len(coverage["plugin_catalogue"]), 105)
+                self.assertEqual(sum(row["counts_as_distinct_delivery"]
+                                     for row in coverage["plugin_catalogue"]), 102)
+                self.assertEqual(
+                    {row["id"] for row in coverage["community_features"]
+                     if row["status"] == "blocked_claim"},
+                    {"server_limit_bypass", "hidden_group_members"},
+                )
                 self.assertEqual(len(bundle.namelist()), 10)
                 self.assertIn("ios/", bundle.read("SHA256SUMS").decode())
             with self.assertRaisesRegex(ValueError, "overwrite"):
