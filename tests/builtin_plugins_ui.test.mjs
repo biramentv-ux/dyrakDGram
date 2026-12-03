@@ -109,4 +109,5 @@ test("language switch updates labels and translated quick replies",()=>{
  handlers.get("dyrakdgram:languagechange")();
  assert.match(get("builtin-title").textContent,/Встроенные/);
  assert.equal(get("builtin-reply-choice").children[0].textContent,"Привет! 👋");
+ assert.equal(get("builtin-reply-caption").textContent,"Быстрые ответы");
 });
