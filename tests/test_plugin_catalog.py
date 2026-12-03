@@ -18,15 +18,17 @@ class PluginCatalogTest(unittest.TestCase):
         self.assertEqual(self.catalog["total_integrated_all_platforms"], 0)
         self.assertEqual(sum(p["desktop"] == "source_implemented_data_only"
                              for p in plugins), 1)
-        self.assertEqual(self.catalog["total_source_integrated_all_platforms"], 6)
+        self.assertEqual(self.catalog["total_source_integrated_all_platforms"], 16)
         self.assertEqual(self.catalog["stage2_source_implemented_flutter"], 5)
         self.assertEqual(self.catalog["stage2_new_browser_webview"], 1)
+        self.assertEqual(self.catalog["stage3_selected_pack_size"], 10)
+        self.assertEqual(self.catalog["stage3_source_implemented_flutter"], 10)
         self.assertEqual(sum(p["android"] == "source_implemented_data_only"
                              for p in plugins), 1)
         self.assertEqual(sum(p["ios"] == "source_implemented_data_only"
                              for p in plugins), 1)
-        self.assertEqual(sum(p["android"] == "source_implemented_flutter" for p in plugins), 5)
-        self.assertEqual(sum(p["ios"] == "source_implemented_flutter" for p in plugins), 5)
+        self.assertEqual(sum(p["android"] == "source_implemented_flutter" for p in plugins), 15)
+        self.assertEqual(sum(p["ios"] == "source_implemented_flutter" for p in plugins), 15)
         self.assertFalse(any(p["android"] == "verified" or p["ios"] == "verified"
                              for p in plugins))
 
