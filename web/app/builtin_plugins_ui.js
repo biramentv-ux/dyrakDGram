@@ -66,6 +66,8 @@ export function mountBuiltins(){
     const words=lang();
     byId("builtin-title").textContent=words.heading;
     byId("builtin-hint").textContent=words.hint;
+    byId("builtin-reply-caption").textContent=words.titles[0];
+    byId("builtin-toggles").setAttribute("aria-label",words.heading);
     panel.setAttribute("aria-label",words.heading);
     byId("builtin-emoji-grid").setAttribute("aria-label",words.titles[3]);
     byId("builtin-reply-choice").setAttribute("aria-label",words.titles[0]);
