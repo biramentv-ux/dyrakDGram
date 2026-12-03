@@ -60,8 +60,9 @@ window.DyrakBuiltInContext=Object.freeze({
     return [...(messages.get(activeChat)?.values()||[])]
       .filter(m=>m?.content?.["@type"]==="messageText" &&
         m.can_be_saved!==false && m.is_secret!==true &&
-        Number.isSafeInteger(m.id)&&m.id>0)
-      .sort((a,b)=>(a.date||0)-(b.date||0)||a.id-b.id).slice(-500)
+        (Number.isSafeInteger(m.id)&&m.id>0 ||
+         typeof m.id==="string"&&/^[1-9][0-9]{0,18}$/u.test(m.id)))
+      .sort((a,b)=>(a.date||0)-(b.date||0)||String(a.id).localeCompare(String(b.id))).slice(-500)
       .map(m=>({id:m.id,text:String(m.content.text?.text||"").slice(0,4096),
         date:Number.isSafeInteger(m.date)?m.date:0,is_outgoing:m.is_outgoing===true}));
   },
