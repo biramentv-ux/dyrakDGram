@@ -53,3 +53,12 @@ SHA**, новият `.github/workflows/publish-six-client-alpha2.yml` прове
 [Workflow: Six-client exact-SHA native developer candidate](https://github.com/biramentv-ux/dyrakDGram/actions/workflows/six-client-candidate.yml)
 
 За статус на изпитването по всяка ОС използвайте [GitHub Actions](https://github.com/biramentv-ux/dyrakDGram/actions). За предишния, вече публикуван `v0.5.0-alpha.1` важат старите обозначения `NO-TDLIB` / `requires-TDLib`; новата сборна проверка **не** променя този immutable prerelease и не го обозначава погрешно като работещ native bundle.
+
+## Feature and plugin inventory
+
+`CANDIDATE_MANIFEST.json` includes the source-declared status of every row in
+the community feature matrix and the historical plugin catalogue, including
+aliases, incomplete features and blocked claims. These rows document coverage;
+they are not plugin binaries, new functionality or installation evidence.
+An inventory never changes the exact-commit build requirements, approval flags,
+signing requirements, privacy boundaries or device verification.
