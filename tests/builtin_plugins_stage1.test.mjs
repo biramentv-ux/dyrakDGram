@@ -64,6 +64,14 @@ test("message statistics count only loaded text rows, never extrapolate total ch
  assert.equal(Object.isFrozen(s),true);
  assert.equal(rows[0].text,"Здравей");
 });
+test("opaque 64-bit message ids remain intact without number precision loss",()=>{
+ const id="9223372036854775807";
+ const matches=filterLoadedMessages([
+  {id,text:"large",date:100,is_outgoing:true}
+ ],{query:"large"});
+ assert.equal(matches.length,1);
+ assert.equal(matches[0].id,id);
+});
 test("untrusted bogus and oversized records are dropped; input is not mutated",()=>{
  const original=JSON.stringify(rows);
  const filtered=normalizeLoadedMessages([...rows,{id:4,text:"evil",is_outgoing:"yes"},
