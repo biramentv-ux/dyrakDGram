@@ -45,6 +45,41 @@ window.DyrakRecoveryContext=Object.freeze({
      chat.type?.["@type"]==="chatTypeSecret";
  }
 });
+// Narrow first-party bridge for stage-one built-ins; no TDLib commands or direct sends.
+function builtinChatAvailable() {
+  const chat=chats.get(activeChat);
+  return currentState==="authorizationStateReady" && !profileSwitchPending &&
+    !streamerMode && chat && activeChat!==null &&
+    chat.has_protected_content!==true &&
+    chat.type?.["@type"]!=="chatTypeSecret";
+}
+window.DyrakBuiltInContext=Object.freeze({
+  available:()=>Boolean(builtinChatAvailable()),
+  loadedTextMessages:()=>{
+    if(!builtinChatAvailable())return [];
+    return [...(messages.get(activeChat)?.values()||[])]
+      .filter(m=>m?.content?.["@type"]==="messageText" &&
+        m.can_be_saved!==false && m.is_secret!==true &&
+        Number.isSafeInteger(m.id)&&m.id>0)
+      .sort((a,b)=>(a.date||0)-(b.date||0)||a.id-b.id).slice(-500)
+      .map(m=>({id:m.id,text:String(m.content.text?.text||"").slice(0,4096),
+        date:Number.isSafeInteger(m.date)?m.date:0,is_outgoing:m.is_outgoing===true}));
+  },
+  appendDraftText:(text)=>{
+    if(!builtinChatAvailable()||typeof text!=="string"||!text ||
+      /[\u0000-\u0008\u000b-\u001f\u007f]/.test(text))return false;
+    const field=$("message");
+    if(field.disabled)return false;
+    const prior=field.value;
+    const next=prior+(prior&&!/\s$/u.test(prior)?" ":"")+text;
+    if(Array.from(next).length>4096)return false;
+    field.value=next;
+    drafts.set(activeChat,next);
+    updateCharacterCounter();
+    field.focus?.();
+    return true;
+  }
+});
 // Explicit user choice only; never persist credentials or generate QR tokens.
 let preferredAuthMethod = "phone";
 let qrAutoAttempted = false;
@@ -180,6 +215,7 @@ function changeStreamerMode() {
     refreshProfiles().catch(() => {});
   }
   refreshPrivacyRendering();
+  window.DyrakBuiltInPlugins?.noteChatChange();
 }
 
 function toast(value) {
@@ -224,6 +260,7 @@ async function refreshProfiles() {
     // This process is still bound to the previous TDLib session.
     profileSwitchPending = true;
     renderTemplates([]);
+    window.DyrakBuiltInPlugins?.reset();
     renderPluginManager([]);
     renderForeignPlugins([]);
     $("foreign-plugin-import").disabled=true;
@@ -246,6 +283,7 @@ async function activateProfile(profileId) {
   purgeGhostJournal();
   window.DyrakSignedPlugins?.reset();
   profileSwitchPending = true;
+  window.DyrakBuiltInPlugins?.reset();
   renderTemplates([]);
   renderPluginManager([]);
   $("template-import").disabled = true;
@@ -742,6 +780,7 @@ function authorization(state, details=null) {
   if (currentState === "authorizationStateReady" && state !== "authorizationStateReady") {
     purgeGhostJournal();
     window.DyrakRecoveryClear?.();
+    window.DyrakBuiltInPlugins?.reset();
     window.DyrakSignedPlugins?.reset();
     // Never display conversations from a previous logged-out account.
     chats.clear(); messages.clear(); history.clear(); files.clear(); drafts.clear();
@@ -804,6 +843,7 @@ function authorization(state, details=null) {
     $("register").hidden = true;
     $("welcome").hidden = true;
     $("messenger").hidden = false;
+    window.DyrakBuiltInPlugins?.refresh();
     refresh();
     const epoch = ++ghostAuthEpoch;
     request("getMe", {}, "ghost-account:" + epoch).catch(() => {});
@@ -1055,6 +1095,7 @@ function openChat(chat) {
         stopTyping(activeChat, activeThreadId);
       }
       window.DyrakSignedPlugins?.noteChatSwitch();
+      window.DyrakBuiltInPlugins?.noteChatChange();
       clearPythonPreview();
       activeChat = chat.id;
       activeThreadId = 0;
@@ -2125,6 +2166,7 @@ async function boot() {
     if (confirm(tr("Да излезеш от Telegram на това устройство?"))) {
       purgeGhostJournal();
       window.DyrakRecoveryClear?.();
+      window.DyrakBuiltInPlugins?.reset();
       resetGlobalSearch(true);
       window.DyrakSignedPlugins?.reset();
       request("logOut").catch(toast);
