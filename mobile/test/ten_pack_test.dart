@@ -86,6 +86,14 @@ void main(){
   final ids=(source['legacy_plugins'] as List)
     .map((p)=>(p as Map<String,dynamic>)['id']).toSet();
   for(final id in TenPackStore.ids){expect(ids.contains(id),isTrue);}
+  final pack=jsonDecode(File('../shared/plugins/ten_pack_v1.json')
+    .readAsStringSync()) as Map<String,dynamic>;
+  expect(pack['plugin_count'],10);
+  expect(pack['autoload'],isFalse);
+  expect(pack['default_enabled'],isFalse);
+  final selected=(pack['entries'] as List)
+    .map((x)=>(x as Map<String,dynamic>)['id']).toList();
+  expect(selected,TenPackStore.ids);
   expect(ids.length,105);
   expect(source['total_integrated_all_platforms'],0);
  });
