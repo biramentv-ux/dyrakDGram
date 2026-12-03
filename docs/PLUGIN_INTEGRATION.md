@@ -37,6 +37,6 @@ The mobile data-only runtime requires a successful tagged TDLib `getMe` response
 
 A first-party **offline-only** Stars state-machine QA tool is available in both desktop and mobile app source. It simulates pre-checkout, a local client success indicator and genuine-receipt-only fulfillment *inside the lab*, with replay and mismatch tests. It has no TDLib/Telegram payment API access. The historical fake payment/Premium/Stars plugin ideas remain unimplemented and blocked. See [STARS_PAYMENT_SECURITY_LAB.md](STARS_PAYMENT_SECURITY_LAB.md).
 
-## exDesktop .plugin / .elyx / .eaf inspection (read-only)
+## exDesktop .plugin / .elyx / .eaf
 
-The app now provides a **native OS picker, metadata validation, SHA-256 digest, account-scoped inert quarantine listing and deletion** for the real exDesktop formats. This is NOT a loader: Python code and Elyx/EAF hooks never execute. The implementation must not be counted as complete plugin-format parity. Details: [EXDESKTOP_FORMAT_QUARANTINE.md](EXDESKTOP_FORMAT_QUARANTINE.md).
+These packages are not accepted. The client does not inspect them, does not copy them into an account directory, and does not show a quarantine list. There is no loader for exteraGram or exDesktop Python hooks.

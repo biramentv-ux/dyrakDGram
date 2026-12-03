@@ -12,7 +12,7 @@
   const excludedIds = new Set([
     "chats", "messages", "search-results", "notice", "profile-picker", "chat-title",
     "forward-target", "template-choice", "plugin-manager-choice",
-    "foreign-plugin-choice", "foreign-plugin-details", "signed-plugin-choice",
+    "signed-plugin-choice",
     "signed-plugin-details", "signed-plugin-status", "signed-plugin-preview",
     "stars-lab-log", "search-query", "message", "chat-search", "auth-value",
     "ghost-journal-list",

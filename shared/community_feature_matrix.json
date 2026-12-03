@@ -11,9 +11,9 @@
   "coverage_measure": "source_implemented is NOT physical-device verified; partial_source is NOT feature parity",
   "count": 64,
   "status_totals": {
-    "partial_source": 9,
+    "partial_source": 8,
     "source_implemented": 7,
-    "not_implemented": 46,
+    "not_implemented": 47,
     "blocked_claim": 2
   },
   "features": [
@@ -5075,9 +5075,9 @@
       "id": "plugin_formats",
       "label": "exteraGram .plugin/.elyx/.eaf compatibility",
       "origin": "exDesktop",
-      "status": "partial_source",
+      "status": "not_implemented",
       "risk": "code_execution",
-      "notes": "Desktop and Flutter source can inspect and quarantine exDesktop .plugin/.elyx/.eaf without execution. Separately, native desktop Tauri accepts original user-authored .py files containing a restricted def transform(text) AST subset via Python 3 worker, manual grant/revoke and preview. NO exDesktop Python hooks, arbitrary Python code execution, browser/mobile Python runtime, or security certification.",
+      "notes": "Removed. .plugin, .elyx and .eaf are not imported, hashed or stored. No quarantine list and no exDesktop Python/Elyx runtime. Separately, native desktop Tauri still accepts original user-authored .py files containing a restricted def transform(text) AST subset via Python 3 worker, manual grant/revoke and preview.",
       "platforms": {
         "windows": "unverified",
         "macos": "unverified",
@@ -5090,10 +5090,10 @@
       "physical_device_evidence": [],
       "acceptance": {
         "functional": [
-          "Import a genuine .plugin/.elyx/.eaf package through OS picker; list its identity and SHA256 in the appropriate authorized account's quarantine; remove it without executing code. Test archive traversal/symlinks, quota and duplicate guards on native source."
+          "Import is refused. A .plugin, .elyx or .eaf file is not copied, listed or executed."
         ],
         "negative": [
-          "No foreign code may be evaluated, interpreted, imported as executable plugin or permitted to issue TDLib requests. Packages cannot become enabled; unsigned/untrusted packages are quarantined only. Zero ambient filesystem/network capabilities."
+          "No foreign code may be evaluated or stored. There is no quarantine record that can later be marked executable."
         ],
         "evidence_required": [
           "automated_regression",

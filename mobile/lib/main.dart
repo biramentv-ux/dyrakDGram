@@ -230,52 +230,6 @@ class _MobileHomeState extends State<MobileHome> {
                       }
                     },
                   ),
-                const ListTile(
-                  title: I18nText('📦 exDesktop: .plugin / .elyx / .eaf'),
-                  subtitle: I18nText('Безопасна инспекция и карантина. '
-                      'Изпълнение на Python код и Telegram hook-ове е забранено.'),
-                ),
-                for(final entry in widget.controller.foreignQuarantine.reports)
-                  ListTile(
-                    title: I18nText('${entry.name} (.${entry.format})'),
-                    subtitle: Text('${entry.id} · SHA256 ${entry.sha256.substring(0,12)}… · ${AppLanguage.t('КАРАНТИНА (не се изпълнява)')}'),
-                    trailing: IconButton(
-                      icon: const Icon(Icons.delete_outline),
-                      tooltip: AppLanguage.t('Премахни пакета от карантината'),
-                      onPressed: () async {
-                        final accepted=await showDialog<bool>(
-                          context: context,
-                          builder: (dialog) => AlertDialog(
-                            title: const I18nText('Премахване на карантинен пакет'),
-                            content: Text(AppLanguage.t('Да изтрия {name}? Нищо не е изпълнявано.',
-                              {'name':entry.name})),
-                            actions: [
-                              TextButton(onPressed:()=>Navigator.pop(dialog,false),
-                                child:const I18nText('Отказ')),
-                              TextButton(onPressed:()=>Navigator.pop(dialog,true),
-                                child:const I18nText('Изтрий')),
-                            ],
-                          ),
-                        );
-                        if(accepted!=true||!sheetContext.mounted)return;
-                        try {
-                          await widget.controller.removeForeignPlugin(entry.sha256);
-                          if(sheetContext.mounted)refresh((){});
-                        }catch(error){_showError(error);}
-                      },
-                    ),
-                  ),
-                ListTile(
-                  leading: const Icon(Icons.inventory_2_outlined),
-                  title: const I18nText('Провери .plugin / .elyx / .eaf'),
-                  subtitle: const I18nText('Импорт до 8 MiB, без изпълнение на код'),
-                  onTap: () async {
-                    try {
-                      await widget.controller.importForeignPlugin();
-                      if(sheetContext.mounted)refresh((){});
-                    }catch(error){_showError(error);}
-                  },
-                ),
                 ListTile(
                   leading: const Icon(Icons.add),
                   title: const I18nText('Импортирай JSON шаблони'),

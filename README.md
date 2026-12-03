@@ -15,7 +15,6 @@
 | `tdlib` | `telegram_status`, `telegram_configure`, `telegram_send`, `telegram_pick_document`, `telegram_pick_attachment` |
 | `profiles` | `telegram_profile_list`, `telegram_profile_create`, `telegram_profile_select` |
 | `template_extensions` | списък, импорт и включване на data-only шаблони |
-| `foreign_plugin_inspector` | преглед и карантина на чужди пакети, **без изпълнение** |
 | `python_plugins` | импорт и пускане само след изричен grant |
 
 Няма `init_plugins()`. Няма payment, Stars или Premium команди.

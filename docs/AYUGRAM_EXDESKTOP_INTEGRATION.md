@@ -54,7 +54,7 @@ Desktop and mobile now include user-opted-in warnings for common secret patterns
 
 ## exDesktop package inspection increment
 
-The native desktop and Flutter source now recognize actual exDesktop Python `.plugin` and Elyx/EAF ZIP structures, and can import them **only into disabled, account-scoped quarantine**. This accounts for `plugin_formats: partial_source`, not executable format compatibility. Refer to [quarantine security contract](EXDESKTOP_FORMAT_QUARANTINE.md). No runtime, hooks, or real-device approvals exist.
+exDesktop `.plugin`, `.elyx` and `.eaf` packages are not imported and not stored. There is no quarantine directory and no format inspector. See [EXDESKTOP_FORMAT_QUARANTINE.md](EXDESKTOP_FORMAT_QUARANTINE.md). `plugin_formats` stays `not_implemented`. No runtime or hooks exist.
 
 ### Ghost Mode and opt-in session text journal increment
 

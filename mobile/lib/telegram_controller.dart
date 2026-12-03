@@ -11,7 +11,6 @@ import 'package:path_provider/path_provider.dart';
 
 import 'td_transport.dart';
 import 'template_extensions.dart';
-import 'foreign_plugin_quarantine.dart';
 import 'message_schedule.dart';
 import 'ghost_journal.dart';
 import 'encrypted_ghost_vault.dart';
@@ -61,7 +60,6 @@ class TelegramController extends ChangeNotifier {
 
   final TdTransport transport;
   final TemplateExtensions templateExtensions = TemplateExtensions();
-  final ForeignQuarantine foreignQuarantine = ForeignQuarantine();
   final SignedWasmPlugins signedWasm = SignedWasmPlugins(
       platform: Platform.isAndroid ? 'android' : Platform.isIOS ? 'ios' : 'unsupported');
   bool get signedWasmReady => authorizationState == 'authorizationStateReady' &&
@@ -340,7 +338,6 @@ class TelegramController extends ChangeNotifier {
     // Account identity is not known before getMe succeeds.
     // Never share templates across different users in the same test/prod DC.
     templateExtensions.clear();
-    foreignQuarantine.clear();
     signedWasm.reset();
     _pluginAccount = null;
     _pluginRoot = base;
@@ -906,7 +903,6 @@ class TelegramController extends ChangeNotifier {
     }
     try {
       await templateExtensions.load(root, environment, accountId: id);
-      await foreignQuarantine.load(root, environment, accountId: id);
       if (epoch != _pluginAuthorizationEpoch) return;
       if (Platform.isIOS) {
         // Protect account-scoped, potentially private text templates from iCloud.
@@ -923,28 +919,10 @@ class TelegramController extends ChangeNotifier {
     } catch (_) {
       if (epoch != _pluginAuthorizationEpoch) return;
       templateExtensions.clear();
-    foreignQuarantine.clear();
       _pluginAccount = null;
       error = 'Локалните плъгини не могат да бъдат заредени безопасно.';
       notifyListeners();
     }
-  }
-
-  Future<ForeignReport?> importForeignPlugin() async {
-    if (authorizationState != 'authorizationStateReady' || _pluginAccount == null) {
-      throw StateError('Verified Telegram account required');
-    }
-    final report = await foreignQuarantine.importFromPicker();
-    notifyListeners();
-    return report;
-  }
-
-  Future<void> removeForeignPlugin(String sha256) async {
-    if (authorizationState != 'authorizationStateReady' || _pluginAccount == null) {
-      throw StateError('Verified Telegram account required');
-    }
-    await foreignQuarantine.remove(sha256);
-    notifyListeners();
   }
 
   Future<String?> importTemplateExtension() async {
@@ -1078,7 +1056,6 @@ class TelegramController extends ChangeNotifier {
           }
           completedFiles.clear();
           templateExtensions.clear();
-          foreignQuarantine.clear();
           signedWasm.reset();
           activeChatId = null;
           pendingReplyMessageId = null;
@@ -1091,7 +1068,6 @@ class TelegramController extends ChangeNotifier {
           if (!wasReady) {
             _pluginAuthorizationEpoch++;
             templateExtensions.clear();
-            foreignQuarantine.clear();
             signedWasm.reset();
             _pluginAccount = null;
             transport.send({

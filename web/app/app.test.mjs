@@ -54,7 +54,6 @@ function client(initialProfiles = null, initialTemplates = [], confirmation = tr
       });
     }
   }
-  const quarantined=[];
   const pythonPlugins=initialPython.map(item=>({...item}));
   let selectedProfile = "primary";
   let launchedProfile = "primary";
@@ -108,14 +107,6 @@ function client(initialProfiles = null, initialTemplates = [], confirmation = tr
               if(index<0)throw Error("Unknown Python plugin");
               pythonPlugins.splice(index,1);
               return pythonPlugins.map(x=>({...x}));
-            }
-            if (method === "telegram_foreign_plugin_list") return quarantined.map(x=>({...x}));
-            if (method === "telegram_foreign_plugin_import") return undefined;
-            if (method === "telegram_foreign_plugin_remove") {
-              const index=quarantined.findIndex(x=>x.sha256===args.sha256);
-              if(index<0)throw Error("Unknown package");
-              quarantined.splice(index,1);
-              return quarantined.map(x=>({...x}));
             }
             if (method === "telegram_profile_list") return {
               profiles: profileList,
@@ -180,7 +171,7 @@ function client(initialProfiles = null, initialTemplates = [], confirmation = tr
   const sends = (method) => calls
     .filter((call) => call.method === "telegram_send" && call.args.request["@type"] === method)
     .map((call) => call.args.request);
-  return { get, calls, handlers, emit, sends, quarantine: quarantined, pythonPlugins, relaunchCount: () => relaunches };
+  return { get, calls, handlers, emit, sends, pythonPlugins, relaunchCount: () => relaunches };
 }
 
 test("TDLib login and chat messages are forwarded via real native IPC", async () => {
@@ -871,35 +862,6 @@ test("secret heuristic is off by default and ordinary draft still sends",async()
   await app.get("compose").submit();
   assert.equal(app.sends("sendMessage").length,1,
     "Opt-in warning must not turn on silently");
-});
-
-test("exDesktop quarantine UI never treats executable archives as enabled plugins",async()=>{
- const app=client();
- await new Promise(r=>setImmediate(r));
- const sha="a".repeat(64);
- app.quarantine.push({id:"safe_sample",name:"Portable sample",version:"1.0",
-   format:"eaf",sha256:sha,status:"quarantined",execution_permitted:false});
- await app.get("foreign-plugin-import").click();
- assert.equal(app.calls.some(c=>c.method==="telegram_foreign_plugin_import"),true);
- app.handlers.get("telegram:foreign-plugin")({payload:{ok:true,report:app.quarantine[0]}});
- await new Promise(r=>setImmediate(r));
- assert.equal(app.get("foreign-plugin-choice").children.length,1);
- assert.match(app.get("foreign-plugin-details").textContent,/ЗАБРАНЕНО/);
- assert.equal(app.get("plugin-manager-choice").children.length,0);
- assert.equal(app.sends("sendMessage").length,0);
- await app.get("foreign-plugin-remove").click();
- await new Promise(r=>setImmediate(r));
- assert.equal(app.get("foreign-plugin-choice").children.length,0);
- assert.equal(app.sends("sendMessage").length,0);
-});
-test("quarantine cannot be bypassed with forged enabled result",async()=>{
- const app=client();
- await new Promise(r=>setImmediate(r));
- app.quarantine.push({id:"bad",name:"Bad",version:"1",format:"plugin",
-   sha256:"b".repeat(64),status:"active",execution_permitted:true});
- app.handlers.get("telegram:foreign-plugin")({payload:{ok:true}});
- await new Promise(r=>setImmediate(r));
- assert.equal(app.get("foreign-plugin-choice").children.length,0);
 });
 
 test("Ghost Mode suppresses explicit read and opt-in journal keeps only observed deleted/edited text", async () => {

@@ -61,6 +61,6 @@ Run `node --test tests/plugin_security.test.mjs tests/signed_wasm_runtime.test.m
 
 ## Important exclusions
 
-- The Tauri WebView and browser Telegram UI now have a separate signed zero-import WASM Worker-based text-transform manager, but it is **not** this Node child-process runtime and requires `platforms: ["web", ...]`. Native Flutter Android/iOS can execute **this narrow signed `wasm_pure` text ABI** via a separate WASD interpreter; exDesktop Python formats remain quarantined. Both runtime styles require independent security review.
+- The Tauri WebView and browser Telegram UI now have a separate signed zero-import WASM Worker-based text-transform manager, but it is **not** this Node child-process runtime and requires `platforms: ["web", ...]`. Native Flutter Android/iOS can execute **this narrow signed `wasm_pure` text ABI** via a separate WASD interpreter; exDesktop `.plugin`, `.elyx` and `.eaf` are not accepted or stored. Both runtime styles require independent security review.
 - No dynamic JavaScript, Python, native code, shell, WASI, fetch, filesystem, automatic sending, Premium/Stars/payment bypass or unrelated plugin capabilities.
 - Restrict payloads to trusted publishers even though signatures, bounds and a process boundary are enforced. Defending against future vulnerabilities requires timely runtime updates, origin/supply-chain review, and physical device tests.

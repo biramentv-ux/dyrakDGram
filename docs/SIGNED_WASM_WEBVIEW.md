@@ -1,7 +1,7 @@
 # Signed WASM plugins in dyrakDGram UI (browser + desktop WebView)
 
 ## Current verified scope
-Source implementation in `web/app/` provides an opt-in manager for the existing Telegram chat UI on browser TDWeb and the desktop Tauri WebView. The worker is executed only upon explicit user action. **Worker isolation is not a general-purpose OS/kernel sandbox**. Browser and WebView capability tests are required, and native Flutter Android/iOS have a **separate Dart isolate implementation** with its own security gates. This WebView Worker is not the native engine; see [SIGNED_WASM_MOBILE.md](SIGNED_WASM_MOBILE.md). exDesktop `.plugin`, `.elyx`, `.eaf`, Python, arbitrary JS, native libraries and payment/Premium bypasses remain disabled.
+Source implementation in `web/app/` provides an opt-in manager for the existing Telegram chat UI on browser TDWeb and the desktop Tauri WebView. The worker is executed only upon explicit user action. **Worker isolation is not a general-purpose OS/kernel sandbox**. Browser and WebView capability tests are required, and native Flutter Android/iOS have a **separate Dart isolate implementation** with its own security gates. This WebView Worker is not the native engine; see [SIGNED_WASM_MOBILE.md](SIGNED_WASM_MOBILE.md). exDesktop `.plugin`, `.elyx`, `.eaf`, Python, arbitrary JS, native libraries and payment/Premium bypasses are not loaded. `.plugin`, `.elyx` and `.eaf` are not stored.
 
 This is a different execution surface from `scripts/signed_wasm_runtime.mjs`: the latter launches a Node child process on desktop. The UI now uses a first-party Web Worker and browser WebCrypto, so the UI does **not** depend on a separately installed Node runtime.
 

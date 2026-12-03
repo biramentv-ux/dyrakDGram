@@ -24,7 +24,7 @@ Use **Отнеми разрешението**, **Блокирай издател
 
 ## Implementation boundaries
 
-The isolate is within the Flutter process, **not a separate operating system sandbox** with separate app entitlements or syscall policy. A malicious WebAssembly engine vulnerability could escape the interpreter. The WASD dependency is newer and must undergo source provenance and independent fuzzing/security review before production. No WASI/environment/filesystem imports can be requested by a plugin, and native Python/DLL/JAR/DYLIB/JS and exDesktop `.plugin`, `.elyx`, `.eaf` remain quarantined. Premium/Stars/payment bypasses remain forbidden.
+The isolate is within the Flutter process, **not a separate operating system sandbox** with separate app entitlements or syscall policy. A malicious WebAssembly engine vulnerability could escape the interpreter. The WASD dependency is newer and must undergo source provenance and independent fuzzing/security review before production. No WASI/environment/filesystem imports can be requested by a plugin, and native Python/DLL/JAR/DYLIB/JS and exDesktop `.plugin`, `.elyx`, `.eaf` are not accepted or stored. Premium/Stars/payment bypasses remain forbidden.
 
 Host-side app code and Flutter plugins have ordinary Android/iOS permissions; isolate-based execution does not change OS app permissions. A malicious guest with a vulnerability is not proven contained by the Dart isolate. Resource limits on Dart heap, isolate internals and interpreter recursion are not equivalent to a strict OS cgroup limit; the timeout guarantees only termination of the isolated computation by the host process.
 

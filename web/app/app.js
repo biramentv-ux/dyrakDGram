@@ -225,8 +225,6 @@ async function refreshProfiles() {
     profileSwitchPending = true;
     renderTemplates([]);
     renderPluginManager([]);
-    renderForeignPlugins([]);
-    $("foreign-plugin-import").disabled=true;
     $("template-import").disabled = true;
     authorization("authorizationStateWaitTdlibParameters");
     $("setup").hidden = true;
@@ -284,50 +282,6 @@ async function createProfile() {
 
 let templateExtensions = [];
 const pluginRegistry = new Map();
-
-
-/* A genuine .plugin/.elyx/.eaf inspector, NOT a Python executor.
- * Quarantined bytes are never exposed to Telegram/TDLib or loaded as code. */
-const foreignRegistry=new Map();
-function renderForeignPlugins(entries){
-  foreignRegistry.clear();
-  const selector=$("foreign-plugin-choice");
-  selector.replaceChildren();
-  for(const item of Array.isArray(entries)?entries:[]){
-    if(!item?.sha256 || item.execution_permitted!==false ||
-       item.status!=="quarantined") continue;
-    foreignRegistry.set(String(item.sha256),item);
-    const option=document.createElement("option");
-    option.value=String(item.sha256);
-    option.textContent=String(item.name||item.id)+" (."+String(item.format||"unknown")+")";
-    selector.append(option);
-  }
-  selector.disabled=foreignRegistry.size===0||profileSwitchPending;
-  if(foreignRegistry.size) selector.value=foreignRegistry.keys().next().value;
-  updateForeignSelected();
-}
-function updateForeignSelected(){
-  const entry=foreignRegistry.get($("foreign-plugin-choice").value);
-  $("foreign-plugin-remove").disabled=!entry||profileSwitchPending;
-  $("foreign-plugin-details").textContent=entry
-    ? String(entry.id)+" · v"+String(entry.version)+" · SHA256: "+String(entry.sha256)+
-      tr(" · КАРАНТИНА, изпълнение: ЗАБРАНЕНО")
-    : tr("Няма импортирани изпълними пакети.");
-}
-async function refreshForeignPlugins(){
-  if(profileSwitchPending||!window.__TAURI__?.tauri?.invoke) return;
-  const entries=await invoke("telegram_foreign_plugin_list");
-  renderForeignPlugins(entries);
-}
-async function removeForeignPlugin(){
-  if(profileSwitchPending) return;
-  const target=foreignRegistry.get($("foreign-plugin-choice").value);
-  if(!target || !confirm(tr("Да изтрия този карантинен пакет без изпълнение?"))) return;
-  try{
-    await invoke("telegram_foreign_plugin_remove",{sha256:target.sha256});
-    await refreshForeignPlugins();
-  }catch(err){toast(tr("Карантина: ")+String(err));}
-}
 
 // Native-only, user-authored restricted Python AST plugins.
 // No Telegram credentials or history are passed. No automatic sending.
@@ -2049,7 +2003,6 @@ async function boot() {
   });
   $("template-insert").addEventListener("click", insertTemplate);
   $("plugin-toggle").addEventListener("click", togglePlugin);
-  $("foreign-plugin-choice").addEventListener("change",updateForeignSelected);
   $("python-plugin-choice").addEventListener("change",()=>{clearPythonPreview();updatePythonSelected();});
   $("message").addEventListener("input",()=>{
     if (pythonDraftPreview && $("message").value !== pythonDraftPreview.input) clearPythonPreview();
@@ -2064,12 +2017,6 @@ async function boot() {
     catch (_) { $("python-plugin-status").textContent=tr("Неуспешен импорт на Python плъгин."); }
   });
   if (!window.__TAURI__?.tauri?.invoke) $("python-plugin-manager").hidden=true;
-  $("foreign-plugin-remove").addEventListener("click",removeForeignPlugin);
-  $("foreign-plugin-import").addEventListener("click",async()=>{
-    if(profileSwitchPending)return;
-    try{await invoke("telegram_foreign_plugin_import");}
-    catch(err){toast(tr("Карантина: ")+String(err));}
-  });
   $("plugin-manager-choice").addEventListener("change", updatePluginToggle);
   $("template-import").addEventListener("click", async () => {
     if (profileSwitchPending) return;
@@ -2138,15 +2085,6 @@ async function boot() {
   }
   await listen("telegram:event", (event) => eventReceived(event.payload));
   await listen("telegram:file-error", (event) => toast(tr("Файл: ") + String(event.payload)));
-  await listen("telegram:foreign-plugin",(event)=>{
-    if(profileSwitchPending)return;
-    if(event.payload?.ok){
-      toast(tr("Пакетът е поставен в карантина. Кодът НЕ се изпълнява."));
-      refreshForeignPlugins().catch(error=>toast(tr("Карантина: ")+error));
-    }else{
-      toast(tr("Отказан чужд плъгин: ")+String(event.payload?.error||tr("Невалиден пакет")));
-    }
-  });
   await listen("telegram:python-plugin", (event) => {
     if (profileSwitchPending) return;
     $("python-plugin-status").textContent = event.payload?.ok
@@ -2171,8 +2109,6 @@ async function boot() {
     await refreshProfiles();
     try { await refreshTemplates(); }
     catch (error) { toast(tr("Шаблони: ") + String(error)); }
-    try { await refreshForeignPlugins(); }
-    catch (error) { toast(tr("Карантина: ")+String(error)); }
     try { await refreshPythonPlugins(); }
     catch (_) { $("python-plugin-status").textContent=tr("Python плъгините не са достъпни."); }
     const status = await invoke("telegram_status");
