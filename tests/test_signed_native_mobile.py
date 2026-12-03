@@ -5,6 +5,7 @@ that a real APK/IPA has passed cryptographic verification.
 """
 import importlib
 import json
+import plistlib
 from pathlib import Path
 import struct
 import sys
@@ -109,7 +110,10 @@ class SignedMobileCandidateTests(unittest.TestCase):
         self.make_zip(self.ipa, {
             "Payload/Runner.app/Runner": magic,
             "Payload/Runner.app/embedded.mobileprovision": b"fixture",
-            "Payload/Runner.app/Frameworks/libtdjson.dylib": magic,
+            "Payload/Runner.app/Frameworks/libtdjson.framework/libtdjson": magic,
+            "Payload/Runner.app/Frameworks/libtdjson.framework/Info.plist": plistlib.dumps({
+                "CFBundlePackageType": "FMWK", "CFBundleExecutable": "libtdjson",
+            }),
         })
         from subprocess import CompletedProcess
         required = " ".join("0000 T _" + name + "\n" for name in
@@ -119,7 +123,7 @@ class SignedMobileCandidateTests(unittest.TestCase):
             if cmd[0] == "lipo":
                 return CompletedProcess(cmd, 0, stdout="arm64\n", stderr="")
             if cmd[0] == "nm":
-                self.assertIn("libtdjson.dylib", cmd[-1])
+                self.assertIn("libtdjson.framework/libtdjson", cmd[-1])
                 return CompletedProcess(cmd, 0, stdout=required, stderr="")
             if cmd[:2] == ["codesign", "-dv"]:
                 return CompletedProcess(cmd, 0,

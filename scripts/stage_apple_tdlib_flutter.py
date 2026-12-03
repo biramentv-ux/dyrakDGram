@@ -9,6 +9,8 @@ import argparse
 import hashlib
 import json
 import pathlib
+import plistlib
+import re
 import shutil
 import sys
 
@@ -28,23 +30,44 @@ def stage(source: pathlib.Path, mobile: pathlib.Path, plugin: pathlib.Path) -> N
     libraries = provenance.get("libraries", [])
     if len(libraries) != 2 or {x.get("platform") for x in libraries} != {"ios-device", "ios-simulator"}:
         raise ValueError("Both official device and simulator libraries are required")
-    for item in libraries:
-        path = source / item["platform"] / "libtdjson.dylib"
-        expected_hash = hashlib.sha256(path.read_bytes()).hexdigest()
-        if expected_hash != item.get("sha256"):
-            raise ValueError("Official native TDLib binary hash mismatch")
     framework = source / "libtdjson.xcframework"
-    if not (framework / "Info.plist").is_file() or framework.is_symlink():
+    if not framework.is_dir() or framework.is_symlink():
         raise ValueError("Missing genuine Apple XCFramework")
+    with (framework / "Info.plist").open("rb") as file:
+        variants = plistlib.load(file).get("AvailableLibraries")
+    if not isinstance(variants, list) or len(variants) != 2:
+        raise ValueError("Expected exactly two iOS XCFramework slices")
+    digests = {item["platform"]: item["sha256"] for item in libraries}
+    seen = set()
+    for entry in variants:
+        if not isinstance(entry, dict):
+            raise ValueError("Malformed iOS XCFramework slice")
+        identifier = entry.get("LibraryIdentifier")
+        variant = entry.get("SupportedPlatformVariant")
+        if (entry.get("SupportedPlatform") != "ios" or
+            variant not in (None, "simulator") or
+            entry.get("LibraryPath") != "libtdjson.framework" or
+            not isinstance(identifier, str) or
+            not re.fullmatch(r"[a-zA-Z0-9_-]+", identifier)):
+            raise ValueError("Unexpected iOS XCFramework slice metadata")
+        platform = "ios-simulator" if variant == "simulator" else "ios-device"
+        if platform in seen:
+            raise ValueError("Duplicate iOS XCFramework slice")
+        seen.add(platform)
+        relative = pathlib.Path("libtdjson.framework/libtdjson")
+        for path in (source / platform / relative, framework / identifier / relative):
+            if (not path.is_file() or path.resolve(strict=True) != path or
+                hashlib.sha256(path.read_bytes()).hexdigest() != digests[platform]):
+                raise ValueError("Official native TDLib binary hash mismatch")
     target = plugin / "ios/Frameworks/libtdjson.xcframework"
     if target.exists() or target.is_symlink():
         raise ValueError("Refusing to overwrite an existing TDLib XCFramework")
-    target.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copytree(framework, target, symlinks=False)
     pubspec = mobile / "pubspec.yaml"
     original = pubspec.read_text(encoding="utf8")
     if original.splitlines().count("dependencies:") != 1 or "dyrak_tdlib_native" in original:
         raise ValueError("Cannot safely add local linker plugin to mobile/pubspec.yaml")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copytree(framework, target, symlinks=False)
     pubspec.write_text(
         original.replace(
             "dependencies:\n",
@@ -66,7 +89,7 @@ def main() -> int:
     try:
         stage(args.source, args.mobile.resolve(), args.plugin.resolve())
         return 0
-    except (ValueError, OSError, KeyError, TypeError, json.JSONDecodeError) as error:
+    except (ValueError, OSError, KeyError, TypeError, AttributeError, json.JSONDecodeError) as error:
         print("Native Apple TDLib staging REFUSED:", type(error).__name__, str(error),file=sys.stderr)
         return 1
 

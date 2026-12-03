@@ -1,27 +1,37 @@
+import Darwin
 import Flutter
 import Foundation
 
-// Declaring this import forces the native JSON API into the Runner dynamic
-// link graph. Dart's DynamicLibrary.process() then resolves the real symbol.
-// The plugin is not a network proxy and does not request login credentials.
-@_silgen_name("td_execute")
-private func td_execute(_ request: UnsafePointer<CChar>) -> UnsafePointer<CChar>?
-
 public final class DyrakTdlibNativePlugin: NSObject, FlutterPlugin {
+  private typealias Execute = @convention(c) (UnsafePointer<CChar>) -> UnsafePointer<CChar>?
+
+  // Dart resolves TDLib through DynamicLibrary.process(). Keep the verified
+  // app-bundled image loaded and its C exports visible for the process lifetime.
+  private static let library: UnsafeMutableRawPointer? = {
+    guard let frameworks = Bundle.main.privateFrameworksURL else { return nil }
+    let binary = frameworks.appendingPathComponent("libtdjson.framework/libtdjson")
+    return dlopen(binary.path, RTLD_NOW | RTLD_GLOBAL)
+  }()
+
   public static func register(with registrar: FlutterPluginRegistrar) {
+    _ = library
     let channel = FlutterMethodChannel(
       name: "dyrakdgram/native_tdlib", binaryMessenger: registrar.messenger())
     registrar.addMethodCallDelegate(DyrakTdlibNativePlugin(), channel: channel)
   }
 
   public func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
-    if call.method == "verifyNativeTdlib" {
-      // Synchronous harmless introspection; no phone, API key or session.
-      let available = "{\"@type\":\"getOption\",\"name\":\"version\"}"
-        .withCString { td_execute($0) != nil }
-      result(available)
-    } else {
+    guard call.method == "verifyNativeTdlib" else {
       result(FlutterMethodNotImplemented)
+      return
     }
+    guard let library = Self.library, let symbol = dlsym(library, "td_execute") else {
+      result(false)
+      return
+    }
+    let execute = unsafeBitCast(symbol, to: Execute.self)
+    let available = "{\"@type\":\"getOption\",\"name\":\"version\"}"
+      .withCString { execute($0) != nil }
+    result(available)
   }
 }

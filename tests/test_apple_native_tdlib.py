@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 import importlib.util
 import json
+import plistlib
 from pathlib import Path
 import shutil
 import tempfile
@@ -68,11 +69,23 @@ class AppleNativeSafetyTests(unittest.TestCase):
 
     def fixture(self, root: Path):
         source = root / "source"
-        for folder in ("ios-device", "ios-simulator"):
-            (source / folder).mkdir(parents=True)
-            (source / folder / "libtdjson.dylib").write_bytes(b"MachO test fixture - not real binary")
-        (source / "libtdjson.xcframework").mkdir()
-        (source / "libtdjson.xcframework/Info.plist").write_text("test fixture")
+        variants = []
+        for folder, identifier in (("ios-device", "ios-arm64"),
+                                   ("ios-simulator", "ios-arm64_x86_64-simulator")):
+            bundle = Path("libtdjson.framework/libtdjson")
+            original = source / folder / bundle
+            original.parent.mkdir(parents=True)
+            original.write_bytes(f"synthetic {folder} fixture".encode())
+            payload = source / "libtdjson.xcframework" / identifier / bundle
+            payload.parent.mkdir(parents=True)
+            shutil.copyfile(original, payload)
+            variant = {"LibraryIdentifier": identifier, "LibraryPath": "libtdjson.framework",
+                       "SupportedPlatform": "ios"}
+            if folder == "ios-simulator":
+                variant["SupportedPlatformVariant"] = "simulator"
+            variants.append(variant)
+        with (source / "libtdjson.xcframework/Info.plist").open("wb") as file:
+            plistlib.dump({"AvailableLibraries": variants}, file)
         lock = json.loads((ROOT / "mobile/native/tdlib.lock.json").read_text())
         (root / "mobile/native").mkdir(parents=True)
         (root / "mobile/native/tdlib.lock.json").write_text(json.dumps(lock))
@@ -84,7 +97,7 @@ class AppleNativeSafetyTests(unittest.TestCase):
             "production_release_approved": False, "apple_signed": False,
             "libraries": [
                 {"platform": p, "sha256": hashlib.sha256(
-                    (source / p / "libtdjson.dylib").read_bytes()).hexdigest()}
+                    (source / p / "libtdjson.framework/libtdjson").read_bytes()).hexdigest()}
                 for p in ("ios-device", "ios-simulator")
             ]
         }
@@ -101,9 +114,18 @@ class AppleNativeSafetyTests(unittest.TestCase):
                 stager.stage(source, mobile, plugin)
         with tempfile.TemporaryDirectory() as temp:
             source, mobile, plugin = self.fixture(Path(temp))
-            (source / "ios-device/libtdjson.dylib").write_bytes(b"attacker-controlled binary")
+            packaged = (source / "libtdjson.xcframework/ios-arm64"
+                        / "libtdjson.framework/libtdjson")
+            packaged.write_bytes(b"wrong embedded binary")
             with self.assertRaisesRegex(ValueError, "hash mismatch"):
                 stager.stage(source, mobile, plugin)
+
+    def test_framework_install_name_and_otool_header(self):
+        audit.check_dependencies(
+            "libtdjson.framework/libtdjson (architecture arm64):\n"
+            "\t@rpath/libtdjson.framework/libtdjson (compatibility version 1.0.0)\n"
+            "\t/usr/lib/libz.1.dylib (compatibility version 1.0.0)\n"
+        )
 
     def test_build_script_pins_official_git_tree_and_denies_ship_claims(self):
         script = (ROOT / "scripts/build_official_tdlib_apple.sh").read_text()
@@ -112,6 +134,8 @@ class AppleNativeSafetyTests(unittest.TestCase):
         self.assertIn("git -C", script)
         self.assertIn("make OpenSSL-iOS OpenSSL-iOS-simulator", script)
         self.assertIn("xcodebuild -create-xcframework", script)
+        self.assertIn('-framework "$OUTPUT/ios-device/libtdjson.framework"', script)
+        self.assertNotIn('-library "$OUTPUT/ios-device/', script)
         self.assertIn("tdlib_native_smoke.py", script)
         self.assertNotIn("readarray ", script)  # Apple's system Bash is 3.2
         self.assertNotIn("security import", script)

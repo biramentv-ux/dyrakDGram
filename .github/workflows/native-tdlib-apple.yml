@@ -163,7 +163,7 @@ jobs:
           set -euo pipefail
           app="mobile/build/ios/iphonesimulator/Runner.app"
           test -s "$app/Runner"
-          library="$app/Frameworks/libtdjson.dylib"
+          library="$app/Frameworks/libtdjson.framework/libtdjson"
           test -s "$library"
           python3 scripts/verify_apple_tdlib.py --library "$library" --platform ios-simulator
           echo "::notice::Real official TDLib Mach-O is embedded in iOS Simulator Runner.app."
@@ -202,9 +202,9 @@ jobs:
           app="$archive/Products/Applications/Runner.app"
           test -s "$app/Runner"
           test -s "$app/Info.plist"
-          test -s "$app/Frameworks/libtdjson.dylib"
+          test -s "$app/Frameworks/libtdjson.framework/libtdjson"
           python3 scripts/verify_apple_tdlib.py \
-            --library "$app/Frameworks/libtdjson.dylib" --platform ios-device
+            --library "$app/Frameworks/libtdjson.framework/libtdjson" --platform ios-device
           echo "IOS_XCODE_ARCHIVE=$archive" >> "$GITHUB_ENV"
           echo "::notice::Native Xcode .xcarchive contains verified device TDLib, but has NO Apple provisioning/signature and is NOT an IPA."
       - name: Validate device-targeted library and package both iOS .app files
@@ -214,9 +214,9 @@ jobs:
           simulator="mobile/build/ios/iphonesimulator/Runner.app"
           device="mobile/build/ios/iphoneos/Runner.app"
           test -s "$device/Runner"
-          test -s "$device/Frameworks/libtdjson.dylib"
+          test -s "$device/Frameworks/libtdjson.framework/libtdjson"
           python3 scripts/verify_apple_tdlib.py \
-            --library "$device/Frameworks/libtdjson.dylib" --platform ios-device
+            --library "$device/Frameworks/libtdjson.framework/libtdjson" --platform ios-device
           mkdir -p release-native-ios
           ditto -c -k --sequesterRsrc --keepParent "$simulator" \
             "release-native-ios/dyrakDGram-ios-simulator-TDLib-${GITHUB_SHA:0:12}-NOT-SIGNED-NO-REAL-ACCOUNT.zip"

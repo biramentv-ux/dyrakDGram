@@ -28,7 +28,7 @@ def check_dependencies(output: str) -> None:
     # EVERY architecture, not just the first line. Those absolute file paths
     # describe the file being inspected, not a dylib it depends upon.
     # Do not skip actual absolute dependency lines with compatibility versions.
-    headers = re.compile(r"^.+\.dylib(?: \(architecture [A-Za-z0-9_-]+\))?:$")
+    headers = re.compile(r"^(?:.+\.dylib|.*libtdjson\.framework/libtdjson)(?: \(architecture [A-Za-z0-9_-]+\))?:$")
     saw_header = False
     for line in output.splitlines():
         stripped = line.strip()
@@ -79,8 +79,8 @@ def provenance(lock_file: pathlib.Path, root: pathlib.Path, platform: str) -> di
         or not re.fullmatch(r"[a-f0-9]{40}", source["git_tree"])):
         raise ValueError("Unpinned or unexpected TDLib source")
     paths = {"macos": [("libtdjson.dylib", "macos")],
-             "ios": [("ios-device/libtdjson.dylib", "ios-device"),
-                     ("ios-simulator/libtdjson.dylib", "ios-simulator")]}
+             "ios": [("ios-device/libtdjson.framework/libtdjson", "ios-device"),
+                     ("ios-simulator/libtdjson.framework/libtdjson", "ios-simulator")]}
     if platform not in paths:
         raise ValueError("Unknown Apple build profile")
     libs = [verify_library(root / file, target) for file, target in paths[platform]]

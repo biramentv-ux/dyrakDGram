@@ -75,6 +75,7 @@ class NativeClientMatrixTests(unittest.TestCase):
                          "flutter build apk --debug",
                          "integration_test/android_native_tdlib_test.dart",
                          "reactivecircus/android-emulator-runner@v2",
+                         "test -c /dev/kvm", "disable-linux-hw-accel: false",
                          "stage_android_tdlib.py",
                          "mobile_tdlib_audit.py",
                          "SHA256SUMS", "upload-artifact@v4"):
