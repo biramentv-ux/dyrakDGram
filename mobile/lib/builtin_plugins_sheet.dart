@@ -70,7 +70,7 @@ class _BuiltinPluginsSheetState extends State<BuiltinPluginsSheet> {
        ('legacy-013','stats'),('legacy-082','emoji'),('legacy-098','calc')
      ])
        SwitchListTile(
-         key:Key('builtin-grant-'+item.$1),title:Text(_t(item.$2)),
+         key:Key('builtin-grant-${item.$1}'),title:Text(_t(item.$2)),
          value:ready&&enabled(item.$1),
          onChanged:ready?(value)=>_grant(item.$1,value):null),
      if(ready&&enabled('legacy-011'))...[
@@ -106,7 +106,7 @@ class _BuiltinPluginsSheetState extends State<BuiltinPluginsSheet> {
      if(ready&&enabled('legacy-082'))
        Wrap(spacing:4,children:[
         for(var i=0;i<BuiltinPlugins.emoji.length;i++)
-         OutlinedButton(key:Key('builtin-emoji-'+i.toString()),
+         OutlinedButton(key:Key('builtin-emoji-$i'),
           onPressed:()=>_insert(BuiltinPlugins.selectEmoji(i)),
           child:Text(BuiltinPlugins.emoji[i])),
        ]),
@@ -129,17 +129,17 @@ class _BuiltinPluginsSheetState extends State<BuiltinPluginsSheet> {
        ],
      ],
      if(ready&&filtered!=null)...[
-      Text(_t('sample')+' ('+filtered!.length.toString()+')'),
+      Text('${_t('sample')} (${filtered!.length})'),
       if(filtered!.isEmpty)Text(_t('empty')),
       for(final row in filtered!)ListTile(
-       key:Key('builtin-result-'+row.id.toString()),
+       key:Key('builtin-result-${row.id}'),
        title:Text(row.text),subtitle:Text(_t(row.outgoing?'outgoing':'incoming'))),
      ],
      if(ready&&statistics!=null)
-       Text(_t('sample')+' · '+_t('total')+': '+statistics!.loaded.toString()+
-        ' · '+_t('incoming')+': '+statistics!.incoming.toString()+
-        ' · '+_t('outgoing')+': '+statistics!.outgoing.toString()+
-        ' · '+_t('with')+': '+statistics!.withText.toString(),
+       Text('${_t('sample')} · ${_t('total')}: ${statistics!.loaded} · '
+         '${_t('incoming')}: ${statistics!.incoming} · '
+         '${_t('outgoing')}: ${statistics!.outgoing} · '
+         '${_t('with')}: ${statistics!.withText}',
         key:const Key('builtin-stats-result')),
      if(error!=null)Text(error!,key:const Key('builtin-error')),
     ]),
