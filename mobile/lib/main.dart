@@ -1133,7 +1133,9 @@ class _ChatScreenState extends State<ChatScreen> {
     );
     if (!mounted || inserted == null ||
         !widget.controller.builtinAllowed(widget.chatId) ||
-        _composer.text != snapshot) return;
+        _composer.text != snapshot) {
+      return;
+    }
     try {
       final draft = BuiltinPlugins.composeDraft(snapshot, inserted);
       setState(() {
@@ -1142,8 +1144,10 @@ class _ChatScreenState extends State<ChatScreen> {
       });
       // Normal composer handles the optional subsequent Telegram send.
     } on FormatException {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Черновата надвишава 4096 символа.')));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Черновата надвишава 4096 символа.')));
+      }
     }
   }
 
