@@ -78,75 +78,7 @@ class BuiltinPlugins {
       final text = body is Map ? body['text'] : null;
       final rawId = item['id'];
       final id = rawId is int ? rawId :
-          rawId is String && RegExp(r'^[1-9][0-9]{0,18}
-      if (text is! String || text.length > 8192 || id is! int || id <= 0 ||
-          item['is_outgoing'] is! bool) {
-        continue;
-      }
-      final date = item['date'];
-      rows.add(LoadedPluginText(id,
-          date is int && date > 0 ? date : 0,
-          text.runes.length > 4096 ? String.fromCharCodes(text.runes.take(4096)) : text,
-          item['is_outgoing'] as bool));
-    }
-    rows.sort((a, b) {
-      final time = a.date.compareTo(b.date);
-      return time != 0 ? time : a.id.compareTo(b.id);
-    });
-    return rows.length <= 500 ? rows : rows.sublist(rows.length - 500);
-  }
-
-  static List<LoadedPluginText> filter(List<LoadedPluginText> input,
-      {String query = '', String direction = 'all'}) {
-    if (query.runes.length > 100 ||
-        !const ['all', 'incoming', 'outgoing'].contains(direction)) {
-      throw const FormatException('Invalid local filter');
-    }
-    final match = query.trim().toLowerCase();
-    return input.where((row) =>
-        (direction == 'all' || row.outgoing == (direction == 'outgoing')) &&
-        (match.isEmpty || row.text.toLowerCase().contains(match))).take(100).toList();
-  }
-
-  static LoadedPluginStats stats(List<LoadedPluginText> input) {
-    final outgoing = input.where((row) => row.outgoing).length;
-    return LoadedPluginStats(input.length, input.length - outgoing, outgoing,
-        input.where((row) => row.text.trim().isNotEmpty).length);
-  }
-
-  // Intentionally *not* eval, dart:mirrors, VM scripting or a network API.
-  // Exactly two bounded signed operands and one binary arithmetic operator.
-  static String calculate(String expression) {
-    if (expression.runes.length > 80) {
-      throw const FormatException('Expression too long');
-    }
-    final pattern = RegExp(
-      r'^\s*(-?\d{1,12}(?:\.\d{1,6})?)\s*([+\-*/])\s*(-?\d{1,12}(?:\.\d{1,6})?)\s*$');
-    final m = pattern.firstMatch(expression);
-    if (m == null) throw const FormatException('Use e.g. 12 * 3');
-    final a = double.parse(m.group(1)!);
-    final b = double.parse(m.group(3)!);
-    final op = m.group(2);
-    final double value;
-    switch (op) {
-      case '+': value = a + b;
-      case '-': value = a - b;
-      case '*': value = a * b;
-      case '/':
-        if (b == 0) throw const FormatException('Division by zero');
-        value = a / b;
-      default: throw const FormatException('Unsupported operator');
-    }
-    if (!value.isFinite || value.abs() > 9999999999999) {
-      throw const FormatException('Result out of range');
-    }
-    if (value.abs() < 0.0000005) return '0';
-    var result = value.toStringAsFixed(6);
-    result = result.replaceFirst(RegExp(r'0+$'), '').replaceFirst(RegExp(r'\.$'), '');
-    return result;
-  }
-}
-).hasMatch(rawId)
+          rawId is String && RegExp(r'^[1-9][0-9]{0,18}$').hasMatch(rawId)
               ? int.tryParse(rawId) : null;
       if (text is! String || text.length > 8192 || id is! int || id <= 0 ||
           item['is_outgoing'] is! bool) {
