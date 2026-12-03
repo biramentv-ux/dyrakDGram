@@ -16,6 +16,7 @@ import 'message_schedule.dart';
 import 'ghost_journal.dart';
 import 'encrypted_ghost_vault.dart';
 import 'signed_wasm_plugins.dart';
+import 'builtin_plugins.dart';
 
 abstract class DatabaseKeyStore {
   Future<String?> read(String key);
@@ -60,6 +61,27 @@ class TelegramController extends ChangeNotifier {
   }
 
   final TdTransport transport;
+  final BuiltinPlugins builtins = BuiltinPlugins();
+  /// Built-ins never see Telegram tokens and are limited to the currently
+  /// selected ordinary, non-protected chat after verified account login.
+  bool builtinAllowed(String chatId) {
+    final chat = chats[chatId];
+    final type = chat?['type'];
+    return authorizationState == 'authorizationStateReady' &&
+        _pluginAccount != null && !streamerMask &&
+        activeChatId == chatId && chat != null &&
+        chat['has_protected_content'] != true &&
+        !(type is Map && type['@type'] == 'chatTypeSecret');
+  }
+  List<LoadedPluginText> builtinLoadedText(String chatId) {
+    if (!builtinAllowed(chatId)) return const [];
+    return BuiltinPlugins.loadedText(messages[chatId] ?? const []);
+  }
+  void setBuiltinEnabled(String chatId, String id, bool enabled) {
+    if (!builtinAllowed(chatId)) throw StateError('Chat not authorized');
+    builtins.setEnabled(id, enabled);
+    notifyListeners();
+  }
   final TemplateExtensions templateExtensions = TemplateExtensions();
   final ForeignQuarantine foreignQuarantine = ForeignQuarantine();
   final SignedWasmPlugins signedWasm = SignedWasmPlugins(
@@ -232,7 +254,10 @@ class TelegramController extends ChangeNotifier {
   }
   void setStreamerMask(bool value) {
     streamerMask = value;
-    if (value) clearGlobalSearch();
+    if (value) {
+      clearGlobalSearch();
+      builtins.reset();
+    }
     notifyListeners();
   }
   void setUnreadOnly(bool value) {
@@ -342,6 +367,7 @@ class TelegramController extends ChangeNotifier {
     templateExtensions.clear();
     foreignQuarantine.clear();
     signedWasm.reset();
+    builtins.reset();
     _pluginAccount = null;
     _pluginRoot = base;
     _pluginEnvironment = environment;
@@ -974,6 +1000,7 @@ class TelegramController extends ChangeNotifier {
   void logOut() {
     _draftTimer?.cancel();
     signedWasm.reset();
+    builtins.reset();
     encryptedVault.lock();
     ghostAccountId = null;
     _sessionGhostArchive = false;
@@ -1080,6 +1107,7 @@ class TelegramController extends ChangeNotifier {
           templateExtensions.clear();
           foreignQuarantine.clear();
           signedWasm.reset();
+          builtins.reset();
           activeChatId = null;
           pendingReplyMessageId = null;
         }
@@ -1093,6 +1121,7 @@ class TelegramController extends ChangeNotifier {
             templateExtensions.clear();
             foreignQuarantine.clear();
             signedWasm.reset();
+            builtins.reset();
             _pluginAccount = null;
             transport.send({
               '@type': 'getMe',
@@ -1357,6 +1386,7 @@ class TelegramController extends ChangeNotifier {
     encryptedVault.lock();
     ghostJournal.setEnabled(false);
     signedWasm.reset();
+    builtins.reset();
     await _subscription?.cancel();
     await transport.stop();
   }
