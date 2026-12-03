@@ -1098,6 +1098,7 @@ function openChat(chat) {
       window.DyrakBuiltInPlugins?.noteChatChange();
       clearPythonPreview();
       activeChat = chat.id;
+      window.DyrakBuiltInPlugins?.refresh();
       activeThreadId = 0;
       topicCache = [];
       renderTopics([]);
