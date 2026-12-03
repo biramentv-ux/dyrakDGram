@@ -3,6 +3,7 @@ import {
   BUILTIN_STAGE1,QUICK_REPLIES,EMOJI_SET,selectLocale,
   quickReply,selectEmoji,filterLoadedMessages,summarizeLoadedMessages
 } from "./builtin_plugins_core.js";
+import {calculateBasic} from "./builtin_calculator.js";
 
 const languages={
   bg:{heading:"🧩 Вградени плъгини · Етап 1",hint:"Работят само с текущо заредени, незасекретени данни. Изключени са по подразбиране. Нищо не се изпраща автоматично.",
@@ -13,7 +14,8 @@ const languages={
     added:"Добавено само в черновата. Изпращането е ръчно.",tooLong:"Черновата не побира текста.",
     results:"Съвпадения в заредените съобщения",sample:"Извадка от заредената история (не от целия разговор)",
     count:"Заредени",from:"Получени",to:"Изпратени",texts:"С текст",
-    noHistory:"Този чат няма заредени достъпни текстови съобщения."},
+    noHistory:"Този чат няма заредени достъпни текстови съобщения.",
+    calc:"Калкулатор",calculate:"Изчисли",expression:"Израз, например 12 * 3",bad:"Невалиден израз"},
   en:{heading:"🧩 Built-in plugins · Stage 1",hint:"Only currently loaded, non-secret data. Off by default. Never auto-send.",
     titles:["Quick replies","Message filtering","Message statistics","Emoji picker"],
     insert:"Insert into draft",filter:"Filter",stats:"Show statistics",
@@ -22,7 +24,8 @@ const languages={
     added:"Inserted into draft only. Sending is manual.",tooLong:"Draft exceeds the limit.",
     results:"Matches among loaded messages",sample:"Sample of loaded history (not the whole chat)",
     count:"Loaded",from:"Incoming",to:"Outgoing",texts:"With text",
-    noHistory:"No accessible loaded text messages in this chat."},
+    noHistory:"No accessible loaded text messages in this chat.",
+    calc:"Calculator",calculate:"Calculate",expression:"Expression, e.g. 12 * 3",bad:"Invalid expression"},
   ru:{heading:"🧩 Встроенные плагины · Этап 1",hint:"Только загруженные несекретные данные. По умолчанию выключены. Без автоотправки.",
     titles:["Быстрые ответы","Фильтр сообщений","Статистика сообщений","Эмодзи"],
     insert:"Вставить в черновик",filter:"Фильтровать",stats:"Показать статистику",
@@ -31,7 +34,8 @@ const languages={
     added:"Только вставлено в черновик. Отправка вручную.",tooLong:"Превышен размер черновика.",
     results:"Совпадения в загруженных сообщениях",sample:"Выборка загруженной истории (не весь чат)",
     count:"Загружено",from:"Входящие",to:"Исходящие",texts:"С текстом",
-    noHistory:"Нет доступных загруженных текстов."}
+    noHistory:"Нет доступных загруженных текстов.",
+    calc:"Калькулятор",calculate:"Вычислить",expression:"Выражение, например 12 * 3",bad:"Неверное выражение"}
 };
 function locale() {return selectLocale(window.DyrakI18n?.locale);}
 const lang=()=>languages[locale()];
@@ -46,11 +50,13 @@ export function mountBuiltins(){
     results.replaceChildren();
     byId("builtin-filter-query").value="";
     status.textContent="";
+    byId("builtin-calc-result").textContent="";
+    byId("builtin-calc-insert").disabled=true;
   }
   function allowed(id){return enabled.has(id)&&ctx()?.available()===true;}
   function refresh(){
     const available=ctx()?.available()===true;
-    for(const entry of BUILTIN_STAGE1) {
+    for(const entry of [...BUILTIN_STAGE1,{id:"legacy-098"}]) {
       const field=byId("builtin-enable-"+entry.id.slice(-3));
       field.checked=enabled.has(entry.id);
       field.disabled=!available;
@@ -58,6 +64,8 @@ export function mountBuiltins(){
     byId("builtin-reply-apply").disabled=!allowed("legacy-011");
     byId("builtin-filter-apply").disabled=!allowed("legacy-012");
     byId("builtin-stats-apply").disabled=!allowed("legacy-013");
+    byId("builtin-calc-apply").disabled=!allowed("legacy-098");
+    byId("builtin-calc-insert").disabled=!allowed("legacy-098") || !byId("builtin-calc-result").textContent;
     for(const button of byId("builtin-emoji-grid").querySelectorAll("button"))
       button.disabled=!allowed("legacy-082");
     if(!available)results.replaceChildren();
@@ -75,6 +83,11 @@ export function mountBuiltins(){
     byId("builtin-reply-apply").textContent=words.insert;
     byId("builtin-filter-apply").textContent=words.filter;
     byId("builtin-stats-apply").textContent=words.stats;
+    byId("builtin-label-098").textContent=words.calc;
+    byId("builtin-calc-caption").textContent=words.expression;
+    byId("builtin-calc-expression").setAttribute("aria-label",words.expression);
+    byId("builtin-calc-apply").textContent=words.calculate;
+    byId("builtin-calc-insert").textContent=words.insert;
     byId("builtin-filter-query").placeholder=words.query;
     byId("builtin-filter-query").setAttribute("aria-label",words.query);
     const fields=["all","incoming","outgoing"];
@@ -99,7 +112,7 @@ export function mountBuiltins(){
       status.textContent=lang().added;
     }catch{status.textContent=lang().tooLong;}
   }
-  BUILTIN_STAGE1.forEach((plugin)=>{
+  [...BUILTIN_STAGE1,{id:"legacy-098"}].forEach((plugin)=>{
     const field=byId("builtin-enable-"+plugin.id.slice(-3));
     field.addEventListener("change",()=>{
       if(ctx()?.available()!==true){field.checked=false;return;}
@@ -143,6 +156,28 @@ export function mountBuiltins(){
       " · "+lang().sample;
     results.append(p);
     status.textContent=s.loaded?lang().sample:lang().noHistory;
+  });
+  const expr=byId("builtin-calc-expression");
+  const calculate=()=>{
+    byId("builtin-calc-result").textContent="";
+    byId("builtin-calc-insert").disabled=true;
+    if(!allowed("legacy-098")) {status.textContent=lang().restricted;return;}
+    try{
+      const answer=calculateBasic(expr.value);
+      byId("builtin-calc-result").textContent=answer;
+      byId("builtin-calc-insert").disabled=false;
+      status.textContent="";
+    }catch{status.textContent=lang().bad;}
+  };
+  expr.addEventListener("input",()=>{
+    byId("builtin-calc-result").textContent="";
+    byId("builtin-calc-insert").disabled=true;
+  });
+  byId("builtin-calc-apply").addEventListener("click",calculate);
+  byId("builtin-calc-insert").addEventListener("click",()=>{
+    if(!allowed("legacy-098"))return;
+    const value=byId("builtin-calc-result").textContent;
+    if(value)addToDraft(value,"legacy-098");
   });
   const emojis=byId("builtin-emoji-grid");
   EMOJI_SET.forEach((emoji,index)=>{

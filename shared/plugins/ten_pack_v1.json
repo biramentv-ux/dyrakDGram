@@ -1,0 +1,126 @@
+{
+  "schema_version": 1,
+  "package_id": "dyrakdgram.trusted.ten-pack.v1",
+  "source_catalog": "shared/plugins/legacy_catalog.json",
+  "package_type": "first_party_builtin_source",
+  "autoload": false,
+  "default_enabled": false,
+  "requires_authorized_normal_chat": true,
+  "requires_user_opt_in_per_item": true,
+  "persist_user_content": false,
+  "signed_release_verified": false,
+  "physical_device_verified": false,
+  "plugin_count": 10,
+  "entries": [
+    {
+      "id": "legacy-017",
+      "name": "Dark mode",
+      "permission": "ui.appearance.local",
+      "scope": "session-only theme override",
+      "web_module": "web/app/ten_pack_ui.js",
+      "flutter_module": "mobile/lib/ten_pack_sheet.dart",
+      "android_status": "source_implemented_unverified",
+      "ios_status": "source_implemented_unverified",
+      "web_status": "source_implemented_unverified"
+    },
+    {
+      "id": "legacy-018",
+      "name": "Theme customizer",
+      "permission": "ui.appearance.local",
+      "scope": "three built-in accent palettes",
+      "web_module": "web/app/ten_pack_ui.js",
+      "flutter_module": "mobile/lib/ten_pack_sheet.dart",
+      "android_status": "source_implemented_unverified",
+      "ios_status": "source_implemented_unverified",
+      "web_status": "source_implemented_unverified"
+    },
+    {
+      "id": "legacy-019",
+      "name": "Notification manager",
+      "permission": "telegram.chat.mute.explicit",
+      "scope": "user-triggered current-chat mute and browser notification setting",
+      "web_module": "web/app/ten_pack_ui.js",
+      "flutter_module": "mobile/lib/ten_pack_sheet.dart",
+      "android_status": "source_implemented_unverified",
+      "ios_status": "source_implemented_unverified",
+      "web_status": "source_implemented_unverified"
+    },
+    {
+      "id": "legacy-020",
+      "name": "Power saving",
+      "permission": "ui.reduce_motion.local",
+      "scope": "disable UI transitions/animations only",
+      "web_module": "web/app/ten_pack_ui.js",
+      "flutter_module": "mobile/lib/ten_pack_sheet.dart",
+      "android_status": "source_implemented_unverified",
+      "ios_status": "source_implemented_unverified",
+      "web_status": "source_implemented_unverified"
+    },
+    {
+      "id": "legacy-022",
+      "name": "Performance monitor",
+      "permission": "ui.counters.local",
+      "scope": "visible or loaded UI messages and session elapsed time",
+      "web_module": "web/app/ten_pack_ui.js",
+      "flutter_module": "mobile/lib/ten_pack_sheet.dart",
+      "android_status": "source_implemented_unverified",
+      "ios_status": "source_implemented_unverified",
+      "web_status": "source_implemented_unverified"
+    },
+    {
+      "id": "legacy-026",
+      "name": "Quick launch",
+      "permission": "telegram.saved_messages.open.explicit",
+      "scope": "user-triggered Saved Messages navigation",
+      "web_module": "web/app/ten_pack_ui.js",
+      "flutter_module": "mobile/lib/ten_pack_sheet.dart",
+      "android_status": "source_implemented_unverified",
+      "ios_status": "source_implemented_unverified",
+      "web_status": "source_implemented_unverified"
+    },
+    {
+      "id": "legacy-042",
+      "name": "Task manager",
+      "permission": "session.tasks.local",
+      "scope": "in-memory tasks; 32 maximum",
+      "web_module": "web/app/ten_pack_ui.js",
+      "flutter_module": "mobile/lib/ten_pack_sheet.dart",
+      "android_status": "source_implemented_unverified",
+      "ios_status": "source_implemented_unverified",
+      "web_status": "source_implemented_unverified"
+    },
+    {
+      "id": "legacy-043",
+      "name": "Note taking",
+      "permission": "session.notes.local",
+      "scope": "in-memory notes; 16 maximum",
+      "web_module": "web/app/ten_pack_ui.js",
+      "flutter_module": "mobile/lib/ten_pack_sheet.dart",
+      "android_status": "source_implemented_unverified",
+      "ios_status": "source_implemented_unverified",
+      "web_status": "source_implemented_unverified"
+    },
+    {
+      "id": "legacy-097",
+      "name": "Flashcards",
+      "permission": "session.flashcards.local",
+      "scope": "in-memory Q/A; 20 maximum",
+      "web_module": "web/app/ten_pack_ui.js",
+      "flutter_module": "mobile/lib/ten_pack_sheet.dart",
+      "android_status": "source_implemented_unverified",
+      "ios_status": "source_implemented_unverified",
+      "web_status": "source_implemented_unverified"
+    },
+    {
+      "id": "legacy-099",
+      "name": "Unit converter",
+      "permission": "math.unit_conversion.local",
+      "scope": "metric/imperial temperature, weight and distance",
+      "web_module": "web/app/ten_pack_ui.js",
+      "flutter_module": "mobile/lib/ten_pack_sheet.dart",
+      "android_status": "source_implemented_unverified",
+      "ios_status": "source_implemented_unverified",
+      "web_status": "source_implemented_unverified"
+    }
+  ]
+}

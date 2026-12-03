@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
-import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -16,6 +15,8 @@ import 'message_schedule.dart';
 import 'ghost_journal.dart';
 import 'encrypted_ghost_vault.dart';
 import 'signed_wasm_plugins.dart';
+import 'builtin_plugins.dart';
+import 'ten_pack.dart';
 
 abstract class DatabaseKeyStore {
   Future<String?> read(String key);
@@ -60,6 +61,38 @@ class TelegramController extends ChangeNotifier {
   }
 
   final TdTransport transport;
+  final BuiltinPlugins builtins = BuiltinPlugins();
+  final TenPackStore tenPack = TenPackStore();
+  final ValueNotifier<int> tenPackThemeEpoch = ValueNotifier<int>(0);
+  void refreshTenPackTheme() {
+    tenPackThemeEpoch.value++;
+    notifyListeners();
+  }
+  void setTenPackEnabled(String chatId,String id,bool enabled) {
+    if(!builtinAllowed(chatId))throw StateError('Chat not authorized');
+    tenPack.setEnabled(id,enabled);
+    refreshTenPackTheme();
+  }
+  /// Built-ins never see Telegram tokens and are limited to the currently
+  /// selected ordinary, non-protected chat after verified account login.
+  bool builtinAllowed(String chatId) {
+    final chat = chats[chatId];
+    final type = chat?['type'];
+    return authorizationState == 'authorizationStateReady' &&
+        _pluginAccount != null && !streamerMask &&
+        activeChatId == chatId && chat != null &&
+        chat['has_protected_content'] != true &&
+        !(type is Map && type['@type'] == 'chatTypeSecret');
+  }
+  List<LoadedPluginText> builtinLoadedText(String chatId) {
+    if (!builtinAllowed(chatId)) return const [];
+    return BuiltinPlugins.loadedText(messages[chatId] ?? const []);
+  }
+  void setBuiltinEnabled(String chatId, String id, bool enabled) {
+    if (!builtinAllowed(chatId)) throw StateError('Chat not authorized');
+    builtins.setEnabled(id, enabled);
+    notifyListeners();
+  }
   final TemplateExtensions templateExtensions = TemplateExtensions();
   final ForeignQuarantine foreignQuarantine = ForeignQuarantine();
   final SignedWasmPlugins signedWasm = SignedWasmPlugins(
@@ -232,7 +265,12 @@ class TelegramController extends ChangeNotifier {
   }
   void setStreamerMask(bool value) {
     streamerMask = value;
-    if (value) clearGlobalSearch();
+    if (value) {
+      clearGlobalSearch();
+      builtins.reset();
+      tenPack.reset();
+      tenPackThemeEpoch.value++;
+    }
     notifyListeners();
   }
   void setUnreadOnly(bool value) {
@@ -342,6 +380,9 @@ class TelegramController extends ChangeNotifier {
     templateExtensions.clear();
     foreignQuarantine.clear();
     signedWasm.reset();
+    builtins.reset();
+    tenPack.reset();
+    tenPackThemeEpoch.value++;
     _pluginAccount = null;
     _pluginRoot = base;
     _pluginEnvironment = environment;
@@ -489,6 +530,8 @@ class TelegramController extends ChangeNotifier {
     _secretSearchEpoch++;
     searchResults.clear();
     activeChatId = id;
+    tenPack.reset();
+    tenPackThemeEpoch.value++;
     activeThreadId = 0;
     forumTopics.clear();
     messages.putIfAbsent(id, () => <TdObject>[]);
@@ -974,6 +1017,9 @@ class TelegramController extends ChangeNotifier {
   void logOut() {
     _draftTimer?.cancel();
     signedWasm.reset();
+    builtins.reset();
+    tenPack.reset();
+    tenPackThemeEpoch.value++;
     encryptedVault.lock();
     ghostAccountId = null;
     _sessionGhostArchive = false;
@@ -1080,6 +1126,9 @@ class TelegramController extends ChangeNotifier {
           templateExtensions.clear();
           foreignQuarantine.clear();
           signedWasm.reset();
+          builtins.reset();
+          tenPack.reset();
+          tenPackThemeEpoch.value++;
           activeChatId = null;
           pendingReplyMessageId = null;
         }
@@ -1093,6 +1142,9 @@ class TelegramController extends ChangeNotifier {
             templateExtensions.clear();
             foreignQuarantine.clear();
             signedWasm.reset();
+            builtins.reset();
+            tenPack.reset();
+            tenPackThemeEpoch.value++;
             _pluginAccount = null;
             transport.send({
               '@type': 'getMe',
@@ -1352,11 +1404,20 @@ class TelegramController extends ChangeNotifier {
     notifyListeners();
   }
 
+  @override
+  void dispose(){
+    tenPackThemeEpoch.dispose();
+    super.dispose();
+  }
+
   Future<void> shutdown() async {
     _codeResendTimer?.cancel();
     encryptedVault.lock();
     ghostJournal.setEnabled(false);
     signedWasm.reset();
+    builtins.reset();
+    tenPack.reset();
+    tenPackThemeEpoch.value++;
     await _subscription?.cancel();
     await transport.stop();
   }

@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "valid": [
+    {
+      "expression": "12 * 3",
+      "result": "36"
+    },
+    {
+      "expression": "7 + -2",
+      "result": "5"
+    },
+    {
+      "expression": "1 / 4",
+      "result": "0.25"
+    },
+    {
+      "expression": "1 / 3",
+      "result": "0.333333"
+    },
+    {
+      "expression": "0 - 0",
+      "result": "0"
+    },
+    {
+      "expression": "3.5 * 2",
+      "result": "7"
+    },
+    {
+      "expression": "-3 + -8",
+      "result": "-11"
+    },
+    {
+      "expression": "5 / 2",
+      "result": "2.5"
+    }
+  ],
+  "invalid": [
+    "1 / 0",
+    "1 + 2 + 3",
+    "2**4",
+    "import dart:io",
+    "1234567890123 * 1",
+    "1; process.exit(0)",
+    "0 / -0"
+  ]
+}

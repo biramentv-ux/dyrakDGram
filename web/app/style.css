@@ -245,3 +245,48 @@ body:has(.browser-notice) main{height:calc(100dvh - 140px)}
 @media(max-width:570px){.builtin-plugins{max-height:36dvh;margin:6px 8px}
  .builtin-row{align-items:stretch}.builtin-row label{flex-wrap:wrap}
  .builtin-row button{flex:1 1 auto}}
+
+
+/* Trusted ten-pack, isolated UI only. Avoid changing Telegram protocol or TDWeb. */
+.ten-pack-panel{margin:8px 12px;border:1px solid #536e88;border-radius:10px;
+ background:#102a40;color:#eff8ff;padding:10px;overflow:auto;max-height:48dvh;flex-shrink:0}
+.ten-pack-panel summary{font-weight:700;cursor:pointer}
+.ten-pack-panel p{font-size:12px;color:#bcd3ec}
+.ten-pack-toggles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:5px}
+.ten-pack-toggles label{display:flex;align-items:center;gap:6px;padding:4px;font-size:12px}
+.ten-pack-toggles input{width:auto;margin:0}
+.ten-pack-content section{border-top:1px solid #526c86;padding:8px 4px;display:grid;gap:6px}
+.ten-pack-content section[hidden]{display:none}
+.ten-pack-content h4{margin:3px 0;font-size:13px}
+.ten-pack-content label{font-size:12px;margin:0}
+.ten-pack-content input,.ten-pack-content textarea,.ten-pack-content select{display:block;width:100%;
+ padding:7px;background:#1a3b54;color:#edf6ff;border:1px solid #60819d;border-radius:6px}
+.ten-pack-content button,.ten-pack-item button{margin:0;padding:7px 10px;font-size:12px}
+.ten-pack-item{display:flex;gap:8px;align-items:center;flex-wrap:wrap;
+ overflow-wrap:anywhere;white-space:pre-wrap;background:#17354b;border-radius:6px;padding:6px}
+.ten-pack-item span{flex:1;min-width:120px}
+.ten-pack-content output{font-size:13px;overflow-wrap:anywhere}
+:root[data-ten-dark="light"]{background:#e8eff8!important;color:#142942!important}
+:root[data-ten-dark="light"] body,
+:root[data-ten-dark="light"] #messenger,
+:root[data-ten-dark="light"] .conversation,
+:root[data-ten-dark="light"] #messages{background:#edf4fc;color:#142942}
+:root[data-ten-dark="light"] header,
+:root[data-ten-dark="light"] aside,
+:root[data-ten-dark="light"] .conversation h2,
+:root[data-ten-dark="light"] #compose{background:#dce7f3;color:#142942}
+:root[data-ten-dark="light"] .bubble,
+:root[data-ten-dark="light"] .chat,
+:root[data-ten-dark="light"] .ten-pack-panel{background:#d2e3f3;color:#123046}
+:root[data-ten-dark="light"] #compose input,
+:root[data-ten-dark="light"] .ten-pack-content input{color:#152d41;background:#f9fcff}
+:root[data-ten-dark="light"] .ten-pack-item{background:#c2d4e4}
+:root[data-ten-accent="violet"] button:not([disabled]){background-color:#7550ba}
+:root[data-ten-accent="green"] button:not([disabled]){background-color:#237b60}
+:root[data-ten-accent="violet"] .bubble.mine{background:#5b398a}
+:root[data-ten-accent="green"] .bubble.mine{background:#216e59}
+:root[data-ten-economy="on"] *, :root[data-ten-economy="on"] *::before,
+:root[data-ten-economy="on"] *::after{animation:none!important;
+ transition:none!important;scroll-behavior:auto!important}
+@media(max-width:600px){.ten-pack-panel{max-height:40dvh;margin:6px}
+ .ten-pack-toggles{grid-template-columns:1fr 1fr}.ten-pack-content section{gap:4px}}
