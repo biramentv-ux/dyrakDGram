@@ -45,7 +45,9 @@ void main(){
   host.setEnabled('legacy-098',true);
   expect(host.enabled('legacy-098'),isTrue);
   host.reset();
-  for(final id in BuiltinPlugins.supportedIds)expect(host.enabled(id),isFalse);
+  for(final id in BuiltinPlugins.supportedIds){
+    expect(host.enabled(id),isFalse);
+   }
   expect(()=>host.setEnabled('remote-untrusted',true),throwsArgumentError);
  });
  test('quick reply and emoji are inserted into a draft without sending',(){
@@ -108,7 +110,7 @@ void main(){
       item['result'],reason:item['expression'] as String);
   }
   for(final value in vectors['invalid'] as List){
-    expect(()=>BuiltinPlugins.calculate(value as String),
+    expect(()=>BuiltinPlugins.calculate(value),
       throwsFormatException,reason:value as String);
   }
  });
