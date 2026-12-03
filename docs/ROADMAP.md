@@ -20,11 +20,11 @@
 - [ ] Ensure chat pagination and read receipts against current TDLib stable.
 
 ## Gate 2: Modern messenger features
-- [ ] Reliable chat lists, folders, pinned chats, channels and topic navigation.
-- [ ] User and chat search, messages search, pagination, drafts and typing state. Added opt-in known-chat server search via official TDLib searchChatsOnServer, but global public discovery, full message search, and native E2E are still missing.
-- [ ] Sending/receiving attachments and media, photo and video previews, voice notes, stickers. Native OS file picker supports sending documents/photos/video/audio/GIF, but without live delivery verification. Previews/voice recording/stickers are not complete.
-- [ ] Message edit, delete, forward, reply, react, schedule and saved messages. Edit/delete/reply and code-path forwarding/emoji reactions are integrated into the UI but **not** confirmed by a live native TDLib E2E test; schedule and Saved Messages features remain.
-- [ ] Notifications, background runtime, reconnect and connection UX.
+- [ ] Reliable chat lists, folders, pinned chats, channels and topic navigation. **Source increment:** main and archive lists, official `getChatFolders` tabs, pin/unpin, mark-unread, move between main and archive, `searchPublicChat` by username, and a first page of `getForumTopics` on desktop web and mobile. This is not a full channel/topic client. Live TDLib confirmation is still required.
+- [ ] User and chat search, messages search, pagination, drafts and typing state. Known-chat server search uses official `searchChatsOnServer`. Text drafts sync with `setChatDraftMessage` to the same account only. Typing uses `sendChatAction` and is suppressed by Ghost Mode. It does not hide online presence. Global public discovery and native E2E are still missing.
+- [ ] Sending/receiving attachments and media, photo and video previews, voice notes, stickers. Native OS file picker supports sending documents/photos/video/audio/GIF, but without live delivery verification. Photo/video/animation messages can show the official TDLib minithumbnail. Voice recording and sticker panels are not complete.
+- [ ] Message edit, delete, forward, reply, react, schedule and saved messages. Edit/delete/reply and code-path forwarding/emoji reactions are integrated into the UI but **not** confirmed by a live native TDLib E2E test. One-time scheduling and Saved Messages (`createPrivateChat` with your own user id, `force: false`) are wired on web and mobile. Outgoing read ticks use `last_read_outbox_message_id` only. Not a live E2E proof.
+- [ ] Notifications, background runtime, reconnect and connection UX. **Source increment:** optional browser notification while the tab is hidden. The body is only "New message" — never the text, and never for secret, protected, outgoing or streamer-masked chats. This is not an OS background push.
 - [ ] Language packs (BG/EN/RU), accessibility, keyboard navigation and screen reader testing.
 
 ## Gate 3: Security and multi-account

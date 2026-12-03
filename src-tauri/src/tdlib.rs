@@ -218,6 +218,18 @@ fn allowed_request(method: &str) -> bool {
             | "viewMessages"
             | "downloadFile"
             | "getMe"
+            | "getChatFolders"
+            | "createPrivateChat"
+            | "toggleChatIsPinned"
+            | "toggleChatIsMarkedAsUnread"
+            | "setChatNotificationSettings"
+            | "sendChatAction"
+            | "setChatDraftMessage"
+            | "addChatToList"
+            | "searchPublicChat"
+            | "getForumTopics"
+            | "joinChat"
+            | "leaveChat"
             | "setOption"
             | "activateStoryStealthMode"
             | "logOut"
@@ -297,6 +309,12 @@ pub fn telegram_send(state: State<'_, TelegramBridge>, request: Value) -> Result
             }
             if request.pointer("/input_message_content/@type").and_then(Value::as_str) != Some("inputMessageText") {
                 return Err("Only text messages are enabled in this release".into());
+            }
+            if let Some(thread) = request.get("message_thread_id") {
+                let id = thread.as_i64().ok_or("Invalid forum topic")?;
+                if id < 0 || id > (1_i64 << 52) {
+                    return Err("Invalid forum topic".into());
+                }
             }
             let now = std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
@@ -394,6 +412,17 @@ pub fn telegram_send(state: State<'_, TelegramBridge>, request: Value) -> Result
             let priority = request.get("priority").and_then(Value::as_i64).unwrap_or(0);
             if !(1..=32).contains(&priority) { return Err("Invalid download priority".into()); }
         }
+        "getChatFolders" => validate_marker(&request)?,
+        "createPrivateChat" => validate_private_chat(&request)?,
+        "toggleChatIsPinned" => validate_pin(&request)?,
+        "toggleChatIsMarkedAsUnread" => validate_unread_flag(&request)?,
+        "setChatNotificationSettings" => validate_mute(&request)?,
+        "sendChatAction" => validate_chat_action(&request)?,
+        "setChatDraftMessage" => validate_draft(&request)?,
+        "addChatToList" => validate_list_move(&request)?,
+        "searchPublicChat" => validate_public_chat(&request)?,
+        "getForumTopics" => validate_forum_topics(&request)?,
+        "joinChat" | "leaveChat" => validate_membership(&request)?,
         _ => {}
     }
     state.send(request)
@@ -477,6 +506,210 @@ fn validate_forward_request(request: &Value) -> Result<(), String> {
         return Err("Forward requires copy and caption flags".into());
     }
     Ok(())
+}
+
+fn validate_marker(request: &Value) -> Result<(), String> {
+    let fields = request.as_object().ok_or("Request must be an object")?;
+    if fields.keys().any(|key| key != "@type" && key != "@extra") {
+        return Err("This request takes no parameters".into());
+    }
+    Ok(())
+}
+
+fn safe_chat_id(request: &Value) -> Result<i64, String> {
+    let id = request.get("chat_id").and_then(Value::as_i64).unwrap_or(0);
+    if id == 0 || id.unsigned_abs() > ((1_u64 << 53) - 1) {
+        return Err("Invalid chat identifier".into());
+    }
+    Ok(id)
+}
+
+fn validate_chat_list(list: &Value) -> Result<(), String> {
+    let kind = list.get("@type").and_then(Value::as_str).unwrap_or("");
+    let fields = list.as_object().ok_or("Chat list must be an object")?;
+    match kind {
+        "chatListMain" | "chatListArchive" => {
+            if fields.len() != 1 { return Err("Chat list has unexpected fields".into()); }
+        }
+        "chatListFolder" => {
+            let id = list.get("chat_folder_id").and_then(Value::as_i64).unwrap_or(0);
+            if fields.len() != 2 || !(1..=1000).contains(&id) {
+                return Err("Invalid chat folder".into());
+            }
+        }
+        _ => return Err("Unsupported chat list".into()),
+    }
+    Ok(())
+}
+
+fn validate_pin(request: &Value) -> Result<(), String> {
+    safe_chat_id(request)?;
+    if request.get("is_pinned").and_then(Value::as_bool).is_none() {
+        return Err("Pin flag is required".into());
+    }
+    validate_chat_list(request.get("chat_list").ok_or("Chat list is required")?)?;
+    let fields = request.as_object().ok_or("Pin request must be an object")?;
+    if fields.keys().any(|key| !["@type", "@extra", "chat_list", "chat_id", "is_pinned"].contains(&key.as_str())) {
+        return Err("Unsupported pin parameters".into());
+    }
+    Ok(())
+}
+
+fn validate_unread_flag(request: &Value) -> Result<(), String> {
+    safe_chat_id(request)?;
+    if request.get("is_marked_as_unread").and_then(Value::as_bool).is_none() {
+        return Err("Unread flag is required".into());
+    }
+    let fields = request.as_object().ok_or("Unread request must be an object")?;
+    if fields.keys().any(|key| !["@type", "@extra", "chat_id", "is_marked_as_unread"].contains(&key.as_str())) {
+        return Err("Unsupported unread parameters".into());
+    }
+    Ok(())
+}
+
+fn validate_private_chat(request: &Value) -> Result<(), String> {
+    let user_id = request.get("user_id").and_then(Value::as_i64).unwrap_or(0);
+    if user_id <= 0 || user_id > (1_i64 << 52) || request.get("force").and_then(Value::as_bool) != Some(false) {
+        return Err("Private chat open cannot force a conversation".into());
+    }
+    let fields = request.as_object().ok_or("Private chat request must be an object")?;
+    if fields.keys().any(|key| !["@type", "@extra", "user_id", "force"].contains(&key.as_str())) {
+        return Err("Unsupported private chat parameters".into());
+    }
+    Ok(())
+}
+
+fn validate_mute(request: &Value) -> Result<(), String> {
+    safe_chat_id(request)?;
+    let settings = request.get("notification_settings").ok_or("Notification settings are required")?;
+    if settings.get("@type").and_then(Value::as_str) != Some("chatNotificationSettings") {
+        return Err("Invalid notification settings".into());
+    }
+    let mute_for = settings.get("mute_for").and_then(Value::as_i64).unwrap_or(-1);
+    if mute_for != 0 && mute_for != 365 * 86400 {
+        return Err("Mute is only unmute or one year".into());
+    }
+    if settings.get("use_default_mute_for").and_then(Value::as_bool) != Some(false)
+        || settings.get("use_default_sound").and_then(Value::as_bool) != Some(true)
+        || settings.get("use_default_show_preview").and_then(Value::as_bool) != Some(true)
+        || settings.get("show_preview").and_then(Value::as_bool) != Some(false)
+        || settings.get("sound_id").and_then(Value::as_i64) != Some(0) {
+        return Err("Only the mute timer can change".into());
+    }
+    let fields = request.as_object().ok_or("Mute request must be an object")?;
+    if fields.keys().any(|key| !["@type", "@extra", "chat_id", "notification_settings"].contains(&key.as_str())) {
+        return Err("Unsupported mute parameters".into());
+    }
+    Ok(())
+}
+
+fn only_keys(request: &Value, allowed: &[&str]) -> Result<(), String> {
+    let fields = request.as_object().ok_or("Request must be an object")?;
+    if fields.keys().any(|key| !allowed.contains(&key.as_str())) {
+        return Err("Unsupported Telegram parameters".into());
+    }
+    Ok(())
+}
+
+fn validate_thread(request: &Value) -> Result<(), String> {
+    let id = request.get("message_thread_id").and_then(Value::as_i64).unwrap_or(-1);
+    if id < 0 || id > (1_i64 << 52) {
+        return Err("Invalid forum topic".into());
+    }
+    Ok(())
+}
+
+fn validate_chat_action(request: &Value) -> Result<(), String> {
+    safe_chat_id(request)?;
+    validate_thread(request)?;
+    let action = request.get("action").and_then(Value::as_object).ok_or("Chat action is required")?;
+    let kind = action.get("@type").and_then(Value::as_str).unwrap_or("");
+    if action.len() != 1 || (kind != "chatActionTyping" && kind != "chatActionCancel") {
+        return Err("Only typing or cancel is allowed".into());
+    }
+    only_keys(request, &["@type", "@extra", "chat_id", "message_thread_id", "action"])
+}
+
+fn username_ok(name: &str) -> bool {
+    let bytes = name.as_bytes();
+    let len = bytes.len();
+    if !(5..=32).contains(&len) { return false; }
+    if !bytes[0].is_ascii_alphabetic() || !bytes[len - 1].is_ascii_alphanumeric() { return false; }
+    bytes.iter().all(|byte| byte.is_ascii_alphanumeric() || *byte == b'_')
+}
+
+fn validate_draft(request: &Value) -> Result<(), String> {
+    safe_chat_id(request)?;
+    validate_thread(request)?;
+    only_keys(request, &["@type", "@extra", "chat_id", "message_thread_id", "draft_message"])?;
+    let draft = request.get("draft_message").ok_or("Draft field is required")?;
+    if draft.is_null() { return Ok(()); }
+    let fields = draft.as_object().ok_or("Draft must be an object")?;
+    if fields.len() != 3 || draft.get("@type").and_then(Value::as_str) != Some("draftMessage") {
+        return Err("Drafts are text only".into());
+    }
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_err(|_| "System clock before Unix epoch")?.as_secs() as i64;
+    let date = draft.get("date").and_then(Value::as_i64).unwrap_or(0);
+    if date < now - 300 || date > now + 30 {
+        return Err("Draft timestamp is outside the allowed window".into());
+    }
+    let content = draft.get("input_message_text").ok_or("Draft text is required")?;
+    let content_fields = content.as_object().ok_or("Draft content must be an object")?;
+    if content_fields.len() != 2 || content.get("@type").and_then(Value::as_str) != Some("inputMessageText") {
+        return Err("Only plain text drafts are supported".into());
+    }
+    let text_obj = content.get("text").and_then(Value::as_object).ok_or("Formatted text is required")?;
+    if text_obj.len() != 3
+        || text_obj.get("@type").and_then(Value::as_str) != Some("formattedText")
+        || text_obj.get("entities").and_then(Value::as_array).is_none_or(|items| !items.is_empty()) {
+        return Err("Draft text cannot carry entities".into());
+    }
+    let text = text_obj.get("text").and_then(Value::as_str).unwrap_or("");
+    if text.trim().is_empty() || text.chars().count() > 4096
+        || text.chars().any(|ch| ch.is_control() && ch != '\n' && ch != '\t') {
+        return Err("Draft must contain 1 to 4096 visible characters".into());
+    }
+    Ok(())
+}
+
+fn validate_list_move(request: &Value) -> Result<(), String> {
+    safe_chat_id(request)?;
+    let list = request.get("chat_list").ok_or("Chat list is required")?;
+    let kind = list.get("@type").and_then(Value::as_str).unwrap_or("");
+    let fields = list.as_object().ok_or("Chat list must be an object")?;
+    if fields.len() != 1 || (kind != "chatListMain" && kind != "chatListArchive") {
+        return Err("Chats can only move between main and archive".into());
+    }
+    only_keys(request, &["@type", "@extra", "chat_id", "chat_list"])
+}
+
+fn validate_public_chat(request: &Value) -> Result<(), String> {
+    let name = request.get("username").and_then(Value::as_str).unwrap_or("");
+    if !username_ok(name) { return Err("Invalid public username".into()); }
+    only_keys(request, &["@type", "@extra", "username"])
+}
+
+fn validate_forum_topics(request: &Value) -> Result<(), String> {
+    safe_chat_id(request)?;
+    let limit = request.get("limit").and_then(Value::as_i64).unwrap_or(0);
+    if request.get("query").and_then(Value::as_str) != Some("")
+        || request.get("offset_date").and_then(Value::as_i64) != Some(0)
+        || request.get("offset_message_id").and_then(Value::as_i64) != Some(0)
+        || request.get("offset_message_thread_id").and_then(Value::as_i64) != Some(0)
+        || !(1..=20).contains(&limit) {
+        return Err("Forum topic page is fixed".into());
+    }
+    only_keys(request, &[
+        "@type", "@extra", "chat_id", "query", "offset_date",
+        "offset_message_id", "offset_message_thread_id", "limit"
+    ])
+}
+
+fn validate_membership(request: &Value) -> Result<(), String> {
+    safe_chat_id(request)?;
+    only_keys(request, &["@type", "@extra", "chat_id"])
 }
 
 /// The frontend never chooses filesystem paths. Only the native OS picker
@@ -704,6 +937,85 @@ mod tests {
         for method in ["deleteAccount", "setTdlibParameters", "readFile", "setLogVerbosityLevel"] {
             assert!(!allowed_request(method), "unexpectedly exposed: {method}");
         }
+    }
+
+    #[test]
+    fn chat_organization_requests_stay_narrow() {
+        assert!(allowed_request("getChatFolders"));
+        assert!(allowed_request("toggleChatIsPinned"));
+        assert!(allowed_request("setChatNotificationSettings"));
+        assert!(allowed_request("createPrivateChat"));
+        let pin = json!({
+            "@type": "toggleChatIsPinned",
+            "chat_list": {"@type": "chatListArchive"},
+            "chat_id": 5,
+            "is_pinned": false
+        });
+        assert!(validate_pin(&pin).is_ok());
+        let forced = json!({"@type":"createPrivateChat","user_id":4,"force":true});
+        assert!(validate_private_chat(&forced).is_err());
+        let mute = json!({
+            "@type":"setChatNotificationSettings",
+            "chat_id":5,
+            "notification_settings":{
+                "@type":"chatNotificationSettings",
+                "use_default_mute_for":false,
+                "mute_for":365*86400,
+                "use_default_sound":true,
+                "sound_id":0,
+                "use_default_show_preview":true,
+                "show_preview":false,
+                "use_default_disable_pinned_message_notifications":true,
+                "disable_pinned_message_notifications":false,
+                "use_default_disable_mention_notifications":true,
+                "disable_mention_notifications":false
+            }
+        });
+        assert!(validate_mute(&mute).is_ok());
+        let mut bad = mute.clone();
+        bad["notification_settings"]["mute_for"] = json!(10);
+        assert!(validate_mute(&bad).is_err());
+        assert!(allowed_request("sendChatAction"));
+        assert!(allowed_request("setChatDraftMessage"));
+        assert!(allowed_request("addChatToList"));
+        assert!(allowed_request("searchPublicChat"));
+        assert!(allowed_request("getForumTopics"));
+        assert!(allowed_request("joinChat"));
+        assert!(allowed_request("leaveChat"));
+        let typing = json!({
+            "@type":"sendChatAction","chat_id":-100,"message_thread_id":0,
+            "action":{"@type":"chatActionTyping"}
+        });
+        assert!(validate_chat_action(&typing).is_ok());
+        let game = json!({
+            "@type":"sendChatAction","chat_id":1,"message_thread_id":0,
+            "action":{"@type":"chatActionStartPlayingGame"}
+        });
+        assert!(validate_chat_action(&game).is_err());
+        let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_secs() as i64;
+        let draft = json!({
+            "@type":"setChatDraftMessage","chat_id":5,"message_thread_id":0,
+            "draft_message":{
+                "@type":"draftMessage","date":now,
+                "input_message_text":{"@type":"inputMessageText","text":{"@type":"formattedText","text":"чернова","entities":[]}}
+            }
+        });
+        assert!(validate_draft(&draft).is_ok());
+        let clear = json!({"@type":"setChatDraftMessage","chat_id":5,"message_thread_id":0,"draft_message":null});
+        assert!(validate_draft(&clear).is_ok());
+        let moved = json!({"@type":"addChatToList","chat_id":5,"chat_list":{"@type":"chatListArchive"}});
+        assert!(validate_list_move(&moved).is_ok());
+        let folder = json!({"@type":"addChatToList","chat_id":5,"chat_list":{"@type":"chatListFolder","chat_folder_id":1}});
+        assert!(validate_list_move(&folder).is_err());
+        assert!(validate_public_chat(&json!({"@type":"searchPublicChat","username":"telegram"})).is_ok());
+        assert!(validate_public_chat(&json!({"@type":"searchPublicChat","username":"@nope"})).is_err());
+        let topics = json!({
+            "@type":"getForumTopics","chat_id":-100,"query":"","offset_date":0,
+            "offset_message_id":0,"offset_message_thread_id":0,"limit":20
+        });
+        assert!(validate_forum_topics(&topics).is_ok());
+        assert!(validate_membership(&json!({"@type":"joinChat","chat_id":-100})).is_ok());
+        assert!(validate_membership(&json!({"@type":"leaveChat","chat_id":-100,"revoke":true})).is_err());
     }
 }
 
