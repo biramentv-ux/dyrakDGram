@@ -79,6 +79,29 @@ window.DyrakBuiltInContext=Object.freeze({
     updateCharacterCounter();
     field.focus?.();
     return true;
+  },
+  // These actions proxy existing, independently guarded first-party controls;
+  // the ten-pack never receives a generic TDLib request capability.
+  toggleBrowserNotifications:()=>{
+    if(!builtinChatAvailable())return false;
+    const field=$("desktop-notifications");
+    field.checked=!field.checked;
+    field.dispatchEvent(new Event("change",{bubbles:true}));
+    return true; // Actual OS/browser permission is checked by existing handler.
+  },
+  toggleCurrentMute:()=>{
+    if(!builtinChatAvailable() || $("mute-chat").disabled)return false;
+    $("mute-chat").click();
+    return true;
+  },
+  openSaved:()=>{
+    if(!builtinChatAvailable())return false;
+    openSavedMessages().catch(()=>toast(tr("Неуспешно отваряне на Запазени съобщения.")));
+    return true;
+  },
+  visibleMessageCount:()=>{
+    if(!builtinChatAvailable())return 0;
+    return Math.min(500,document.querySelectorAll("#messages .bubble").length);
   }
 });
 // Explicit user choice only; never persist credentials or generate QR tokens.
@@ -217,6 +240,7 @@ function changeStreamerMode() {
   }
   refreshPrivacyRendering();
   window.DyrakBuiltInPlugins?.noteChatChange();
+  window.DyrakTenPack?.noteChatChange();
 }
 
 function toast(value) {
@@ -262,6 +286,7 @@ async function refreshProfiles() {
     profileSwitchPending = true;
     renderTemplates([]);
     window.DyrakBuiltInPlugins?.reset();
+    window.DyrakTenPack?.reset();
     renderPluginManager([]);
     renderForeignPlugins([]);
     $("foreign-plugin-import").disabled=true;
@@ -285,6 +310,7 @@ async function activateProfile(profileId) {
   window.DyrakSignedPlugins?.reset();
   profileSwitchPending = true;
   window.DyrakBuiltInPlugins?.reset();
+    window.DyrakTenPack?.reset();
   renderTemplates([]);
   renderPluginManager([]);
   $("template-import").disabled = true;
@@ -782,6 +808,7 @@ function authorization(state, details=null) {
     purgeGhostJournal();
     window.DyrakRecoveryClear?.();
     window.DyrakBuiltInPlugins?.reset();
+    window.DyrakTenPack?.reset();
     window.DyrakSignedPlugins?.reset();
     // Never display conversations from a previous logged-out account.
     chats.clear(); messages.clear(); history.clear(); files.clear(); drafts.clear();
@@ -845,6 +872,7 @@ function authorization(state, details=null) {
     $("welcome").hidden = true;
     $("messenger").hidden = false;
     window.DyrakBuiltInPlugins?.refresh();
+      window.DyrakTenPack?.refresh();
     refresh();
     const epoch = ++ghostAuthEpoch;
     request("getMe", {}, "ghost-account:" + epoch).catch(() => {});
@@ -1097,9 +1125,11 @@ function openChat(chat) {
       }
       window.DyrakSignedPlugins?.noteChatSwitch();
       window.DyrakBuiltInPlugins?.noteChatChange();
+  window.DyrakTenPack?.noteChatChange();
       clearPythonPreview();
       activeChat = chat.id;
       window.DyrakBuiltInPlugins?.refresh();
+      window.DyrakTenPack?.refresh();
       activeThreadId = 0;
       topicCache = [];
       renderTopics([]);
@@ -2169,6 +2199,7 @@ async function boot() {
       purgeGhostJournal();
       window.DyrakRecoveryClear?.();
       window.DyrakBuiltInPlugins?.reset();
+    window.DyrakTenPack?.reset();
       resetGlobalSearch(true);
       window.DyrakSignedPlugins?.reset();
       request("logOut").catch(toast);
