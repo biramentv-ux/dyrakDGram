@@ -37,7 +37,9 @@ export function composeDraft(current,added) {
 export function normalizeLoadedMessages(input) {
   if(!Array.isArray(input))throw TypeError("Expected loaded message list");
   return input.slice(0,MAX_MESSAGES).filter(row=>row && typeof row==="object" &&
-    Number.isSafeInteger(row.id) && row.id>0 && typeof row.text==="string" &&
+    ((Number.isSafeInteger(row.id) && row.id>0) ||
+      (typeof row.id==="string" && /^[1-9][0-9]{0,18}$/u.test(row.id))) &&
+    typeof row.text==="string" &&
     row.text.length<=8192 && typeof row.is_outgoing==="boolean").map(row=>({
       id:row.id,
       text:row.text.slice(0,4096),
@@ -55,7 +57,7 @@ export function filterLoadedMessages(input,{query="",direction="all"}={}) {
     .filter(row=> (direction==="all" ||
       row.is_outgoing===(direction==="outgoing")) &&
       (!q||row.text.toLocaleLowerCase().includes(q)))
-    .sort((a,b)=>a.date-b.date||a.id-b.id).slice(0,100);
+    .sort((a,b)=>a.date-b.date||String(a.id).localeCompare(String(b.id))).slice(0,100);
 }
 export function summarizeLoadedMessages(input) {
   const rows=normalizeLoadedMessages(input);
