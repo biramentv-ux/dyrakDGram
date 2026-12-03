@@ -64,6 +64,9 @@ void main(){
    {..._text(7,'bad'),'is_outgoing':'true'},
   ]);
   expect(data.map((e)=>e.id).toList(),[1,2,3]);
+  expect(BuiltinPlugins.loadedText([_text(1,'ok'),
+    {..._text(9,'large'),'id':'9223372036854775807'}]).last.id,
+    9223372036854775807);
   expect(BuiltinPlugins.filter(data,query:'Здрав').single.id,1);
   expect(BuiltinPlugins.filter(data,direction:'outgoing').single.id,2);
   expect(BuiltinPlugins.filter(data,direction:'incoming').length,2);
