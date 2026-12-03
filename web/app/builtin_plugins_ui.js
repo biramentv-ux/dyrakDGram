@@ -66,6 +66,10 @@ export function mountBuiltins(){
     const words=lang();
     byId("builtin-title").textContent=words.heading;
     byId("builtin-hint").textContent=words.hint;
+    panel.setAttribute("aria-label",words.heading);
+    byId("builtin-emoji-grid").setAttribute("aria-label",words.titles[3]);
+    byId("builtin-reply-choice").setAttribute("aria-label",words.titles[0]);
+    byId("builtin-filter-direction").setAttribute("aria-label",words.filter);
     byId("builtin-reply-apply").textContent=words.insert;
     byId("builtin-filter-apply").textContent=words.filter;
     byId("builtin-stats-apply").textContent=words.stats;
