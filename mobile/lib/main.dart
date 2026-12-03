@@ -12,6 +12,8 @@ import 'stars_payment_security_lab.dart';
 import 'message_schedule.dart';
 import 'sensitive_text_guard.dart';
 import 'community_features.dart';
+import 'builtin_plugins.dart';
+import 'builtin_plugins_sheet.dart';
 import 'signed_wasm_ui.dart';
 import 'spotify_links.dart';
 
@@ -1120,6 +1122,31 @@ class _ChatScreenState extends State<ChatScreen> {
     setState(()=>_composer.text=result);
   }
 
+  Future<void> _openBuiltins() async {
+    if (!widget.controller.builtinAllowed(widget.chatId)) return;
+    final snapshot = _composer.text;
+    final inserted = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      builder: (context) => BuiltinPluginsSheet(
+        controller: widget.controller, chatId: widget.chatId),
+    );
+    if (!mounted || inserted == null ||
+        !widget.controller.builtinAllowed(widget.chatId) ||
+        _composer.text != snapshot) return;
+    try {
+      final draft = BuiltinPlugins.composeDraft(snapshot, inserted);
+      setState(() {
+        _composer.text = draft;
+        _composer.selection = TextSelection.collapsed(offset: draft.length);
+      });
+      // Normal composer handles the optional subsequent Telegram send.
+    } on FormatException {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Черновата надвишава 4096 символа.')));
+    }
+  }
+
   Future<void> _insertTemplate() async {
     final templates = widget.controller.templateExtensions.enabledTemplates;
     if (templates.isEmpty) {
@@ -1255,6 +1282,13 @@ class _ChatScreenState extends State<ChatScreen> {
                 chat?['title']?.toString() ?? 'Разговор',
                 widget.controller.streamerMask)),
               actions: [
+                IconButton(
+                  key: const Key('builtin-mobile-open'),
+                  tooltip: '🧩 Built-in plugins',
+                  icon: const Icon(Icons.extension_outlined),
+                  onPressed: widget.controller.builtinAllowed(widget.chatId)
+                      ? _openBuiltins : null,
+                ),
                 IconButton(
                   tooltip: AppLanguage.t('Закачи'),
                   icon: const Icon(Icons.push_pin_outlined),
