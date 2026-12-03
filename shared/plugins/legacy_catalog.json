@@ -182,40 +182,56 @@
       "id": "legacy-017",
       "name": "Dark mode",
       "category": "utilities",
-      "desktop": "not_integrated",
-      "android": "not_integrated",
-      "ios": "not_integrated",
-      "reason": "No verified implementation in all platforms"
+      "desktop": "source_implemented_builtin_webview",
+      "android": "source_implemented_flutter",
+      "ios": "source_implemented_flutter",
+      "reason": "Stage 3: deliberately limited first-party, opt-in and in-memory feature slice for WebView and Flutter. Themes/reduced animations, current-chat mute or browser permission, on-screen stats, Saved Messages shortcut, session tasks/notes/cards, offline units. No OS-wide notification management, persistence, real-device QA, or signed release.",
+      "web": "source_implemented_builtin_webview",
+      "stage": 3,
+      "implementation_module": "web/app/ten_pack_ui.js",
+      "mobile_module": "mobile/lib/ten_pack_sheet.dart"
     },
     {
       "legacy_number": 18,
       "id": "legacy-018",
       "name": "Theme customizer",
       "category": "utilities",
-      "desktop": "not_integrated",
-      "android": "not_integrated",
-      "ios": "not_integrated",
-      "reason": "No verified implementation in all platforms"
+      "desktop": "source_implemented_builtin_webview",
+      "android": "source_implemented_flutter",
+      "ios": "source_implemented_flutter",
+      "reason": "Stage 3: deliberately limited first-party, opt-in and in-memory feature slice for WebView and Flutter. Themes/reduced animations, current-chat mute or browser permission, on-screen stats, Saved Messages shortcut, session tasks/notes/cards, offline units. No OS-wide notification management, persistence, real-device QA, or signed release.",
+      "web": "source_implemented_builtin_webview",
+      "stage": 3,
+      "implementation_module": "web/app/ten_pack_ui.js",
+      "mobile_module": "mobile/lib/ten_pack_sheet.dart"
     },
     {
       "legacy_number": 19,
       "id": "legacy-019",
       "name": "Notification manager",
       "category": "utilities",
-      "desktop": "not_integrated",
-      "android": "not_integrated",
-      "ios": "not_integrated",
-      "reason": "No verified implementation in all platforms"
+      "desktop": "source_implemented_builtin_webview",
+      "android": "source_implemented_flutter",
+      "ios": "source_implemented_flutter",
+      "reason": "Stage 3: deliberately limited first-party, opt-in and in-memory feature slice for WebView and Flutter. Themes/reduced animations, current-chat mute or browser permission, on-screen stats, Saved Messages shortcut, session tasks/notes/cards, offline units. No OS-wide notification management, persistence, real-device QA, or signed release.",
+      "web": "source_implemented_builtin_webview",
+      "stage": 3,
+      "implementation_module": "web/app/ten_pack_ui.js",
+      "mobile_module": "mobile/lib/ten_pack_sheet.dart"
     },
     {
       "legacy_number": 20,
       "id": "legacy-020",
       "name": "Power saving",
       "category": "utilities",
-      "desktop": "not_integrated",
-      "android": "not_integrated",
-      "ios": "not_integrated",
-      "reason": "No verified implementation in all platforms"
+      "desktop": "source_implemented_builtin_webview",
+      "android": "source_implemented_flutter",
+      "ios": "source_implemented_flutter",
+      "reason": "Stage 3: deliberately limited first-party, opt-in and in-memory feature slice for WebView and Flutter. Themes/reduced animations, current-chat mute or browser permission, on-screen stats, Saved Messages shortcut, session tasks/notes/cards, offline units. No OS-wide notification management, persistence, real-device QA, or signed release.",
+      "web": "source_implemented_builtin_webview",
+      "stage": 3,
+      "implementation_module": "web/app/ten_pack_ui.js",
+      "mobile_module": "mobile/lib/ten_pack_sheet.dart"
     },
     {
       "legacy_number": 21,
@@ -232,10 +248,14 @@
       "id": "legacy-022",
       "name": "Performance monitor",
       "category": "utilities",
-      "desktop": "not_integrated",
-      "android": "not_integrated",
-      "ios": "not_integrated",
-      "reason": "No verified implementation in all platforms"
+      "desktop": "source_implemented_builtin_webview",
+      "android": "source_implemented_flutter",
+      "ios": "source_implemented_flutter",
+      "reason": "Stage 3: deliberately limited first-party, opt-in and in-memory feature slice for WebView and Flutter. Themes/reduced animations, current-chat mute or browser permission, on-screen stats, Saved Messages shortcut, session tasks/notes/cards, offline units. No OS-wide notification management, persistence, real-device QA, or signed release.",
+      "web": "source_implemented_builtin_webview",
+      "stage": 3,
+      "implementation_module": "web/app/ten_pack_ui.js",
+      "mobile_module": "mobile/lib/ten_pack_sheet.dart"
     },
     {
       "legacy_number": 23,
@@ -272,10 +292,14 @@
       "id": "legacy-026",
       "name": "Quick launch",
       "category": "utilities",
-      "desktop": "not_integrated",
-      "android": "not_integrated",
-      "ios": "not_integrated",
-      "reason": "No verified implementation in all platforms"
+      "desktop": "source_implemented_builtin_webview",
+      "android": "source_implemented_flutter",
+      "ios": "source_implemented_flutter",
+      "reason": "Stage 3: deliberately limited first-party, opt-in and in-memory feature slice for WebView and Flutter. Themes/reduced animations, current-chat mute or browser permission, on-screen stats, Saved Messages shortcut, session tasks/notes/cards, offline units. No OS-wide notification management, persistence, real-device QA, or signed release.",
+      "web": "source_implemented_builtin_webview",
+      "stage": 3,
+      "implementation_module": "web/app/ten_pack_ui.js",
+      "mobile_module": "mobile/lib/ten_pack_sheet.dart"
     },
     {
       "legacy_number": 27,
@@ -432,20 +456,28 @@
       "id": "legacy-042",
       "name": "Task manager",
       "category": "productivity",
-      "desktop": "not_integrated",
-      "android": "not_integrated",
-      "ios": "not_integrated",
-      "reason": "No verified implementation in all platforms"
+      "desktop": "source_implemented_builtin_webview",
+      "android": "source_implemented_flutter",
+      "ios": "source_implemented_flutter",
+      "reason": "Stage 3: deliberately limited first-party, opt-in and in-memory feature slice for WebView and Flutter. Themes/reduced animations, current-chat mute or browser permission, on-screen stats, Saved Messages shortcut, session tasks/notes/cards, offline units. No OS-wide notification management, persistence, real-device QA, or signed release.",
+      "web": "source_implemented_builtin_webview",
+      "stage": 3,
+      "implementation_module": "web/app/ten_pack_ui.js",
+      "mobile_module": "mobile/lib/ten_pack_sheet.dart"
     },
     {
       "legacy_number": 43,
       "id": "legacy-043",
       "name": "Note taking",
       "category": "productivity",
-      "desktop": "not_integrated",
-      "android": "not_integrated",
-      "ios": "not_integrated",
-      "reason": "No verified implementation in all platforms"
+      "desktop": "source_implemented_builtin_webview",
+      "android": "source_implemented_flutter",
+      "ios": "source_implemented_flutter",
+      "reason": "Stage 3: deliberately limited first-party, opt-in and in-memory feature slice for WebView and Flutter. Themes/reduced animations, current-chat mute or browser permission, on-screen stats, Saved Messages shortcut, session tasks/notes/cards, offline units. No OS-wide notification management, persistence, real-device QA, or signed release.",
+      "web": "source_implemented_builtin_webview",
+      "stage": 3,
+      "implementation_module": "web/app/ten_pack_ui.js",
+      "mobile_module": "mobile/lib/ten_pack_sheet.dart"
     },
     {
       "legacy_number": 44,
@@ -986,10 +1018,14 @@
       "id": "legacy-097",
       "name": "Flashcards",
       "category": "education",
-      "desktop": "not_integrated",
-      "android": "not_integrated",
-      "ios": "not_integrated",
-      "reason": "No verified implementation in all platforms"
+      "desktop": "source_implemented_builtin_webview",
+      "android": "source_implemented_flutter",
+      "ios": "source_implemented_flutter",
+      "reason": "Stage 3: deliberately limited first-party, opt-in and in-memory feature slice for WebView and Flutter. Themes/reduced animations, current-chat mute or browser permission, on-screen stats, Saved Messages shortcut, session tasks/notes/cards, offline units. No OS-wide notification management, persistence, real-device QA, or signed release.",
+      "web": "source_implemented_builtin_webview",
+      "stage": 3,
+      "implementation_module": "web/app/ten_pack_ui.js",
+      "mobile_module": "mobile/lib/ten_pack_sheet.dart"
     },
     {
       "legacy_number": 98,
@@ -1010,10 +1046,14 @@
       "id": "legacy-099",
       "name": "Unit converter",
       "category": "education",
-      "desktop": "not_integrated",
-      "android": "not_integrated",
-      "ios": "not_integrated",
-      "reason": "No verified implementation in all platforms"
+      "desktop": "source_implemented_builtin_webview",
+      "android": "source_implemented_flutter",
+      "ios": "source_implemented_flutter",
+      "reason": "Stage 3: deliberately limited first-party, opt-in and in-memory feature slice for WebView and Flutter. Themes/reduced animations, current-chat mute or browser permission, on-screen stats, Saved Messages shortcut, session tasks/notes/cards, offline units. No OS-wide notification management, persistence, real-device QA, or signed release.",
+      "web": "source_implemented_builtin_webview",
+      "stage": 3,
+      "implementation_module": "web/app/ten_pack_ui.js",
+      "mobile_module": "mobile/lib/ten_pack_sheet.dart"
     },
     {
       "legacy_number": 100,
@@ -1076,8 +1116,11 @@
       "reason": "No verified implementation in all platforms"
     }
   ],
-  "total_source_integrated_all_platforms": 6,
+  "total_source_integrated_all_platforms": 16,
   "stage1_source_implemented_browser_webview": 4,
   "stage2_source_implemented_flutter": 5,
-  "stage2_new_browser_webview": 1
+  "stage2_new_browser_webview": 1,
+  "stage3_selected_pack_size": 10,
+  "stage3_source_implemented_browser_webview": 10,
+  "stage3_source_implemented_flutter": 10
 }
