@@ -239,6 +239,7 @@
 <label><input id="builtin-enable-012" type="checkbox" disabled> <span id="builtin-label-012">Message filtering</span></label>
 <label><input id="builtin-enable-013" type="checkbox" disabled> <span id="builtin-label-013">Message statistics</span></label>
 <label><input id="builtin-enable-082" type="checkbox" disabled> <span id="builtin-label-082">Emoji picker</span></label>
+<label><input id="builtin-enable-098" type="checkbox" disabled> <span id="builtin-label-098">Calculator</span></label>
 </div>
 <div class="builtin-row"><label for="builtin-reply-choice"><span id="builtin-reply-caption">Quick reply</span>
 <select id="builtin-reply-choice" aria-label="Quick reply"></select></label>
@@ -251,6 +252,13 @@
 <button id="builtin-filter-apply" type="button" disabled>Filter</button>
 <button id="builtin-stats-apply" type="button" disabled>Show statistics</button></div>
 <div id="builtin-emoji-grid" class="builtin-emoji-grid" role="group" aria-label="Draft emoji picker"></div>
+<div class="builtin-row" id="builtin-calculator-row">
+<label for="builtin-calc-expression"><span id="builtin-calc-caption">Expression (e.g. 12 * 3)</span>
+<input id="builtin-calc-expression" maxlength="80" autocomplete="off" spellcheck="false" aria-label="Calculator expression"></label>
+<button id="builtin-calc-apply" type="button" disabled>Calculate</button>
+<output id="builtin-calc-result" aria-live="polite"></output>
+<button id="builtin-calc-insert" type="button" disabled>Insert into draft</button>
+</div>
 <p id="builtin-status" role="status" aria-live="polite"></p>
 <div id="builtin-results" class="builtin-results" aria-live="off"></div>
 </details>
