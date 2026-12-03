@@ -1,5 +1,8 @@
-# Rust
-/target/
+# Never commit package caches or model scratch dumps
+/npm-cache/
+/unsloth-tmp/
+/.unsloth_attachments/
+
 **/*.rs.bk
 Cargo.lock
 *.pdb

@@ -50,14 +50,7 @@ REM Create portable configuration
 echo {
 echo     "app_name": "dyrakDGram",
 echo     "version": "1.0.0",
-echo     "portable_mode": true,
-echo     "plugins": [
-echo         "fake_payment_interceptor",
-echo         "mk_fuck_payments", 
-echo         "unlock_stars_content",
-echo         "local_telegram_premium",
-echo         "spotydown"
-echo     ]
+echo     "portable_mode": true
 echo } > dist\dyrakDGram\config\app.json
 
 REM Create startup script

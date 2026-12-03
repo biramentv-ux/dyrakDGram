@@ -1,6 +1,6 @@
 //! dyrakDGram desktop entry point.
-//! Only verified TDLib messaging commands are exposed to the UI.
-//! Legacy payment/Premium demo plugins are intentionally NOT registered.
+//! Only the TDLib commands below are exposed to the UI.
+//! Payment, Stars and Premium bypass plugins are not in this crate.
 
 mod profiles;
 mod tdlib;
