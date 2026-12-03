@@ -5,6 +5,13 @@ import {TEN_PACK,TenPackSession,convertUnit} from "../web/app/ten_pack_core.js";
 const vectors=JSON.parse(readFileSync(new URL("../shared/plugins/stage3_units_vectors.json",import.meta.url),"utf8"));
 test("ten-pack uses exactly ten distinct, real catalog IDs",()=>{
  const catalog=JSON.parse(readFileSync(new URL("../shared/plugins/legacy_catalog.json",import.meta.url),"utf8"));
+ const manifest=JSON.parse(readFileSync(new URL("../shared/plugins/ten_pack_v1.json",import.meta.url),"utf8"));
+ assert.equal(manifest.plugin_count,10);
+ assert.equal(manifest.default_enabled,false);
+ assert.equal(manifest.autoload,false);
+ assert.equal(manifest.physical_device_verified,false);
+ assert.deepEqual(manifest.entries.map(x=>x.id),TEN_PACK.map(x=>x.id));
+ assert.ok(manifest.entries.every(x=>x.permission && x.web_module && x.flutter_module));
  assert.equal(TEN_PACK.length,10);
  assert.equal(new Set(TEN_PACK.map(p=>p.id)).size,10);
  assert.ok(TEN_PACK.every(p=>catalog.legacy_plugins.some(x=>x.id===p.id&&x.name===p.name)));
