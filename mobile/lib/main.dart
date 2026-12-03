@@ -14,6 +14,7 @@ import 'sensitive_text_guard.dart';
 import 'community_features.dart';
 import 'builtin_plugins.dart';
 import 'builtin_plugins_sheet.dart';
+import 'ten_pack_sheet.dart';
 import 'signed_wasm_ui.dart';
 import 'spotify_links.dart';
 
@@ -48,7 +49,9 @@ class _DyrakMobileAppState extends State<DyrakMobileApp> {
   }
 
   @override
-  Widget build(BuildContext context) => ValueListenableBuilder<String>(
+  Widget build(BuildContext context) => ValueListenableBuilder<int>(
+        valueListenable: controller.tenPackThemeEpoch,
+        builder: (context, themeEpoch, _) => ValueListenableBuilder<String>(
         valueListenable: AppLanguage.current,
         builder: (context, language, child) => MaterialApp(
           locale: Locale(language),
@@ -63,13 +66,28 @@ class _DyrakMobileAppState extends State<DyrakMobileApp> {
         debugShowCheckedModeBanner: false,
         theme: ThemeData(
           colorScheme: ColorScheme.fromSeed(
-            seedColor: const Color(0xFF5E8AFF),
-            brightness: Brightness.dark,
+            seedColor: controller.tenPack.enabled('legacy-018')
+              ? switch(controller.tenPack.accent){
+                  'violet'=>const Color(0xFF9267CB),
+                  'green'=>const Color(0xFF269675),
+                  _=>const Color(0xFF5E8AFF)
+                } : const Color(0xFF5E8AFF),
+            brightness: controller.tenPack.enabled('legacy-017') &&
+              controller.tenPack.theme=='light' ? Brightness.light : Brightness.dark,
           ),
           useMaterial3: true,
+          splashFactory: controller.tenPack.enabled('legacy-020') &&
+             controller.tenPack.economy ? NoSplash.splashFactory : null,
         ),
+        builder: (context,child) {
+          final data=MediaQuery.of(context);
+          return MediaQuery(data:data.copyWith(disableAnimations:
+            controller.tenPack.enabled('legacy-020')&&controller.tenPack.economy),
+            child:child??const SizedBox.shrink());
+        },
         home: MobileHome(controller: controller),
         ),
+      ),
       );
 }
 
@@ -1292,6 +1310,17 @@ class _ChatScreenState extends State<ChatScreen> {
                   icon: const Icon(Icons.extension_outlined),
                   onPressed: widget.controller.builtinAllowed(widget.chatId)
                       ? _openBuiltins : null,
+                ),
+                IconButton(
+                  key: const Key('ten-pack-mobile-open'),
+                  tooltip: '🧩 10 useful plugins',
+                  icon: const Icon(Icons.dashboard_customize_outlined),
+                  onPressed: widget.controller.builtinAllowed(widget.chatId)
+                      ? () => showModalBottomSheet<void>(
+                          context: context,isScrollControlled:true,
+                          builder: (context) => TenPackSheet(
+                            controller: widget.controller,chatId:widget.chatId))
+                      : null,
                 ),
                 IconButton(
                   tooltip: AppLanguage.t('Закачи'),
