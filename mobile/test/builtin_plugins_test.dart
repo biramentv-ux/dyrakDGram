@@ -38,7 +38,9 @@ void main(){
  test('mobile built-in grants are off by default and reset at logout',(){
   final host=BuiltinPlugins();
   expect(BuiltinPlugins.supportedIds.length,5);
-  for(final id in BuiltinPlugins.supportedIds)expect(host.enabled(id),isFalse);
+  for(final id in BuiltinPlugins.supportedIds){
+    expect(host.enabled(id),isFalse);
+   }
   host.setEnabled('legacy-011',true);
   host.setEnabled('legacy-098',true);
   expect(host.enabled('legacy-098'),isTrue);
@@ -190,7 +192,9 @@ void main(){
   expect(find.byKey(const Key('builtin-grant-legacy-098')),findsOneWidget);
   final switches=tester.widgetList<SwitchListTile>(find.byType(SwitchListTile)).toList();
   expect(switches.length,5);
-  for(final tile in switches)expect(tile.onChanged,isNull);
+  for(final tile in switches){
+    expect(tile.onChanged,isNull);
+   }
   expect(td.sent.where((e)=>e['@type']=='sendMessage'),isEmpty);
   await tester.pumpWidget(const SizedBox());
   await app.shutdown();
