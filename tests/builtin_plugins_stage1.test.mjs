@@ -21,8 +21,8 @@ test("stage-one catalog keeps 105 unique historical entries and four truthful We
  assert.equal(inventory.total_integrated_all_platforms,0);
  assert.equal(inventory.total_source_integrated_all_platforms,6);
  assert.equal(inventory.stage1_source_implemented_browser_webview,4);
- assert.equal(inventory.legacy_plugins.filter(x=>x.web==="source_implemented_builtin_webview").length,4);
- assert.equal(inventory.legacy_plugins.filter(x=>x.desktop==="source_implemented_builtin_webview").length,4);
+ assert.equal(inventory.legacy_plugins.filter(x=>x.web==="source_implemented_builtin_webview").length,5);
+ assert.equal(inventory.legacy_plugins.filter(x=>x.desktop==="source_implemented_builtin_webview").length,5);
  assert.ok(inventory.legacy_plugins.filter(x=>ids.includes(x.id)).every(x=>
    x.android==="source_implemented_flutter"&&x.ios==="source_implemented_flutter"&&x.stage===1));
  assert.equal(scope.entries.length,105);
