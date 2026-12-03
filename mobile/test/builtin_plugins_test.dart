@@ -93,6 +93,20 @@ void main(){
   expect(()=>BuiltinPlugins.calculate('import dart:io'),throwsFormatException);
   expect(()=>BuiltinPlugins.calculate('1234567890123 * 1'),throwsFormatException);
  });
+ test('shared JS/Dart calculator vector parity',(){
+  final vectors=jsonDecode(File('../shared/plugins/stage2_vectors.json').readAsStringSync())
+    as Map<String,dynamic>;
+  expect(vectors['schema_version'],1);
+  for(final row in vectors['valid'] as List){
+    final item=row as Map<String,dynamic>;
+    expect(BuiltinPlugins.calculate(item['expression'] as String),
+      item['result'],reason:item['expression'] as String);
+  }
+  for(final value in vectors['invalid'] as List){
+    expect(()=>BuiltinPlugins.calculate(value as String),
+      throwsFormatException,reason:value as String);
+  }
+ });
  test('catalog and native UI track all stage-one identifiers plus calculator',(){
   final raw=jsonDecode(File('../shared/plugins/legacy_catalog.json').readAsStringSync())
     as Map<String,dynamic>;
