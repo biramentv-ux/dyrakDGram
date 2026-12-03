@@ -110,30 +110,39 @@
       "id": "legacy-011",
       "name": "Quick replies",
       "category": "utilities",
-      "desktop": "not_integrated",
+      "desktop": "source_implemented_builtin_webview",
       "android": "not_integrated",
       "ios": "not_integrated",
-      "reason": "No verified implementation in all platforms"
+      "reason": "Stage 1 trusted, opt-in and session-only local WebView module with CI tests. No Android/iOS port or device verification yet.",
+      "web": "source_implemented_builtin_webview",
+      "implementation_module": "web/app/builtin_plugins_ui.js",
+      "stage": 1
     },
     {
       "legacy_number": 12,
       "id": "legacy-012",
       "name": "Message filtering",
       "category": "utilities",
-      "desktop": "not_integrated",
+      "desktop": "source_implemented_builtin_webview",
       "android": "not_integrated",
       "ios": "not_integrated",
-      "reason": "No verified implementation in all platforms"
+      "reason": "Stage 1 trusted, opt-in and session-only local WebView module with CI tests. No Android/iOS port or device verification yet.",
+      "web": "source_implemented_builtin_webview",
+      "implementation_module": "web/app/builtin_plugins_ui.js",
+      "stage": 1
     },
     {
       "legacy_number": 13,
       "id": "legacy-013",
       "name": "Message statistics",
       "category": "utilities",
-      "desktop": "not_integrated",
+      "desktop": "source_implemented_builtin_webview",
       "android": "not_integrated",
       "ios": "not_integrated",
-      "reason": "No verified implementation in all platforms"
+      "reason": "Stage 1 trusted, opt-in and session-only local WebView module with CI tests. No Android/iOS port or device verification yet.",
+      "web": "source_implemented_builtin_webview",
+      "implementation_module": "web/app/builtin_plugins_ui.js",
+      "stage": 1
     },
     {
       "legacy_number": 14,
@@ -820,10 +829,13 @@
       "id": "legacy-082",
       "name": "Emoji picker",
       "category": "entertainment",
-      "desktop": "not_integrated",
+      "desktop": "source_implemented_builtin_webview",
       "android": "not_integrated",
       "ios": "not_integrated",
-      "reason": "No verified implementation in all platforms"
+      "reason": "Stage 1 trusted, opt-in and session-only local WebView module with CI tests. No Android/iOS port or device verification yet.",
+      "web": "source_implemented_builtin_webview",
+      "implementation_module": "web/app/builtin_plugins_ui.js",
+      "stage": 1
     },
     {
       "legacy_number": 83,
@@ -1056,5 +1068,6 @@
       "reason": "No verified implementation in all platforms"
     }
   ],
-  "total_source_integrated_all_platforms": 1
+  "total_source_integrated_all_platforms": 1,
+  "stage1_source_implemented_browser_webview": 4
 }
