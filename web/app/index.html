@@ -11,6 +11,7 @@
 <script defer src="ghost_journal.js"></script>
 <script defer src="encrypted_archive.js"></script>
 <script defer src="message_schedule.js"></script>
+<script defer src="messenger_features.js"></script>
 <script defer src="sensitive_text_guard.js"></script>
 <script defer src="spotify_links.js"></script>
 <script defer src="qr_login.js"></script>
@@ -93,6 +94,18 @@
 <section id="messenger" hidden>
 <aside>
 <div class="chat-header"><h2>Разговори</h2><button id="refresh" type="button">↻</button></div>
+<div id="chat-lists" class="chat-lists" role="group" aria-label="Списъци с разговори">
+<button id="list-main" type="button" aria-pressed="true">Основни</button>
+<button id="list-archive" type="button" aria-pressed="false">Архив</button>
+<button id="open-saved" type="button">Запазени</button>
+</div>
+<div id="folder-tabs" class="folder-tabs" hidden></div>
+<form id="public-chat" class="public-chat" role="search">
+<label for="public-username">Публичен канал или група</label>
+<input id="public-username" maxlength="32" placeholder="@username" autocomplete="off" spellcheck="false" aria-label="Публичен канал или група">
+<button type="submit">Отвори</button>
+</form>
+<p class="hint">Черновата се синхронизира със същия акаунт. Другият човек не я вижда.</p>
 <label class="search-label">Търси в разговорите<input id="chat-search" aria-keyshortcuts="Control+k Meta+k" type="search" maxlength="200" placeholder="Име на разговор…"></label>
 <button id="chat-search-server" type="button" class="server-search-button">Търси и в Telegram</button>
 <p id="known-chat-hint" role="status" class="search-hint"></p>
@@ -108,7 +121,7 @@
 <label class="privacy-toggle"><input id="streamer-mode" type="checkbox"> 🕶️ Скрий съдържанието в интерфейса <small>Локално замъгляване на имена, текстове и полето за писане. Не защитава от запис на екрана на ниво ОС.</small></label>
 <label class="privacy-toggle"><input id="unread-filter" type="checkbox"> Само непрочетени разговори</label>
 <label class="privacy-toggle"><input id="warn-secrets" type="checkbox"> 🛡️ Предупреждавай за пароли и API ключове <small>Проверява само локалния текст. Възможни са пропуски и неточни предупреждения.</small></label>
-<label class="privacy-toggle"><input id="confirm-send" type="checkbox"> Потвърждение преди изпращане</label>
+<label class="privacy-toggle"><input id="desktop-notifications" type="checkbox"> Известия, докато разделът е скрит <small>Само името на приложението. Без текст на съобщението, без тайни и защитени чатове.</small></label>
 </div>
 <label class="privacy-toggle"><input id="ghost-mode" type="checkbox"> 👻 Ghost Mode <small>Не маркира прочетено и не изпраща „пише…“ от този клиент. Не гарантира невидимо онлайн присъствие.</small></label>
 <label class="privacy-toggle"><input id="disable-read-receipts" type="checkbox"> Не маркирай съобщенията като прочетени <small>Само спира заявките за прочитане от този клиент. Не скрива онлайн статуса.</small></label>
@@ -200,8 +213,16 @@
 <div class="conversation">
 <div class="chat-title-actions">
 <h2 id="chat-title">Избери разговор</h2>
+<button id="pin-chat" type="button" disabled>Закачи</button>
+<button id="mute-chat" type="button" disabled>Заглуши</button>
+<button id="unread-chat" type="button" disabled>Непрочетено</button>
+<button id="archive-chat" type="button" disabled>Архивирай</button>
+<button id="join-chat" type="button" disabled hidden>Влез в групата</button>
+<button id="leave-chat" type="button" disabled hidden>Напусни групата</button>
 <button id="new-secret-chat" type="button" disabled hidden>🔐 Нова тайна беседа</button>
 </div>
+<p id="typing-status" class="search-hint" role="status"></p>
+<div id="topic-tabs" class="folder-tabs" hidden></div>
 <div id="connection" role="status"></div>
 <form id="message-search" class="message-search" role="search">
 <input id="search-query" type="search" maxlength="200" placeholder="Търси съобщения в разговора" aria-label="Търси съобщения" disabled>

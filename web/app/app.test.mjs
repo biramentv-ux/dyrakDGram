@@ -166,6 +166,7 @@ function client(initialProfiles = null, initialTemplates = [], confirmation = tr
   runInNewContext(readFileSync(new URL("./community_features.js", import.meta.url), "utf8"), sandbox, {filename:"community_features.js"});
   runInNewContext(readFileSync(new URL("./ghost_journal.js", import.meta.url), "utf8"), sandbox, {filename:"ghost_journal.js"});
   runInNewContext(readFileSync(new URL("./message_schedule.js", import.meta.url), "utf8"), sandbox, {filename:"message_schedule.js"});
+  runInNewContext(readFileSync(new URL("./messenger_features.js", import.meta.url), "utf8"), sandbox, {filename:"messenger_features.js"});
   runInNewContext(readFileSync(new URL("./sensitive_text_guard.js", import.meta.url), "utf8"), sandbox, {filename:"sensitive_text_guard.js"});
   runInNewContext(readFileSync(new URL("./spotify_links.js", import.meta.url), "utf8"), sandbox, {filename:"spotify_links.js"});
   sandbox.window.qrcode=()=>({

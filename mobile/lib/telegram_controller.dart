@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -244,6 +245,10 @@ class TelegramController extends ChangeNotifier {
   }
   String connectionState = 'connectionStateWaitingForNetwork';
   final Map<String, bool> typing = <String, bool>{};
+  final List<Map<String, dynamic>> forumTopics = <Map<String, dynamic>>[];
+  int activeThreadId = 0;
+  String? pendingPublicChatId;
+  Timer? _draftTimer;
   final Map<String, TdObject> searchResults = <String, TdObject>{};
   // The official TDLib global search excludes Secret Chats.
   final List<TdObject> globalSearchResults = <TdObject>[];
@@ -403,15 +408,78 @@ class TelegramController extends ChangeNotifier {
     }
   }
 
+  String chatListKind = 'main';
+
+  Map<String, Object> get _chatList => chatListKind == 'archive'
+      ? {'@type': 'chatListArchive'}
+      : {'@type': 'chatListMain'};
+
+  void showChatList(String kind) {
+    if (kind != 'main' && kind != 'archive') return;
+    chatListKind = kind;
+    loadChats();
+    notifyListeners();
+  }
+
   void loadChats() {
     if (authorizationState != 'authorizationStateReady') return;
     send('loadChats', {
-      'chat_list': {'@type': 'chatListMain'},
+      'chat_list': _chatList,
       'limit': 50,
     });
     send('getChats', {
-      'chat_list': {'@type': 'chatListMain'},
+      'chat_list': _chatList,
       'limit': 50,
+    });
+  }
+
+  void togglePinned(String id) {
+    final listType = chatListKind == 'archive' ? 'chatListArchive' : 'chatListMain';
+    var pinned = false;
+    final positions = chats[id]?['positions'];
+    if (positions is List) {
+      for (final position in positions) {
+        if (position is Map &&
+            position['list'] is Map &&
+            (position['list'] as Map)['@type'] == listType &&
+            position['is_pinned'] == true) {
+          pinned = true;
+        }
+      }
+    }
+    send('toggleChatIsPinned', {
+      'chat_list': _chatList,
+      'chat_id': numericId(id),
+      'is_pinned': !pinned,
+    });
+  }
+
+  void toggleMuted(String id) {
+    final settings = chats[id]?['notification_settings'];
+    final muteFor = settings is Map ? settings['mute_for'] : 0;
+    final muted = muteFor is num && muteFor > 0;
+    send('setChatNotificationSettings', {
+      'chat_id': numericId(id),
+      'notification_settings': {
+        '@type': 'chatNotificationSettings',
+        'use_default_mute_for': false,
+        'mute_for': muted ? 0 : 365 * 86400,
+        'use_default_sound': true,
+        'sound_id': 0,
+        'use_default_show_preview': true,
+        'show_preview': false,
+        'use_default_disable_pinned_message_notifications': true,
+        'disable_pinned_message_notifications': false,
+        'use_default_disable_mention_notifications': true,
+        'disable_mention_notifications': false,
+      },
+    });
+  }
+
+  void markUnread(String id) {
+    send('toggleChatIsMarkedAsUnread', {
+      'chat_id': numericId(id),
+      'is_marked_as_unread': true,
     });
   }
 
@@ -421,10 +489,112 @@ class TelegramController extends ChangeNotifier {
     _secretSearchEpoch++;
     searchResults.clear();
     activeChatId = id;
+    activeThreadId = 0;
+    forumTopics.clear();
     messages.putIfAbsent(id, () => <TdObject>[]);
     _requestHistory(id, 0);
     _markRead(id);
+    final type = chats[id]?['type'];
+    if (type is Map && type['@type'] == 'chatTypeSupergroup' && type['is_forum'] == true) {
+      transport.send({
+        '@type': 'getForumTopics',
+        'chat_id': numericId(id),
+        'query': '',
+        'offset_date': 0,
+        'offset_message_id': 0,
+        'offset_message_thread_id': 0,
+        'limit': 20,
+        '@extra': 'mobile-topics:$id',
+      });
+    }
     notifyListeners();
+  }
+
+  void selectTopic(int threadId) {
+    if (threadId < 0) return;
+    activeThreadId = threadId;
+    notifyListeners();
+  }
+
+  String? takePendingPublicChat() {
+    final id = pendingPublicChatId;
+    pendingPublicChatId = null;
+    return id;
+  }
+
+  void moveChat(String id, {required bool archive}) {
+    send('addChatToList', {
+      'chat_id': numericId(id),
+      'chat_list': {'@type': archive ? 'chatListArchive' : 'chatListMain'},
+    });
+  }
+
+  void openPublicUsername(String raw) {
+    final name = raw.trim().replaceFirst(RegExp(r'^@'), '');
+    if (!RegExp(r'^[A-Za-z][A-Za-z0-9_]{3,30}[A-Za-z0-9]$').hasMatch(name)) {
+      throw const FormatException('Невалидно публично име.');
+    }
+    transport.send({
+      '@type': 'searchPublicChat',
+      'username': name,
+      '@extra': 'mobile-public-open',
+    });
+  }
+
+  void scheduleDraft(String text) {
+    _draftTimer?.cancel();
+    _draftTimer = Timer(const Duration(milliseconds: 700), () => _pushDraft(text));
+  }
+
+  void _pushDraft(String text) {
+    final chat = activeChatId;
+    if (chat == null || authorizationState != 'authorizationStateReady' || text.runes.length > 4096) return;
+    if (text.trim().isEmpty) {
+      send('setChatDraftMessage', {
+        'chat_id': numericId(chat),
+        'message_thread_id': activeThreadId,
+        'draft_message': null,
+      });
+      return;
+    }
+    send('setChatDraftMessage', {
+      'chat_id': numericId(chat),
+      'message_thread_id': activeThreadId,
+      'draft_message': {
+        '@type': 'draftMessage',
+        'date': DateTime.now().millisecondsSinceEpoch ~/ 1000,
+        'input_message_text': {
+          '@type': 'inputMessageText',
+          'text': {'@type': 'formattedText', 'text': text, 'entities': <dynamic>[]},
+        },
+      },
+    });
+  }
+
+  static List<Map<String, dynamic>> _topicRows(dynamic raw) {
+    final topics = <Map<String, dynamic>>[];
+    if (raw is! List) return topics;
+    for (final row in raw) {
+      if (row is! Map || topics.length >= 20) continue;
+      final info = row['info'] is Map ? row['info'] as Map : row;
+      final id = int.tryParse(info['message_thread_id']?.toString() ?? '');
+      final title = (info['name']?.toString() ?? '').replaceAll(RegExp(r'[\u0000-\u001f]'), '').trim();
+      if (id == null || id <= 0 || title.isEmpty) continue;
+      topics.add({'id': id, 'title': title.length > 80 ? title.substring(0, 80) : title});
+    }
+    return topics;
+  }
+
+  static String readMark(TdObject message, TdObject? chat) {
+    if (message['is_outgoing'] != true) return '';
+    final state = message['sending_state'];
+    if (state is Map && (state['@type'] == 'messageSendingStatePending' || state['@type'] == 'messageSendingStateFailed')) {
+      return '';
+    }
+    final read = int.tryParse(chat?['last_read_outbox_message_id']?.toString() ?? '');
+    final id = int.tryParse(message['id']?.toString() ?? '');
+    if (read != null && id != null && read > 0 && id <= read) return '✓✓';
+    return '✓';
   }
 
   void _requestHistory(String id, int fromId) {
@@ -468,6 +638,7 @@ class TelegramController extends ChangeNotifier {
     send('sendMessage', {
       'chat_id': numericId(activeChatId!),
       if (scheduleOptions != null) 'options': scheduleOptions,
+      if (activeThreadId > 0) 'message_thread_id': activeThreadId,
       if (replyToMessageId != null)
         'reply_to': {
           '@type': 'inputMessageReplyToMessage',
@@ -801,6 +972,7 @@ class TelegramController extends ChangeNotifier {
   }
 
   void logOut() {
+    _draftTimer?.cancel();
     signedWasm.reset();
     encryptedVault.lock();
     ghostAccountId = null;
@@ -827,6 +999,25 @@ class TelegramController extends ChangeNotifier {
     return labels[content['@type']] ?? 'Съобщение';
   }
 
+  static Uint8List? thumbnailBytes(TdObject message) {
+    final content = message['content'];
+    if (content is! Map) return null;
+    for (final key in ['photo', 'video', 'animation', 'document']) {
+      final media = content[key];
+      if (media is! Map) continue;
+      final mini = media['minithumbnail'];
+      if (mini is! Map || mini['data'] is! String) continue;
+      final data = mini['data'] as String;
+      if (data.length < 8 || data.length > 20000) return null;
+      try {
+        return base64Decode(data);
+      } catch (_) {
+        return null;
+      }
+    }
+    return null;
+  }
+
   List<TdObject> get orderedChats {
     final result = chats.values.toList();
     BigInt order(TdObject chat) {
@@ -835,7 +1026,8 @@ class TelegramController extends ChangeNotifier {
       for (final position in positions) {
         if (position is Map &&
             position['list'] is Map &&
-            (position['list'] as Map)['@type'] == 'chatListMain') {
+            (position['list'] as Map)['@type'] ==
+                (chatListKind == 'archive' ? 'chatListArchive' : 'chatListMain')) {
           return BigInt.tryParse(position['order'].toString()) ?? BigInt.zero;
         }
       }
@@ -927,7 +1119,7 @@ class TelegramController extends ChangeNotifier {
           transport.send({
             '@type': 'createPrivateChat',
             'user_id': numericId(event['id'].toString()),
-            'force': true,
+            'force': false,
             '@extra': 'dyrak-saved-chat',
           });
         }
@@ -964,8 +1156,20 @@ class TelegramController extends ChangeNotifier {
             activeChatId = event['id'].toString();
             _requestHistory(activeChatId!, 0);
           }
+          if (event['@extra'] == 'mobile-public-open') {
+            pendingPublicChatId = event['id'].toString();
+            selectChat(pendingPublicChatId!);
+          }
+        }
+      case 'forumTopics':
+        final extra = event['@extra']?.toString() ?? '';
+        if (activeChatId != null && extra == 'mobile-topics:$activeChatId') {
+          forumTopics
+            ..clear()
+            ..addAll(TelegramController._topicRows(event['topics']));
         }
       case 'updateUserChatAction':
+      case 'updateChatAction':
         final id = event['chat_id']?.toString();
         final action = event['action'];
         if (id != null && action is Map) {
@@ -1049,6 +1253,11 @@ class TelegramController extends ChangeNotifier {
               notifyListeners();
             }));
           }
+        }
+      case 'updateChatReadOutbox':
+        final readChat = chats[event['chat_id']?.toString()];
+        if (readChat != null) {
+          readChat['last_read_outbox_message_id'] = event['last_read_outbox_message_id'];
         }
       case 'updateChatLastMessage':
         final chat = chats[event['chat_id'].toString()];

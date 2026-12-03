@@ -10,7 +10,11 @@ const METHODS = new Set([
   "sendMessage", "editMessageText", "deleteMessages",
   "searchChatMessages", "searchMessages", "searchChatsOnServer", "getMessageProperties",
   "addMessageReaction", "removeMessageReaction", "forwardMessages",
-  "viewMessages", "getMe", "logOut", "setOption", "activateStoryStealthMode",
+  "viewMessages", "getMe", "getChatFolders", "createPrivateChat",
+  "toggleChatIsPinned", "toggleChatIsMarkedAsUnread", "setChatNotificationSettings",
+  "sendChatAction", "setChatDraftMessage", "addChatToList", "searchPublicChat",
+  "getForumTopics", "joinChat", "leaveChat",
+  "logOut", "setOption", "activateStoryStealthMode",
 ]);
 function numberId(value) {
   // Native frontend currently represents chat IDs as JS Numbers.
@@ -46,6 +50,10 @@ export function validateBrowserRequest(request, now=Math.floor(Date.now()/1000))
     }
     if (!numberId(request.chat_id)) throw new Error("Невалиден номер на разговор.");
     if (method === "editMessageText" && !numberId(request.message_id)) throw new Error("Невалидно съобщение.");
+    if (method === "sendMessage" && request.message_thread_id !== undefined &&
+        (!Number.isSafeInteger(request.message_thread_id) || request.message_thread_id < 0)) {
+      throw new Error("Невалидна тема.");
+    }
     if (method === "sendMessage" && request.options!==undefined) {
       const opts=request.options, scheduling=opts?.scheduling_state;
       if (!opts || Object.keys(opts).sort().join()!=="@type,scheduling_state" ||
@@ -95,6 +103,107 @@ export function validateBrowserRequest(request, now=Math.floor(Date.now()/1000))
   }
   if (method === "logOut" && Object.keys(request).some(key=>key!=="@type"&&key!=="@extra")) {
     throw new Error("Невалидна заявка за изход.");
+  }
+  if (method === "getChatFolders" &&
+      Object.keys(request).some(key=>key!=="@type"&&key!=="@extra")) {
+    throw new Error("Папките нямат допълнителни параметри.");
+  }
+  if (method === "createPrivateChat") {
+    if (!numberId(request.user_id) || request.user_id < 0 || request.force !== false ||
+        Object.keys(request).some(key=>!["@type","@extra","user_id","force"].includes(key))) {
+      throw new Error("Отварянето на личен разговор не може да бъде принудено.");
+    }
+  }
+  if (method === "toggleChatIsPinned" || method === "toggleChatIsMarkedAsUnread") {
+    if (!numberId(request.chat_id)) throw new Error("Невалиден номер на разговор.");
+  }
+  if (method === "toggleChatIsPinned") {
+    const list = request.chat_list;
+    const kind = list?.["@type"];
+    const folderOk = kind === "chatListFolder" && Number.isInteger(list.chat_folder_id) &&
+      list.chat_folder_id >= 1 && list.chat_folder_id <= 1000 &&
+      Object.keys(list).length === 2;
+    const plainOk = (kind === "chatListMain" || kind === "chatListArchive") &&
+      Object.keys(list||{}).length === 1;
+    if ((typeof request.is_pinned !== "boolean") || (!folderOk && !plainOk) ||
+        Object.keys(request).some(key=>!["@type","@extra","chat_list","chat_id","is_pinned"].includes(key))) {
+      throw new Error("Невалидно закачане на разговор.");
+    }
+  }
+  if (method === "toggleChatIsMarkedAsUnread") {
+    if (typeof request.is_marked_as_unread !== "boolean" ||
+        Object.keys(request).some(key=>!["@type","@extra","chat_id","is_marked_as_unread"].includes(key))) {
+      throw new Error("Невалиден непрочетен флаг.");
+    }
+  }
+  if (method === "setChatNotificationSettings") {
+    const settings = request.notification_settings;
+    const mute = settings?.mute_for;
+    if (!numberId(request.chat_id) || settings?.["@type"] !== "chatNotificationSettings" ||
+        (mute !== 0 && mute !== 365*86400) ||
+        settings.use_default_mute_for !== false || settings.use_default_sound !== true ||
+        settings.use_default_show_preview !== true || settings.show_preview !== false ||
+        settings.sound_id !== 0 ||
+        Object.keys(request).some(key=>!["@type","@extra","chat_id","notification_settings"].includes(key))) {
+      throw new Error("Разрешена е само промяна на заглушаването.");
+    }
+  }
+  if (method === "sendChatAction") {
+    const kind = request.action?.["@type"];
+    if (!numberId(request.chat_id) || !Number.isSafeInteger(request.message_thread_id) || request.message_thread_id < 0 ||
+        !request.action || Object.keys(request.action).length !== 1 ||
+        (kind !== "chatActionTyping" && kind !== "chatActionCancel") ||
+        Object.keys(request).some(key=>!["@type","@extra","chat_id","message_thread_id","action"].includes(key))) {
+      throw new Error("Разрешено е само „пише…“ или отказ.");
+    }
+  }
+  if (method === "setChatDraftMessage") {
+    const draft = request.draft_message;
+    const text = draft?.input_message_text?.text?.text;
+    const badText = typeof text === "string" && [...text].some((ch) => {
+      const code = ch.codePointAt(0);
+      return (code < 32 && code !== 9 && code !== 10) || code === 127;
+    });
+    const filled = draft && draft["@type"] === "draftMessage" &&
+      Object.keys(draft).sort().join() === "@type,date,input_message_text" &&
+      Number.isSafeInteger(draft.date) && draft.date >= now - 300 && draft.date <= now + 30 &&
+      draft.input_message_text?.["@type"] === "inputMessageText" &&
+      Object.keys(draft.input_message_text).sort().join() === "@type,text" &&
+      draft.input_message_text.text?.["@type"] === "formattedText" &&
+      Array.isArray(draft.input_message_text.text.entities) &&
+      draft.input_message_text.text.entities.length === 0 &&
+      typeof text === "string" && text.trim() && [...text].length <= 4096 && !badText;
+    if (!numberId(request.chat_id) || !Number.isSafeInteger(request.message_thread_id) || request.message_thread_id < 0 ||
+        (draft !== null && !filled) ||
+        Object.keys(request).some(key=>!["@type","@extra","chat_id","message_thread_id","draft_message"].includes(key))) {
+      throw new Error("Черновата може да е само текст за този акаунт.");
+    }
+  }
+  if (method === "addChatToList") {
+    const kind = request.chat_list?.["@type"];
+    if (!numberId(request.chat_id) || (kind !== "chatListMain" && kind !== "chatListArchive") ||
+        Object.keys(request.chat_list || {}).length !== 1 ||
+        Object.keys(request).some(key=>!["@type","@extra","chat_id","chat_list"].includes(key))) {
+      throw new Error("Разговорът може да се мести само между основни и архив.");
+    }
+  }
+  if (method === "searchPublicChat") {
+    if (typeof request.username !== "string" || !/^[A-Za-z][A-Za-z0-9_]{3,30}[A-Za-z0-9]$/.test(request.username) ||
+        Object.keys(request).some(key=>!["@type","@extra","username"].includes(key))) {
+      throw new Error("Невалидно публично име.");
+    }
+  }
+  if (method === "getForumTopics") {
+    if (!numberId(request.chat_id) || request.query !== "" || request.offset_date !== 0 ||
+        request.offset_message_id !== 0 || request.offset_message_thread_id !== 0 ||
+        !Number.isInteger(request.limit) || request.limit < 1 || request.limit > 20 ||
+        Object.keys(request).some(key=>!["@type","@extra","chat_id","query","offset_date","offset_message_id","offset_message_thread_id","limit"].includes(key))) {
+      throw new Error("Темите са само в групи с форум.");
+    }
+  }
+  if ((method === "joinChat" || method === "leaveChat") &&
+      (!numberId(request.chat_id) || Object.keys(request).some(key=>!["@type","@extra","chat_id"].includes(key)))) {
+    throw new Error("Невалидна заявка за членство.");
   }
   return true;
 }

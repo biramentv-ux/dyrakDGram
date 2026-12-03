@@ -11,6 +11,14 @@ const history = new Map();
 const drafts = new Map();
 const files = new Map();
 let activeChat = null;
+let listMode = "main";
+let folderId = 0;
+let activeThreadId = 0;
+let topicCache = [];
+let draftTimer = 0;
+let typingTimer = 0;
+let typingActive = false;
+let typingClearTimer = 0;
 let searchTerm = "";
 const serverChatIds = new Set();
 let serverChatSequence = 0;
@@ -741,6 +749,19 @@ function authorization(state, details=null) {
     serverChatSequence += 1;
     $("known-chat-hint").textContent = "";
     activeChat = null;
+    listMode = "main";
+    folderId = 0;
+    activeThreadId = 0;
+    topicCache = [];
+    typingActive = false;
+    clearTimeout(draftTimer);
+    clearTimeout(typingTimer);
+    clearTimeout(typingClearTimer);
+    $("folder-tabs").replaceChildren();
+    $("folder-tabs").hidden = true;
+    $("topic-tabs").replaceChildren();
+    $("topic-tabs").hidden = true;
+    $("typing-status").textContent = "";
     replyTo = null;
     closeForward();
     showReply();
@@ -749,6 +770,7 @@ function authorization(state, details=null) {
     $("chats").replaceChildren(); $("messages").replaceChildren();
     $("message").disabled = $("send").disabled = $("attach").disabled = true;
     $("chat-title").textContent = tr("Избери разговор");
+    updateChatTools();
   }
   currentState = state;
   if (state==="authorizationStateWaitTdlibParameters") qrAutoAttempted=false;
@@ -877,9 +899,17 @@ async function register(event) {
   } catch (error) { toast(error); }
 }
 
+function messenger() {
+  return window.DyrakMessenger;
+}
+function currentList() {
+  return messenger().chatList(listMode, folderId);
+}
 function refresh() {
-  request("loadChats", { chat_list: { "@type": "chatListMain" }, limit: 50 }, "load")
-    .then(() => request("getChats", { chat_list: { "@type": "chatListMain" }, limit: 50 }, "list"))
+  const list = currentList();
+  request("loadChats", { chat_list: list, limit: 50 }, "load")
+    .then(() => request("getChats", { chat_list: list, limit: 50 }, "list"))
+    .then(() => listMode === "main" ? request("getChatFolders", {}, "folders") : null)
     .catch(toast);
 }
 
@@ -953,10 +983,8 @@ function readText(message) {
 function renderChats() {
   const target = $("chats");
   target.replaceChildren();
-  const order = (chat) => {
-    const value = (chat.positions || []).find((p) => p.list?.["@type"] === "chatListMain")?.order || 0;
-    try { return BigInt(value); } catch { return 0n; }
-  };
+  const listType = currentList()["@type"];
+  const order = (chat) => messenger().orderOf(chat, listType);
   const ordered = [...chats.values()].filter((chat) => order(chat) > 0n || serverChatIds.has(chat.id))
     .sort((a, b) => order(a) === order(b) ? a.id - b.id : order(a) > order(b) ? -1 : 1);
   for (const chat of ordered) {
@@ -972,6 +1000,12 @@ function renderChats() {
     const titleLine = document.createElement("span");
     titleLine.className = "title-line";
     titleLine.append(title);
+    if (messenger().isPinned(chat, listType)) {
+      const pin = document.createElement("span");
+      pin.className = "pin";
+      pin.textContent = "📌";
+      titleLine.append(pin);
+    }
     if (chat.unread_count > 0) {
       const badge = document.createElement("span");
       badge.className = "unread";
@@ -982,6 +1016,7 @@ function renderChats() {
     btn.addEventListener("click", () => openChat(chat));
     target.append(btn);
   }
+  updateChatTools();
 }
 
 function insertSpotifyShareLink(){
@@ -1014,20 +1049,29 @@ function updateSecretChatAction() {
     currentState!=="authorizationStateReady" || profileSwitchPending || streamerMode;
 }
 function openChat(chat) {
-      if (activeChat !== null) drafts.set(activeChat, $("message").value);
+      if (activeChat !== null && activeChat !== chat.id) {
+        drafts.set(activeChat, $("message").value);
+        pushDraft(activeChat, $("message").value, activeThreadId);
+        stopTyping(activeChat, activeThreadId);
+      }
       window.DyrakSignedPlugins?.noteChatSwitch();
       clearPythonPreview();
       activeChat = chat.id;
+      activeThreadId = 0;
+      topicCache = [];
+      renderTopics([]);
       updatePythonSelected();
       replyTo = null;
       closeForward();
       showReply();
       clearMessageSearch();
       $("search-query").disabled = $("search-submit").disabled = $("search-clear").disabled = streamerMode;
-      $("message").value = drafts.get(chat.id) || "";
+      $("message").value = drafts.has(chat.id) ? drafts.get(chat.id) : messenger().serverDraftText(chat);
       updateCharacterCounter();
       $("chat-title").textContent = community().visibleTitle(chat.title || tr("Разговор"), streamerMode);
       $("message").disabled = $("send").disabled = $("attach").disabled = false;
+      $("typing-status").textContent = "";
+      updateChatTools();
       if (!messages.has(chat.id)) messages.set(chat.id, new Map());
       renderMessages();
       if (!history.has(chat.id)) loadHistory(chat.id);
@@ -1035,6 +1079,138 @@ function openChat(chat) {
       markRead(chat.id);
       renderChats();
   updateSecretChatAction();
+  if (messenger().isForum(chat)) {
+    request("getForumTopics", messenger().forumTopicsRequest(chat.id), "topics:" + chat.id).catch(toast);
+  }
+}
+function stopTyping(chatId, thread) {
+  clearTimeout(typingTimer);
+  if (!typingActive) return;
+  typingActive = false;
+  if ($("ghost-mode").checked || chatId == null) return;
+  try {
+    request("sendChatAction", messenger().typingRequest(chatId, false, thread), "typing-stop").catch(() => {});
+  } catch { /* a closed chat must not block the composer */ }
+}
+function pushDraft(chatId, text, thread) {
+  if (chatId == null || currentState !== "authorizationStateReady" || profileSwitchPending || streamerMode) return;
+  try {
+    request("setChatDraftMessage", messenger().draftRequest(chatId, text, Math.floor(Date.now() / 1000), thread), "draft").catch(() => {});
+  } catch { /* the local composer still keeps the text */ }
+}
+function scheduleComposerSync() {
+  updateCharacterCounter();
+  if (activeChat === null) return;
+  drafts.set(activeChat, $("message").value);
+  if (pythonDraftPreview && $("message").value !== pythonDraftPreview.input) clearPythonPreview();
+  if (!$("ghost-mode").checked && !streamerMode && currentState === "authorizationStateReady" && !profileSwitchPending) {
+    const chatId = activeChat;
+    const thread = activeThreadId;
+    if (!typingActive) {
+      typingActive = true;
+      try { request("sendChatAction", messenger().typingRequest(chatId, true, thread), "typing").catch(() => {}); }
+      catch { typingActive = false; }
+    }
+    clearTimeout(typingTimer);
+    typingTimer = setTimeout(() => stopTyping(chatId, thread), 4000);
+  }
+  clearTimeout(draftTimer);
+  const chatId = activeChat;
+  const thread = activeThreadId;
+  const text = $("message").value;
+  draftTimer = setTimeout(() => pushDraft(chatId, text, thread), 700);
+}
+function renderTopics(rows) {
+  topicCache = rows;
+  const host = $("topic-tabs");
+  host.replaceChildren();
+  const forum = messenger().isForum(chats.get(activeChat));
+  host.hidden = !forum;
+  if (!forum) return;
+  const all = document.createElement("button");
+  all.type = "button";
+  all.textContent = tr("Цялата група");
+  all.setAttribute("aria-pressed", activeThreadId === 0 ? "true" : "false");
+  all.addEventListener("click", () => { activeThreadId = 0; renderTopics(topicCache); });
+  host.append(all);
+  for (const topic of rows) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = topic.title;
+    button.setAttribute("aria-pressed", activeThreadId === topic.id ? "true" : "false");
+    button.addEventListener("click", () => { activeThreadId = topic.id; renderTopics(topicCache); });
+    host.append(button);
+  }
+}
+function showPeerActivity(chatId, action) {
+  if (chatId !== activeChat) return;
+  const label = messenger().actionLabel(action);
+  if (!label || streamerMode) {
+    $("typing-status").textContent = "";
+    return;
+  }
+  $("typing-status").textContent = tr(label);
+  clearTimeout(typingClearTimer);
+  typingClearTimer = setTimeout(() => {
+    if (activeChat === chatId) $("typing-status").textContent = "";
+  }, 6000);
+}
+function updateChatTools() {
+  const chat = chats.get(activeChat);
+  const ready = currentState === "authorizationStateReady" && chat && !profileSwitchPending;
+  for (const id of ["pin-chat", "mute-chat", "unread-chat", "archive-chat", "join-chat", "leave-chat"]) $(id).disabled = !ready;
+  const group = ready && messenger().canJoin(chat);
+  $("join-chat").hidden = !group;
+  $("leave-chat").hidden = !group;
+  if (!ready) return;
+  const listType = currentList()["@type"];
+  $("pin-chat").textContent = messenger().isPinned(chat, listType) ? tr("Откачи") : tr("Закачи");
+  $("mute-chat").textContent = messenger().isMuted(chat) ? tr("Включи звука") : tr("Заглуши");
+  $("archive-chat").textContent = messenger().inArchive(chat) ? tr("В основните") : tr("Архивирай");
+}
+function setList(mode, id = 0) {
+  listMode = mode;
+  folderId = id;
+  $("list-main").setAttribute("aria-pressed", mode === "main" ? "true" : "false");
+  $("list-archive").setAttribute("aria-pressed", mode === "archive" ? "true" : "false");
+  for (const button of $("folder-tabs").querySelectorAll("button")) {
+    button.setAttribute("aria-pressed", mode === "folder" && Number(button.dataset.folder) === id ? "true" : "false");
+  }
+  refresh();
+}
+function renderFolders(rows) {
+  const tabs = messenger().folderTabs(rows);
+  const host = $("folder-tabs");
+  host.replaceChildren();
+  host.hidden = tabs.length === 0;
+  for (const tab of tabs) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.dataset.folder = String(tab.id);
+    button.textContent = tab.title;
+    button.setAttribute("aria-pressed", listMode === "folder" && folderId === tab.id ? "true" : "false");
+    button.addEventListener("click", () => setList("folder", tab.id));
+    host.append(button);
+  }
+}
+async function openSavedMessages() {
+  if (currentState !== "authorizationStateReady" || profileSwitchPending) return;
+  await request("getMe", {}, "saved-me");
+}
+function maybeNotify(message) {
+  const chat = chats.get(message?.chat_id);
+  const decision = messenger().notificationDecision({
+    enabled: $("desktop-notifications").checked === true,
+    hidden: document.hidden === true,
+    streamer: streamerMode,
+    secret: chat?.type?.["@type"] === "chatTypeSecret",
+    protectedContent: chat?.has_protected_content === true,
+    outgoing: message?.is_outgoing === true,
+    active: message?.chat_id === activeChat && document.hidden !== true
+  });
+  if (!decision.show || typeof Notification === "undefined" || Notification.permission !== "granted") return;
+  try { new Notification(decision.title, { body: tr(decision.body), tag: "dyrak-" + message.chat_id }); }
+  catch { /* the browser can reject a notification without failing the chat */ }
 }
 function addMessage(msg) {
   if (!msg || msg.chat_id == null || msg.id == null) return;
@@ -1290,7 +1466,9 @@ function closeForward() {
 function chooseForward(message) {
   if (!message || message.id == null || message.chat_id == null) return;
   const destinations = [...chats.values()]
-    .filter((chat) => (chat.positions || []).some((pos) => pos.list?.["@type"] === "chatListMain" && BigInt(pos.order || 0) > 0n))
+    .filter((chat) => (chat.positions || []).some((pos) => {
+      try { return BigInt(pos.order || 0) > 0n; } catch { return false; }
+    }))
     .sort((a, b) => String(a.title || "").localeCompare(String(b.title || ""), "bg-BG"));
   if (!destinations.length) {
     toast(tr("Зареди разговорите, преди да препратиш съобщение."));
@@ -1356,10 +1534,21 @@ function renderMessages() {
   for (const msg of items) {
     const item = document.createElement("div");
     item.className = "bubble" + (msg.is_outgoing ? " mine" : "");
+    const thumb = streamerMode ? null : messenger().thumbnailSrc(msg);
+    if (thumb) {
+      const image = document.createElement("img");
+      image.className = "thumb";
+      image.alt = "";
+      image.src = thumb;
+      item.append(image);
+    }
     const body = document.createElement("div");
     body.textContent = community().visibleMessage(readText(msg), streamerMode);
     const time = document.createElement("small");
-    time.textContent = !streamerMode && msg.date ? new Date(msg.date * 1000).toLocaleTimeString("bg-BG", { hour: "2-digit", minute: "2-digit" }) : "";
+    const stamp = !streamerMode && msg.date ? new Date(msg.date * 1000).toLocaleTimeString("bg-BG", { hour: "2-digit", minute: "2-digit" }) : "";
+    const mark = streamerMode ? "" : messenger().readMark(msg, chats.get(msg.chat_id));
+    const ticks = mark === "read" ? " ✓✓" : mark === "sent" ? " ✓" : "";
+    time.textContent = stamp + ticks;
     item.append(body, time);
     const actions = document.createElement("div");
     actions.className = "actions";
@@ -1433,6 +1622,13 @@ function eventReceived(event) {
       ghostAccountId = id;
       refreshGhostJournal();
     }
+  } else if (type === "user" && extra === "saved-me") {
+    try {
+      const userId = messenger().savedUserId(event);
+      request("createPrivateChat", messenger().privateChatRequest(userId), "saved-open").catch(toast);
+    } catch (error) { toast(error); }
+  } else if (type === "chatFolders" && extra === "folders") {
+    renderFolders(event.chat_folders || []);
   } else if (type === "chats") {
     if (extra.startsWith("known-chat-search:")) {
       const seq = Number(extra.slice("known-chat-search:".length));
@@ -1464,6 +1660,12 @@ function eventReceived(event) {
       }else if(extra.startsWith("secret-create:") &&
           chat.type?.["@type"]==="chatTypeSecret"){
         openChat(chat);
+      }else if(extra==="saved-open"){
+        openChat(chat);
+        toast(tr("Запазените съобщения са отворени."));
+      }else if(extra==="public-open"){
+        openChat(chat);
+        toast(tr("Публичният разговор е отворен."));
       }
     }
   } else if (type === "updateChatTitle") {
@@ -1478,6 +1680,19 @@ function eventReceived(event) {
         .then(refreshGhostJournal).catch(() => toast("Архивът не можа да бъде изчистен."));
     }
     if (event.chat_id === activeChat) refreshGhostJournal();
+  } else if (type === "forumTopics" && extra === "topics:" + activeChat) {
+    renderTopics(messenger().topicRows(event));
+  } else if (type === "updateChatAction" || type === "updateUserChatAction") {
+    showPeerActivity(event.chat_id, event.action);
+  } else if (type === "updateChatReadOutbox") {
+    const chat = chats.get(event.chat_id);
+    if (chat) {
+      chat.last_read_outbox_message_id = event.last_read_outbox_message_id;
+      if (event.chat_id === activeChat) renderMessages();
+    }
+  } else if (type === "updateChatDraftMessage") {
+    const chat = chats.get(event.chat_id);
+    if (chat) chat.draft_message = event.draft_message;
   } else if (type === "updateChatLastMessage") {
     const chat = chats.get(event.chat_id);
     if (chat) {
@@ -1492,6 +1707,12 @@ function eventReceived(event) {
       chat.positions = (chat.positions || []).filter((p) => JSON.stringify(p.list || {}) !== listId);
       if (event.position && Number(event.position.order || 0) !== 0) chat.positions.push(event.position);
       renderChats();
+    }
+  } else if (type === "updateChatNotificationSettings") {
+    const chat = chats.get(event.chat_id);
+    if (chat) {
+      chat.notification_settings = event.notification_settings;
+      if (event.chat_id === activeChat) updateChatTools();
     }
   } else if (type === "updateChatReadInbox") {
     const chat = chats.get(event.chat_id);
@@ -1542,6 +1763,7 @@ function eventReceived(event) {
   } else if (type === "message" || type === "updateNewMessage") {
     const msg = type === "message" ? event : event.message;
     addMessage(msg);
+    maybeNotify(msg);
     if (msg?.chat_id === activeChat) { renderMessages(); markRead(activeChat); }
   } else if (type === "updateMessageSendSucceeded" || type === "updateMessageSendFailed") {
     const msg = event.message;
@@ -1619,6 +1841,7 @@ async function scheduleMessage() {
   try {
     await request("sendMessage",{
       chat_id:chatId,
+      ...(activeThreadId > 0 ? { message_thread_id: activeThreadId } : {}),
       options,
       ...(reply?{reply_to:{"@type":"inputMessageReplyToMessage",message_id:reply.messageId,checklist_task_id:0}}:{}),
       input_message_content:{"@type":"inputMessageText",text:{"@type":"formattedText",text,entities:[]}}
@@ -1631,6 +1854,8 @@ async function scheduleMessage() {
       showReply();
       updateCharacterCounter();
     }
+    stopTyping(chatId, activeThreadId);
+    pushDraft(chatId, "", activeThreadId);
     toast(tr("Заявката за планиране е изпратена към TDLib. Изчакай потвърждение от Telegram."));
   } catch (error) {
     toast(tr("Планиране: ")+String(error));
@@ -1654,12 +1879,15 @@ async function compose(event) {
   try {
     await request("sendMessage", {
       chat_id: chatId,
+      ...(activeThreadId > 0 ? { message_thread_id: activeThreadId } : {}),
       ...(reply ? { reply_to: { "@type": "inputMessageReplyToMessage", message_id: reply.messageId, checklist_task_id: 0 } } : {}),
       input_message_content: {
         "@type": "inputMessageText",
         text: { "@type": "formattedText", text, entities: [] }
       }
     }, "sent");
+    stopTyping(chatId, activeThreadId);
+    pushDraft(chatId, "", activeThreadId);
   } catch (error) {
     if (activeChat === chatId) {
       $("message").value = text;
@@ -1696,9 +1924,9 @@ async function boot() {
   }
   $("streamer-mode").addEventListener("change", changeStreamerMode);
   $("ghost-mode").addEventListener("change", () => {
-    // No typing IPC is issued by this renderer. This only suppresses our
-    // explicit viewMessages. Online status depends on Telegram and other clients.
+    // Ghost Mode stops read receipts and typing from this client only.
     $("disable-read-receipts").checked = $("ghost-mode").checked;
+    if ($("ghost-mode").checked && activeChat !== null) stopTyping(activeChat, activeThreadId);
   });
   $("disable-read-receipts").addEventListener("change", () => {
     $("ghost-mode").checked = $("disable-read-receipts").checked;
@@ -1754,6 +1982,57 @@ async function boot() {
     renderChats();
   });
   $("schedule-send").addEventListener("click", scheduleMessage);
+  $("list-main").addEventListener("click", () => setList("main"));
+  $("list-archive").addEventListener("click", () => setList("archive"));
+  $("open-saved").addEventListener("click", () => { openSavedMessages().catch(toast); });
+  $("pin-chat").addEventListener("click", () => {
+    const chat = chats.get(activeChat);
+    if (!chat) return;
+    const list = currentList();
+    const pinned = messenger().isPinned(chat, list["@type"]);
+    request("toggleChatIsPinned", messenger().pinRequest(chat.id, { mode: listMode, folderId }, !pinned), "pin").catch(toast);
+  });
+  $("mute-chat").addEventListener("click", () => {
+    const chat = chats.get(activeChat);
+    if (!chat) return;
+    request("setChatNotificationSettings", messenger().muteRequest(chat.id, !messenger().isMuted(chat)), "mute:" + chat.id).catch(toast);
+  });
+  $("unread-chat").addEventListener("click", () => {
+    if (activeChat === null) return;
+    request("toggleChatIsMarkedAsUnread", messenger().unreadRequest(activeChat, true), "unread").catch(toast);
+  });
+  $("archive-chat").addEventListener("click", () => {
+    const chat = chats.get(activeChat);
+    if (!chat) return;
+    request("addChatToList", messenger().listMoveRequest(chat.id, !messenger().inArchive(chat)), "archive").catch(toast);
+  });
+  $("join-chat").addEventListener("click", () => {
+    if (activeChat === null) return;
+    request("joinChat", messenger().membershipRequest(activeChat, true), "join").catch(toast);
+    toast(tr("Заявката за членство е изпратена към Telegram."));
+  });
+  $("leave-chat").addEventListener("click", () => {
+    if (activeChat === null) return;
+    if (!confirm(tr("Да напусна този разговор? Съобщенията остават в Telegram."))) return;
+    request("leaveChat", messenger().membershipRequest(activeChat, false), "leave").catch(toast);
+    toast(tr("Заявката за напускане е изпратена към Telegram."));
+  });
+  $("public-chat").addEventListener("submit", (event) => {
+    event.preventDefault();
+    if (currentState !== "authorizationStateReady" || profileSwitchPending) return;
+    try {
+      request("searchPublicChat", messenger().publicChatRequest($("public-username").value), "public-open").catch(toast);
+    } catch { toast(tr("Невалидно публично име.")); }
+  });
+  $("desktop-notifications").addEventListener("change", () => {
+    if ($("desktop-notifications").checked !== true || typeof Notification === "undefined") return;
+    if (Notification.permission === "default") Notification.requestPermission().then((permission) => {
+      if (permission !== "granted") {
+        $("desktop-notifications").checked = false;
+        toast(tr("Известията са отказани от браузъра."));
+      }
+    }).catch(() => { $("desktop-notifications").checked = false; });
+  });
   $("warn-secrets").addEventListener("change", () => {
     warnSensitiveDrafts = $("warn-secrets").checked === true;
   });
@@ -1823,7 +2102,7 @@ async function boot() {
   $("cancel-reply").addEventListener("click", () => { replyTo = null; showReply(); });
   $("forward-confirm").addEventListener("click", submitForward);
   $("forward-cancel").addEventListener("click", closeForward);
-  $("message").addEventListener("input", () => { updateCharacterCounter(); if (activeChat !== null) drafts.set(activeChat, $("message").value); });
+  $("message").addEventListener("input", scheduleComposerSync);
   $("older").addEventListener("click", () => loadHistory(activeChat, true));
   $("attach").addEventListener("click", async () => {
     if (activeChat === null) return;

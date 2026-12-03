@@ -86,6 +86,7 @@ class _MobileHomeState extends State<MobileHome> {
   final _lastName = TextEditingController();
   final _chatSearch = TextEditingController();
   final _globalQuery = TextEditingController();
+  final _publicName = TextEditingController();
   final _ghostPassphrase = TextEditingController();
   bool _testDc = false;
   late String _lastAuthorizationState;
@@ -95,6 +96,23 @@ class _MobileHomeState extends State<MobileHome> {
     super.initState();
     _lastAuthorizationState = widget.controller.authorizationState;
     widget.controller.addListener(_clearAuthInputOnTransition);
+    widget.controller.addListener(_openPendingPublic);
+  }
+
+  void _openPendingPublic() {
+    final id = widget.controller.takePendingPublicChat();
+    if (id == null || !mounted) return;
+    Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => ChatScreen(controller: widget.controller, chatId: id),
+    ));
+  }
+
+  void _openPublic() {
+    try {
+      widget.controller.openPublicUsername(_publicName.text);
+    } catch (error) {
+      _showError(error);
+    }
   }
 
   void _clearAuthInputOnTransition() {
@@ -109,12 +127,14 @@ class _MobileHomeState extends State<MobileHome> {
   @override
   void dispose() {
     widget.controller.removeListener(_clearAuthInputOnTransition);
+    widget.controller.removeListener(_openPendingPublic);
     _apiId.dispose();
     _apiHash.dispose();
     _authValue.dispose();
     _lastName.dispose();
     _chatSearch.dispose();
     _globalQuery.dispose();
+    _publicName.dispose();
     _ghostPassphrase.dispose();
     super.dispose();
   }
@@ -766,6 +786,65 @@ class _MobileHomeState extends State<MobileHome> {
             ),
           ],
         ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          child: Row(
+            children: [
+              Expanded(
+                child: TextButton(
+                  onPressed: () => widget.controller.showChatList('main'),
+                  child: Text(
+                    AppLanguage.t('Основни'),
+                    style: TextStyle(
+                      fontWeight: widget.controller.chatListKind == 'main'
+                          ? FontWeight.bold
+                          : FontWeight.normal,
+                    ),
+                  ),
+                ),
+              ),
+              Expanded(
+                child: TextButton(
+                  onPressed: () => widget.controller.showChatList('archive'),
+                  child: Text(
+                    AppLanguage.t('Архив'),
+                    style: TextStyle(
+                      fontWeight: widget.controller.chatListKind == 'archive'
+                          ? FontWeight.bold
+                          : FontWeight.normal,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+          child: Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  key: const Key('public-username-mobile'),
+                  controller: _publicName,
+                  maxLength: 32,
+                  decoration: InputDecoration(
+                    labelText: AppLanguage.t('Публичен канал или група'),
+                    hintText: '@username',
+                    counterText: '',
+                    border: const OutlineInputBorder(),
+                  ),
+                  onSubmitted: (_) => _openPublic(),
+                ),
+              ),
+              const SizedBox(width: 8),
+              TextButton(
+                onPressed: _openPublic,
+                child: Text(AppLanguage.t('Отвори')),
+              ),
+            ],
+          ),
+        ),
         Expanded(
           child: RefreshIndicator(
             onRefresh: () async => widget.controller.loadChats(),
@@ -1176,6 +1255,39 @@ class _ChatScreenState extends State<ChatScreen> {
                 chat?['title']?.toString() ?? 'Разговор',
                 widget.controller.streamerMask)),
               actions: [
+                IconButton(
+                  tooltip: AppLanguage.t('Закачи'),
+                  icon: const Icon(Icons.push_pin_outlined),
+                  onPressed: () => widget.controller.togglePinned(widget.chatId),
+                ),
+                IconButton(
+                  tooltip: AppLanguage.t('Заглуши'),
+                  icon: const Icon(Icons.notifications_off_outlined),
+                  onPressed: () => widget.controller.toggleMuted(widget.chatId),
+                ),
+                IconButton(
+                  tooltip: AppLanguage.t('Непрочетено'),
+                  icon: const Icon(Icons.mark_chat_unread_outlined),
+                  onPressed: () => widget.controller.markUnread(widget.chatId),
+                ),
+                IconButton(
+                  tooltip: AppLanguage.t('Архивирай'),
+                  icon: const Icon(Icons.archive_outlined),
+                  onPressed: () {
+                    final positions = widget.controller.chats[widget.chatId]?['positions'];
+                    var archived = false;
+                    if (positions is List) {
+                      for (final row in positions) {
+                        if (row is Map && row['list'] is Map &&
+                            (row['list'] as Map)['@type'] == 'chatListArchive' &&
+                            row['order'] != null && row['order'].toString() != '0') {
+                          archived = true;
+                        }
+                      }
+                    }
+                    widget.controller.moveChat(widget.chatId, archive: !archived);
+                  },
+                ),
                 if (chat?['type'] is Map &&
                     (chat!['type'] as Map)['@type']=='chatTypePrivate')
                   IconButton(
@@ -1218,6 +1330,25 @@ class _ChatScreenState extends State<ChatScreen> {
                 children: [
                   if (widget.controller.typing[widget.chatId] == true)
                     const I18nText('Пише…'),
+                  if (widget.controller.forumTopics.isNotEmpty &&
+                      widget.controller.activeChatId == widget.chatId)
+                    SizedBox(
+                      height: 40,
+                      child: ListView(
+                        scrollDirection: Axis.horizontal,
+                        children: [
+                          TextButton(
+                            onPressed: () => widget.controller.selectTopic(0),
+                            child: Text(AppLanguage.t('Цялата група')),
+                          ),
+                          for (final topic in widget.controller.forumTopics)
+                            TextButton(
+                              onPressed: () => widget.controller.selectTopic(topic['id'] as int),
+                              child: Text(topic['title']?.toString() ?? ''),
+                            ),
+                        ],
+                      ),
+                    ),
                   TextButton(
                     onPressed: widget.controller.loadOlder,
                     child: const I18nText('Зареди по-стари съобщения'),
@@ -1282,6 +1413,16 @@ class _ChatScreenState extends State<ChatScreen> {
                                   Text(CommunityFeatures.visibleMessage(
                                     TelegramController.preview(message),
                                     widget.controller.streamerMask)),
+                                  if (!widget.controller.streamerMask &&
+                                      TelegramController.readMark(message, chat).isNotEmpty)
+                                    Text(TelegramController.readMark(message, chat)),
+                                  if (!widget.controller.streamerMask)
+                                    if (TelegramController.thumbnailBytes(message)
+                                        case final bytes?)
+                                      Padding(
+                                        padding: const EdgeInsets.only(top: 6),
+                                        child: Image.memory(bytes, width: 120),
+                                      ),
                                   if (TelegramController.fileIdForMessage(message)
                                       case final int fileId)
                                     if (widget.controller.completedFiles
@@ -1313,6 +1454,7 @@ class _ChatScreenState extends State<ChatScreen> {
                             controller: _composer,
                             onChanged: (value) {
                               _typingChanged(value);
+                              widget.controller.scheduleDraft(value);
                               setState(() {});
                             },
                             obscureText: widget.controller.streamerMask,

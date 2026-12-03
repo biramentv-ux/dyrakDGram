@@ -198,3 +198,37 @@ test("official SMS/Telegram code resend obeys TDLib next_type, timeout and auth 
     authorization_state:{"@type":"authorizationStateReady"}});
   await assert.rejects(runtime.tauri.invoke("telegram_send",{request:resend}),/not yet permitted/);
 });
+
+test("archive pin, saved chat and mute cannot smuggle extra TDLib fields",()=>{
+  const pin={"@type":"toggleChatIsPinned",chat_id:-100,is_pinned:true,
+    chat_list:{"@type":"chatListArchive"}};
+  assert.equal(validateBrowserRequest(pin),true);
+  assert.throws(()=>validateBrowserRequest({...pin,chat_list:{"@type":"chatListMain",secret:true}}),/закачане/);
+  assert.equal(validateBrowserRequest({"@type":"createPrivateChat",user_id:42,force:false}),true);
+  assert.throws(()=>validateBrowserRequest({"@type":"createPrivateChat",user_id:42,force:true}),/принудено/);
+  const mute={"@type":"setChatNotificationSettings",chat_id:42,notification_settings:{
+    "@type":"chatNotificationSettings",use_default_mute_for:false,mute_for:0,
+    use_default_sound:true,sound_id:0,use_default_show_preview:true,show_preview:false,
+    use_default_disable_pinned_message_notifications:true,disable_pinned_message_notifications:false,
+    use_default_disable_mention_notifications:true,disable_mention_notifications:false
+  }};
+  assert.equal(validateBrowserRequest(mute),true);
+  assert.throws(()=>validateBrowserRequest({...mute,notification_settings:{...mute.notification_settings,mute_for:5}}),/заглушаването/);
+  assert.equal(validateBrowserRequest({"@type":"getChatFolders"}),true);
+  assert.throws(()=>validateBrowserRequest({"@type":"getChatFolders",include_secret:true}),/Папките/);
+  const now=Math.floor(Date.now()/1000);
+  assert.equal(validateBrowserRequest({"@type":"sendChatAction",chat_id:-100,message_thread_id:0,action:{"@type":"chatActionTyping"}},now),true);
+  assert.throws(()=>validateBrowserRequest({"@type":"sendChatAction",chat_id:1,message_thread_id:0,action:{"@type":"chatActionStartPlayingGame"}},now),/пише/);
+  const draft={"@type":"setChatDraftMessage",chat_id:4,message_thread_id:0,draft_message:{"@type":"draftMessage",date:now,input_message_text:{"@type":"inputMessageText",text:{"@type":"formattedText",text:"чернова",entities:[]}}}};
+  assert.equal(validateBrowserRequest(draft,now),true);
+  assert.equal(validateBrowserRequest({"@type":"setChatDraftMessage",chat_id:4,message_thread_id:0,draft_message:null},now),true);
+  assert.throws(()=>validateBrowserRequest({...draft,draft_message:{...draft.draft_message,reply_to:{}}},now),/Черновата/);
+  assert.equal(validateBrowserRequest({"@type":"addChatToList",chat_id:4,chat_list:{"@type":"chatListArchive"}},now),true);
+  assert.throws(()=>validateBrowserRequest({"@type":"addChatToList",chat_id:4,chat_list:{"@type":"chatListFolder",chat_folder_id:1}},now),/архив/);
+  assert.equal(validateBrowserRequest({"@type":"searchPublicChat",username:"telegram"},now),true);
+  assert.throws(()=>validateBrowserRequest({"@type":"searchPublicChat",username:"@telegram"},now),/публично/);
+  assert.equal(validateBrowserRequest({"@type":"getForumTopics",chat_id:-100,query:"",offset_date:0,offset_message_id:0,offset_message_thread_id:0,limit:20},now),true);
+  assert.equal(validateBrowserRequest({"@type":"joinChat",chat_id:-100},now),true);
+  assert.throws(()=>validateBrowserRequest({"@type":"leaveChat",chat_id:-100,revoke:true},now),/членство/);
+  assert.throws(()=>validateBrowserRequest({"@type":"sendMessage",chat_id:4,message_thread_id:-1,input_message_content:{"@type":"inputMessageText",text:{"@type":"formattedText",text:"hi",entities:[]}}},now),/тема/);
+});
