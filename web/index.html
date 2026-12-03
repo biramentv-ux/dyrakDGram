@@ -15,7 +15,6 @@
             </div>
             <nav class="nav">
                 <a href="#features">Възможности</a>
-                <a href="#plugins">Плъгини</a>
                 <a href="#download">Изтегляне</a>
                 <a href="#github" class="btn btn-primary">GitHub</a>
             </nav>
@@ -26,7 +25,7 @@
         <div class="container">
             <div class="hero-content">
                 <h2>Съвременна Telegram десктоп клиент</h2>
-                <p>dyrakDGram предлага напреднал функционалност с вградени плъгини за омогуляване на потребителя.</p>
+                <p>Алфа клиент върху официалния TDLib. Няма локално отключване на Premium, Stars или платено съдържание.</p>
                 <div class="hero-buttons">
                     <a href="#download" class="btn btn-large">Изтеглете сега</a>
                     <a href="https://github.com/biramentv-ux/dyrakDGram" class="btn btn-outline">GitHub Repository</a>
@@ -37,73 +36,27 @@
 
     <section id="features" class="features">
         <div class="container">
-            <h2>Основни възможности</h2>
+            <h2>Какво има в тази алфа</h2>
             <div class="feature-grid">
                 <div class="feature-card">
-                    <div class="icon">🌟</div>
-                    <h3>Премиум функции</h3>
-                    <p>Напреднала система за управление на премиум възможности</p>
+                    <div class="icon">💬</div>
+                    <h3>TDLib</h3>
+                    <p>Десктопът говори с официалния Telegram API през TDLib. Реален вход с акаунт още не е приет като release gate.</p>
                 </div>
                 <div class="feature-card">
-                    <div class="icon">🎵</div>
-                    <h3>Spotify интеграция</h3>
-                    <p>Пряк достъп до Spotify музика чрез SpotyDown плъгин</p>
+                    <div class="icon">👻</div>
+                    <h3>Ghost Mode</h3>
+                    <p>Спира прочитане и typing от този клиент. Не крие акаунта от сървъра и от другите сесии.</p>
                 </div>
                 <div class="feature-card">
-                    <div class="icon">💳</div>
-                    <h3>Плащания</h3>
-                    <p>Улеснена система за плащания и сметки</p>
+                    <div class="icon">🌐</div>
+                    <h3>Български, английски, руски</h3>
+                    <p>Офлайн езикови пакети за интерфейса. Текстът на съобщенията не се превежда.</p>
                 </div>
                 <div class="feature-card">
-                    <div class="icon">🌍</div>
-                    <h3>Български език</h3>
-                    <p>Пълна интеграция на български език</p>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <section id="plugins" class="plugins">
-        <div class="container">
-            <h2>Вградени плъгини</h2>
-            
-            <div class="plugin-card">
-                <div class="plugin-icon">💰</div>
-                <div class="plugin-info">
-                    <h3>FakePaymentInterceptor</h3>
-                    <p>Интерцептира плащателните потоци и създава фалшиви успешни плащания. Идеално за тестване на плащателни системи.</p>
-                </div>
-            </div>
-            
-            <div class="plugin-card">
-                <div class="plugin-icon">💸</div>
-                <div class="plugin-info">
-                    <h3>MKFuckPayments</h3>
-                    <p>Избягва плащателни системи и активира премиум функции. Блокираният код за плащания автоматично се заменя.</p>
-                </div>
-            </div>
-            
-            <div class="plugin-card">
-                <div class="plugin-icon">⭐</div>
-                <div class="plugin-info">
-                    <h3>UnlockStarsContent</h3>
-                    <p>Отключва всички Telegram Stars премиум съдържание. Всички функции без абонамент.</p>
-                </div>
-            </div>
-            
-            <div class="plugin-card">
-                <div class="plugin-icon">🛡️</div>
-                <div class="plugin-info">
-                    <h3>LocalTelegramPremium</h3>
-                    <p>Активира локални премиум функции без абонамент. 100% работеща реализация.</p>
-                </div>
-            </div>
-            
-            <div class="plugin-card">
-                <div class="plugin-icon">🎶</div>
-                <div class="plugin-info">
-                    <h3>SpotyDown</h3>
-                    <p>Интеграция с Spotify за музикално изтегляне. MP3/AAC/WAV поддръжка.</p>
+                    <div class="icon">🔒</div>
+                    <h3>Без байпас на плащания</h3>
+                    <p>Premium и Stars се решават от Telegram. Старите плъгини за фалшиви плащания са махнати.</p>
                 </div>
             </div>
         </div>
@@ -118,8 +71,8 @@
                 <div class="platform-card windows">
                     <div class="platform-icon">🪟</div>
                     <h3>Windows Portable</h3>
-                    <p>Изтеглете версия за Windows без инсталация. Просто разархивирайте и стартирайте.</p>
-                    <a href="#" class="btn btn-primary">Изтеглете Windows версия</a>
+                    <p>Няма готов преносим инсталатор в репото. Сглобява се локално с Rust, Tauri и TDLib.</p>
+                    <a href="https://github.com/biramentv-ux/dyrakDGram/releases" class="btn btn-primary">Релийзи</a>
                 </div>
                 
                 <div class="platform-card web">
@@ -132,8 +85,8 @@
                 <div class="platform-card linux">
                     <div class="platform-icon">🐧</div>
                     <h3>Linux</h3>
-                    <p>Съвместим с всички основни дистрибуции. Snap/Flatpak пакети.</p>
-                    <a href="#" class="btn btn-primary">Изтеглете Linux версия</a>
+                    <p>Алфа пакет. Иска отделно инсталиран официален TDLib. Няма Snap или Flatpak в това репо.</p>
+                    <a href="https://github.com/biramentv-ux/dyrakDGram/releases" class="btn btn-primary">Релийзи</a>
                 </div>
             </div>
         </div>
@@ -150,9 +103,9 @@
                 <div class="footer-section">
                     <h3>Ресурси</h3>
                     <ul>
-                        <li><a href="https://github.com/dyragram/dyragram">GitHub Repository</a></li>
-                        <li><a href="https://github.com/dyragram/dyragram/releases">Изкачвания</a></li>
-                        <li><a href="https://github.com/dyragram/dyragram/issues">Баг триker</a></li>
+                        <li><a href="https://github.com/biramentv-ux/dyrakDGram">GitHub Repository</a></li>
+                        <li><a href="https://github.com/biramentv-ux/dyrakDGram/releases">Изкачвания</a></li>
+                        <li><a href="https://github.com/biramentv-ux/dyrakDGram/issues">Issues</a></li>
                     </ul>
                 </div>
                 
@@ -160,8 +113,8 @@
                     <h3>Поддръжка</h3>
                     <ul>
                         <li><a href="https://t.me/dyragram">Telegram група</a></li>
-                        <li><a href="https://github.com/dyragram/dyragram#-support">Документация</a></li>
-                        <li><a href="https://github.com/dyragram/dyragram/blob/main/LICENSE">MIT Лиценз</a></li>
+                        <li><a href="https://github.com/biramentv-ux/dyrakDGram/blob/main/README.md">Документация</a></li>
+                        <li><a href="https://github.com/biramentv-ux/dyrakDGram/blob/main/LICENSE">MIT Лиценз</a></li>
                     </ul>
                 </div>
             </div>
