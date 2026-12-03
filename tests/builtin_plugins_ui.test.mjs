@@ -35,6 +35,10 @@ globalThis.window={
  },
  addEventListener:(event,fn)=>handlers.set(event,fn)
 };
+for (const value of ["all","incoming","outgoing"]) {
+ const option=new E();option.value=value;
+ get("builtin-filter-direction").append(option);
+}
 await import("../web/app/builtin_plugins_ui.js");
 
 function enable(id){
