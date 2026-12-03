@@ -19,6 +19,7 @@
 <script type="module" src="web3_readonly.js"></script>
 <script type="module" src="keyboard_navigation.js"></script>
 <script type="module" src="recovery_ui.js"></script>
+<script type="module" src="builtin_plugins_ui.js"></script>
 <script type="module" src="app.js"></script>
 </head>
 <body>
@@ -230,6 +231,29 @@
 <button id="search-clear" type="button" disabled>Затвори</button>
 </form>
 <div id="search-results" class="search-results" hidden aria-label="Резултати от търсенето"></div>
+<details id="builtin-plugins-panel" class="builtin-plugins" aria-labelledby="builtin-title">
+<summary id="builtin-title">🧩 Built-in plugins · Stage 1</summary>
+<p id="builtin-hint">Local-only plugins, disabled by default.</p>
+<div id="builtin-toggles" class="builtin-toggles" role="group" aria-label="First-stage plugins">
+<label><input id="builtin-enable-011" type="checkbox" disabled> <span id="builtin-label-011">Quick replies</span></label>
+<label><input id="builtin-enable-012" type="checkbox" disabled> <span id="builtin-label-012">Message filtering</span></label>
+<label><input id="builtin-enable-013" type="checkbox" disabled> <span id="builtin-label-013">Message statistics</span></label>
+<label><input id="builtin-enable-082" type="checkbox" disabled> <span id="builtin-label-082">Emoji picker</span></label>
+</div>
+<div class="builtin-row"><label for="builtin-reply-choice"><span id="builtin-reply-caption">Quick reply</span>
+<select id="builtin-reply-choice" aria-label="Quick reply"></select></label>
+<button id="builtin-reply-apply" type="button" disabled>Insert into draft</button></div>
+<div class="builtin-row">
+<input id="builtin-filter-query" type="search" maxlength="100" placeholder="Search loaded messages" aria-label="Filter">
+<select id="builtin-filter-direction" aria-label="Message direction">
+<option value="all">All</option><option value="incoming">Incoming</option><option value="outgoing">Outgoing</option>
+</select>
+<button id="builtin-filter-apply" type="button" disabled>Filter</button>
+<button id="builtin-stats-apply" type="button" disabled>Show statistics</button></div>
+<div id="builtin-emoji-grid" class="builtin-emoji-grid" role="group" aria-label="Draft emoji picker"></div>
+<p id="builtin-status" role="status" aria-live="polite"></p>
+<div id="builtin-results" class="builtin-results" aria-live="off"></div>
+</details>
 <button id="older" type="button" hidden>Зареди по-стари съобщения</button>
 <div id="messages"></div>
 <div id="forward-panel" class="forward-panel" hidden>

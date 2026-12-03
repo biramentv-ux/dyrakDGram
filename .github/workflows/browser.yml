@@ -37,6 +37,8 @@ jobs:
           node --check web/app/browser_runtime.js
           node --check web/app/recovery_core.js
           node --check web/app/recovery_ui.js
+          node --check web/app/builtin_plugins_core.js
+          node --check web/app/builtin_plugins_ui.js
           node --check web/app/browser_bootstrap.js
           node --check web/app/ghost_journal.js
           node --check web/app/encrypted_archive.js
@@ -64,6 +66,11 @@ jobs:
         run: node --test tests/qr_login.test.mjs tests/browser_runtime.test.mjs
       - name: Test independent offline Telegram recovery without session-file access
         run: node --test tests/recovery_core.test.mjs tests/recovery_ui.test.mjs
+      - name: Test stage-one built-in legacy plugins and privacy-gated controls
+        run: |
+          node --test tests/builtin_plugins_stage1.test.mjs tests/builtin_plugins_ui.test.mjs
+          python3 -m unittest discover -s tests -p "test_plugin_catalog.py"
+          python3 -m unittest discover -s tests -p "test_plugin_scope.py"
       - name: Test official Spotify share-link handling without credentials or downloads
         run: node --test tests/spotify_links.test.mjs
       - name: Verify isolated public static hosting and CSP policy
@@ -95,6 +102,8 @@ jobs:
           test -s web/browser-dist/qr_login.js
           test -s web/browser-dist/recovery_core.js
           test -s web/browser-dist/recovery_ui.js
+          test -s web/browser-dist/builtin_plugins_core.js
+          test -s web/browser-dist/builtin_plugins_ui.js
           find web/browser-dist -maxdepth 1 -name '*.wasm' -size +0c | grep -q .
           ! grep -q 'src="app.js"' web/browser-dist/index.html
       - name: Verify a real Chromium runs TDWeb WASM to Telegram authorization setup
