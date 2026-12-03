@@ -63,15 +63,11 @@ Platform scaffolds must be hardened **after** `flutter create` and **before** an
 
 ## Безопасни плъгини за iOS и Android
 
-На екрана за разговори натисни **Плъгини**, импортирай JSON от системния файлов диалог и включвай/изключвай всеки пакет. В разговора бутонът **Шаблони** вмъква избран текст в редактора **без автоматично изпращане**. Използва се същата строга data-only схема като в настолната версия (32 KiB, 32 пакета, 24 шаблона, 4096 знака). Данните и настройките се пазят отделно за Telegram production/test DC. Импортът не изпълнява скриптове. Това е изходен код за преглед; реални iOS/Android устройства и екранни сценарии още трябва да бъдат проверени. Оригиналните 105 плъгина не са интегрирани.
+На екрана за разговори натисни **Плъгини**, импортирай JSON от системния файлов диалог и включвай/изключвай всеки пакет. В разговора бутонът **Шаблони** вмъква избран текст в редактора **без автоматично изпращане**. Използва се същата строга data-only схема като в настолната версия (32 KiB, 32 пакета, 24 шаблона, 4096 знака). Данните и настройките се пазят отделно за Telegram production/test DC. Импортът не изпълнява скриптове. Това е изходен код за преглед; реални iOS/Android устройства и екранни сценарии още трябва да бъдат проверени. 
 
 Dependency compatibility: `file_picker 13.4.1` is paired with `flutter_secure_storage 11.2.0`; Android uses the modern AES-GCM/Keystore-backed default, and iOS retains this-device-only Keychain accessibility. Minimum Android API is now 24. The secure-storage 9.x → 11.x migration must be validated against existing test sessions through the documented v10 migration path; users must **not** silently lose an encrypted TDLib database key.
 
 **Cross-account isolation (source behavior):** JSON plugins now load only after a successful account-specific TDLib `getMe` response, into `extensions/templates/<test|production>/<numeric Telegram account ID>/`. Old getMe replies cannot activate a different account's templates after logout. They remain entirely absent until the current account is verified. The iOS backup-exclusion channel also marks the extensions directory as excluded. Older pre-account-scope template data stays in the legacy environment folder and is **not automatically imported or exposed** to a new account. Physical-device profile-switch and backup tests remain required.
-
-## Built-in Stars Payment Security Lab
-
-Tap the stars icon in the toolbar to run isolated payment-flow scenarios **locally, without logging in or contacting Telegram**. The successful-payment scenario changes only an in-memory test order; it never creates real Stars, contacts seller bots or unlocks paid Telegram content. Dart model and widget tests are at `test/stars_payment_security_lab_test.dart`, sharing fixtures with desktop. See [full security lab contract](../docs/STARS_PAYMENT_SECURITY_LAB.md). This feature does not imply that native mobile Telegram messaging or physical-device QA is complete.
 
 ## Community messenger enhancements
 
