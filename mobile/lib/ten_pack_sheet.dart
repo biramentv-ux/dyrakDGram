@@ -89,7 +89,7 @@ class _TenPackSheetState extends State<TenPackSheet> {
    final entries=<Widget>[];
    for(final id in TenPackStore.ids){
     entries.add(SwitchListTile(
-     key:Key('ten-pack-grant-'+id),title:Text(_t(_labels[id]!)),
+     key:Key('ten-pack-grant-$id'),title:Text(_t(_labels[id]!)),
      value:ready&&store.enabled(id),
      onChanged:ready?(bool enabled)=>_act((){
       widget.controller.setTenPackEnabled(widget.chatId,id,enabled);
@@ -100,17 +100,17 @@ class _TenPackSheetState extends State<TenPackSheet> {
      key:const Key('ten-pack-theme'),value:store.theme,isExpanded:true,
      items:const ['dark','light'].map((v)=>DropdownMenuItem(
       value:v,child:Text(v=='dark'?_t('darkvalue'):_t('lightvalue')))).toList(),
-     onChanged:(v){if(v!=null)_act((){
+     onChanged:(v){if(v!=null){_act((){
       store.setTheme(v);widget.controller.refreshTenPackTheme();
-     });}));
+     });}}));
    }
    if(ready&&store.enabled('legacy-018')){
     entries.add(DropdownButton<String>(
      key:const Key('ten-pack-accent'),value:store.accent,isExpanded:true,
      items:TenPackStore.accents.map((v)=>DropdownMenuItem(value:v,child:Text(_t(v)))).toList(),
-     onChanged:(v){if(v!=null)_act((){
+     onChanged:(v){if(v!=null){_act((){
       store.setAccent(v);widget.controller.refreshTenPackTheme();
-     });}));
+     });}}));
    }
    if(ready&&store.enabled('legacy-019')){
     entries.add(OutlinedButton(
@@ -128,8 +128,8 @@ class _TenPackSheetState extends State<TenPackSheet> {
    if(ready&&store.enabled('legacy-022')){
     entries.add(OutlinedButton(
      key:const Key('ten-pack-monitor'),onPressed:()=>_act((){
-      monitor=_t('sample')+': '+widget.controller.builtinLoadedText(widget.chatId).length.toString()+
-        ' · '+_t('uptime')+': '+timer.elapsed.inSeconds.toString();
+      monitor="${_t('sample')}: ${widget.controller.builtinLoadedText(widget.chatId).length} · "
+        "${_t('uptime')}: ${timer.elapsed.inSeconds}";
      }),child:Text(_t('monitor'))));
     if(monitor.isNotEmpty)entries.add(Text(monitor,key:const Key('ten-pack-monitor-result')));
    }
@@ -147,9 +147,9 @@ class _TenPackSheetState extends State<TenPackSheet> {
       store.addTask(task.text);task.clear();
      }),child:Text(_t('add'))));
     for(final item in store.tasks){
-     entries.add(ListTile(key:Key('ten-pack-task-'+item.id.toString()),
+     entries.add(ListTile(key:Key('ten-pack-task-${item.id}'),
       title:Text(item.text),subtitle:Text(item.done?_t('done'):''),
-      trailing:Wrap(mainAxisSize:MainAxisSize.min,children:[
+      trailing:Row(mainAxisSize:MainAxisSize.min,children:[
        IconButton(icon:const Icon(Icons.check_circle_outline),
         tooltip:item.done?_t('undo'):_t('done'),
         onPressed:()=>_act(()=>store.toggleTask(item.id))),
@@ -166,7 +166,7 @@ class _TenPackSheetState extends State<TenPackSheet> {
       store.addNote(note.text);note.clear();
      }),child:Text(_t('add'))));
     for(final item in store.notes){
-     entries.add(ListTile(key:Key('ten-pack-note-'+item.id.toString()),
+     entries.add(ListTile(key:Key('ten-pack-note-${item.id}'),
       title:Text(item.text),
       trailing:IconButton(icon:const Icon(Icons.delete_outline),tooltip:_t('delete'),
        onPressed:()=>_act(()=>store.remove('notes',item.id)))));
@@ -182,13 +182,15 @@ class _TenPackSheetState extends State<TenPackSheet> {
       store.addCard(front.text,back.text);front.clear();back.clear();
      }),child:Text(_t('add'))));
     for(final item in store.cards){
-     entries.add(ListTile(key:Key('ten-pack-card-'+item.id.toString()),
+     entries.add(ListTile(key:Key('ten-pack-card-${item.id}'),
       title:Text(item.text),
       subtitle:revealed.contains(item.id)?Text(item.extra):null,
-      trailing:Wrap(mainAxisSize:MainAxisSize.min,children:[
+      trailing:Row(mainAxisSize:MainAxisSize.min,children:[
        IconButton(icon:const Icon(Icons.visibility_outlined),tooltip:_t('answer'),
         onPressed:()=>setState((){
-         if(!revealed.add(item.id))revealed.remove(item.id);
+         if(!revealed.add(item.id)){
+           revealed.remove(item.id);
+          }
         })),
        IconButton(icon:const Icon(Icons.delete_outline),tooltip:_t('delete'),
         onPressed:()=>_act((){
