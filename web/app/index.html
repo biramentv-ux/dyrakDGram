@@ -232,25 +232,25 @@
 </form>
 <div id="search-results" class="search-results" hidden aria-label="Резултати от търсенето"></div>
 <details id="builtin-plugins-panel" class="builtin-plugins" aria-labelledby="builtin-title">
-<summary id="builtin-title">🧩 Вградени плъгини · Етап 1</summary>
-<p id="builtin-hint">Плъгините са локални и изключени по подразбиране.</p>
-<div class="builtin-toggles" role="group" aria-label="Плъгини от първи етап">
-<label><input id="builtin-enable-011" type="checkbox" disabled> <span id="builtin-label-011">Бързи отговори</span></label>
-<label><input id="builtin-enable-012" type="checkbox" disabled> <span id="builtin-label-012">Филтриране на съобщения</span></label>
-<label><input id="builtin-enable-013" type="checkbox" disabled> <span id="builtin-label-013">Статистика</span></label>
-<label><input id="builtin-enable-082" type="checkbox" disabled> <span id="builtin-label-082">Емоджи</span></label>
+<summary id="builtin-title">🧩 Built-in plugins · Stage 1</summary>
+<p id="builtin-hint">Local-only plugins, disabled by default.</p>
+<div class="builtin-toggles" role="group" aria-label="First-stage plugins">
+<label><input id="builtin-enable-011" type="checkbox" disabled> <span id="builtin-label-011">Quick replies</span></label>
+<label><input id="builtin-enable-012" type="checkbox" disabled> <span id="builtin-label-012">Message filtering</span></label>
+<label><input id="builtin-enable-013" type="checkbox" disabled> <span id="builtin-label-013">Message statistics</span></label>
+<label><input id="builtin-enable-082" type="checkbox" disabled> <span id="builtin-label-082">Emoji picker</span></label>
 </div>
-<div class="builtin-row"><label for="builtin-reply-choice">Бърз отговор
-<select id="builtin-reply-choice" aria-label="Бърз отговор"></select></label>
-<button id="builtin-reply-apply" type="button" disabled>Вмъкни в чернова</button></div>
+<div class="builtin-row"><label for="builtin-reply-choice">Quick reply
+<select id="builtin-reply-choice" aria-label="Quick reply"></select></label>
+<button id="builtin-reply-apply" type="button" disabled>Insert into draft</button></div>
 <div class="builtin-row">
-<input id="builtin-filter-query" type="search" maxlength="100" placeholder="Търси сред заредените съобщения" aria-label="Филтър">
-<select id="builtin-filter-direction" aria-label="Посока на съобщенията">
-<option value="all">Всички</option><option value="incoming">Получени</option><option value="outgoing">Изпратени</option>
+<input id="builtin-filter-query" type="search" maxlength="100" placeholder="Search loaded messages" aria-label="Filter">
+<select id="builtin-filter-direction" aria-label="Message direction">
+<option value="all">All</option><option value="incoming">Incoming</option><option value="outgoing">Outgoing</option>
 </select>
-<button id="builtin-filter-apply" type="button" disabled>Филтрирай</button>
-<button id="builtin-stats-apply" type="button" disabled>Покажи статистика</button></div>
-<div id="builtin-emoji-grid" class="builtin-emoji-grid" role="group" aria-label="Емоджи за черновата"></div>
+<button id="builtin-filter-apply" type="button" disabled>Filter</button>
+<button id="builtin-stats-apply" type="button" disabled>Show statistics</button></div>
+<div id="builtin-emoji-grid" class="builtin-emoji-grid" role="group" aria-label="Draft emoji picker"></div>
 <p id="builtin-status" role="status" aria-live="polite"></p>
 <div id="builtin-results" class="builtin-results" aria-live="off"></div>
 </details>
