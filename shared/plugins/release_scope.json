@@ -451,7 +451,7 @@
       "counts_as_distinct_delivery": true,
       "decision": "candidate",
       "approval_status": "pending",
-      "implementation_status": "not_implemented",
+      "implementation_status": "source_implemented_cross_platform",
       "supported_platforms": [
         "windows",
         "macos",
@@ -467,7 +467,7 @@
         "security_review",
         "signed_release"
       ],
-      "rationale": "Requires a concrete product brief, implementation, independent security review and physical cross-platform QA."
+      "rationale": "Stage-3 trusted first-party UI subset with bounded session-only controls, opt-in grants and source tests. No independent review, signed install, persistence, OS-wide integration, or physical Android/iPhone acceptance yet."
     },
     {
       "legacy_number": 18,
@@ -478,7 +478,7 @@
       "counts_as_distinct_delivery": true,
       "decision": "candidate",
       "approval_status": "pending",
-      "implementation_status": "not_implemented",
+      "implementation_status": "source_implemented_cross_platform",
       "supported_platforms": [
         "windows",
         "macos",
@@ -494,7 +494,7 @@
         "security_review",
         "signed_release"
       ],
-      "rationale": "Requires a concrete product brief, implementation, independent security review and physical cross-platform QA."
+      "rationale": "Stage-3 trusted first-party UI subset with bounded session-only controls, opt-in grants and source tests. No independent review, signed install, persistence, OS-wide integration, or physical Android/iPhone acceptance yet."
     },
     {
       "legacy_number": 19,
@@ -505,7 +505,7 @@
       "counts_as_distinct_delivery": true,
       "decision": "candidate",
       "approval_status": "pending",
-      "implementation_status": "not_implemented",
+      "implementation_status": "source_implemented_cross_platform",
       "supported_platforms": [
         "windows",
         "macos",
@@ -521,7 +521,7 @@
         "security_review",
         "signed_release"
       ],
-      "rationale": "Requires a concrete product brief, implementation, independent security review and physical cross-platform QA."
+      "rationale": "Stage-3 trusted first-party UI subset with bounded session-only controls, opt-in grants and source tests. No independent review, signed install, persistence, OS-wide integration, or physical Android/iPhone acceptance yet."
     },
     {
       "legacy_number": 20,
@@ -532,7 +532,7 @@
       "counts_as_distinct_delivery": true,
       "decision": "candidate",
       "approval_status": "pending",
-      "implementation_status": "not_implemented",
+      "implementation_status": "source_implemented_cross_platform",
       "supported_platforms": [
         "windows",
         "macos",
@@ -548,7 +548,7 @@
         "security_review",
         "signed_release"
       ],
-      "rationale": "Requires a concrete product brief, implementation, independent security review and physical cross-platform QA."
+      "rationale": "Stage-3 trusted first-party UI subset with bounded session-only controls, opt-in grants and source tests. No independent review, signed install, persistence, OS-wide integration, or physical Android/iPhone acceptance yet."
     },
     {
       "legacy_number": 21,
@@ -586,7 +586,7 @@
       "counts_as_distinct_delivery": true,
       "decision": "candidate",
       "approval_status": "pending",
-      "implementation_status": "not_implemented",
+      "implementation_status": "source_implemented_cross_platform",
       "supported_platforms": [
         "windows",
         "macos",
@@ -602,7 +602,7 @@
         "security_review",
         "signed_release"
       ],
-      "rationale": "Requires a concrete product brief, implementation, independent security review and physical cross-platform QA."
+      "rationale": "Stage-3 trusted first-party UI subset with bounded session-only controls, opt-in grants and source tests. No independent review, signed install, persistence, OS-wide integration, or physical Android/iPhone acceptance yet."
     },
     {
       "legacy_number": 23,
@@ -694,7 +694,7 @@
       "counts_as_distinct_delivery": true,
       "decision": "candidate",
       "approval_status": "pending",
-      "implementation_status": "not_implemented",
+      "implementation_status": "source_implemented_cross_platform",
       "supported_platforms": [
         "windows",
         "macos",
@@ -710,7 +710,7 @@
         "security_review",
         "signed_release"
       ],
-      "rationale": "Requires a concrete product brief, implementation, independent security review and physical cross-platform QA."
+      "rationale": "Stage-3 trusted first-party UI subset with bounded session-only controls, opt-in grants and source tests. No independent review, signed install, persistence, OS-wide integration, or physical Android/iPhone acceptance yet."
     },
     {
       "legacy_number": 27,
@@ -1126,7 +1126,7 @@
       "counts_as_distinct_delivery": true,
       "decision": "candidate",
       "approval_status": "pending",
-      "implementation_status": "not_implemented",
+      "implementation_status": "source_implemented_cross_platform",
       "supported_platforms": [
         "windows",
         "macos",
@@ -1142,7 +1142,7 @@
         "security_review",
         "signed_release"
       ],
-      "rationale": "Requires a concrete product brief, implementation, independent security review and physical cross-platform QA."
+      "rationale": "Stage-3 trusted first-party UI subset with bounded session-only controls, opt-in grants and source tests. No independent review, signed install, persistence, OS-wide integration, or physical Android/iPhone acceptance yet."
     },
     {
       "legacy_number": 43,
@@ -1153,7 +1153,7 @@
       "counts_as_distinct_delivery": true,
       "decision": "candidate",
       "approval_status": "pending",
-      "implementation_status": "not_implemented",
+      "implementation_status": "source_implemented_cross_platform",
       "supported_platforms": [
         "windows",
         "macos",
@@ -1169,7 +1169,7 @@
         "security_review",
         "signed_release"
       ],
-      "rationale": "Requires a concrete product brief, implementation, independent security review and physical cross-platform QA."
+      "rationale": "Stage-3 trusted first-party UI subset with bounded session-only controls, opt-in grants and source tests. No independent review, signed install, persistence, OS-wide integration, or physical Android/iPhone acceptance yet."
     },
     {
       "legacy_number": 44,
@@ -2611,7 +2611,7 @@
       "counts_as_distinct_delivery": true,
       "decision": "candidate",
       "approval_status": "pending",
-      "implementation_status": "not_implemented",
+      "implementation_status": "source_implemented_cross_platform",
       "supported_platforms": [
         "windows",
         "macos",
@@ -2627,7 +2627,7 @@
         "security_review",
         "signed_release"
       ],
-      "rationale": "Requires a concrete product brief, implementation, independent security review and physical cross-platform QA."
+      "rationale": "Stage-3 trusted first-party UI subset with bounded session-only controls, opt-in grants and source tests. No independent review, signed install, persistence, OS-wide integration, or physical Android/iPhone acceptance yet."
     },
     {
       "legacy_number": 98,
@@ -2665,7 +2665,7 @@
       "counts_as_distinct_delivery": true,
       "decision": "candidate",
       "approval_status": "pending",
-      "implementation_status": "not_implemented",
+      "implementation_status": "source_implemented_cross_platform",
       "supported_platforms": [
         "windows",
         "macos",
@@ -2681,7 +2681,7 @@
         "security_review",
         "signed_release"
       ],
-      "rationale": "Requires a concrete product brief, implementation, independent security review and physical cross-platform QA."
+      "rationale": "Stage-3 trusted first-party UI subset with bounded session-only controls, opt-in grants and source tests. No independent review, signed install, persistence, OS-wide integration, or physical Android/iPhone acceptance yet."
     },
     {
       "legacy_number": 100,
