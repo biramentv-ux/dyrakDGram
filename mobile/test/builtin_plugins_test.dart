@@ -125,6 +125,58 @@ void main(){
   }
   expect(source.contains("Navigator.pop(context,text)"),isTrue);
  });
+ test('verified account scopes plugin grants and refuses protected chats',() async {
+  final td=_FakeTransport();
+  final temp=await Directory.systemTemp.createTemp('dyrak-builtin-scope-');
+  final app=TelegramController(td,keyStore:_Keys(),supportDirectory:()async=>temp.path);
+  try{
+    await app.start();
+    td.emit({'@type':'updateAuthorizationState',
+      'authorization_state':{'@type':'authorizationStateWaitTdlibParameters'}});
+    await app.configure(apiId:'12345',
+      apiHash:'0123456789abcdef0123456789abcdef',testDc:true);
+    td.emit({'@type':'updateAuthorizationState',
+      'authorization_state':{'@type':'authorizationStateReady'}});
+    final getMe=td.sent.last;
+    expect(getMe['@type'],'getMe');
+    td.emit({'@type':'updateNewChat','chat':{
+      '@type':'chat','id':42,'title':'Normal',
+      'type':{'@type':'chatTypePrivate','user_id':77},
+      'positions':[],'has_protected_content':false}});
+    app.selectChat('42');
+    expect(app.builtinAllowed('42'),isFalse,reason:'must verify getMe');
+    td.emit({'@type':'user','@extra':'wrong-token','id':10001});
+    expect(app.builtinAllowed('42'),isFalse);
+    td.emit({'@type':'user','@extra':getMe['@extra'],'id':10001});
+    for(var i=0;i<30 && !app.builtinAllowed('42');i++){
+      await Future<void>.delayed(const Duration(milliseconds:10));
+    }
+    expect(app.builtinAllowed('42'),isTrue);
+    app.setBuiltinEnabled('42','legacy-098',true);
+    expect(app.builtins.enabled('legacy-098'),isTrue);
+    expect(td.sent.where((e)=>e['@type']=='sendMessage'),isEmpty);
+    td.emit({'@type':'updateNewChat','chat':{
+      '@type':'chat','id':42,'title':'Protected',
+      'type':{'@type':'chatTypePrivate','user_id':77},
+      'positions':[],'has_protected_content':true}});
+    expect(app.builtinAllowed('42'),isFalse);
+    expect(()=>app.setBuiltinEnabled('42','legacy-011',true),throwsStateError);
+    td.emit({'@type':'updateNewChat','chat':{
+      '@type':'chat','id':42,'title':'Secret',
+      'type':{'@type':'chatTypeSecret','secret_chat_id':44},
+      'positions':[],'has_protected_content':false}});
+    expect(app.builtinAllowed('42'),isFalse);
+    app.setStreamerMask(true);
+    expect(app.builtins.enabled('legacy-098'),isFalse);
+    td.emit({'@type':'updateAuthorizationState',
+      'authorization_state':{'@type':'authorizationStateLoggingOut'}});
+    expect(app.builtinAllowed('42'),isFalse);
+  } finally{
+    await app.shutdown();
+    app.dispose();
+    await temp.delete(recursive:true);
+  }
+ });
  testWidgets('panel disables all grants until account and ordinary chat confirmed',
  (tester) async {
   final td=_FakeTransport();
