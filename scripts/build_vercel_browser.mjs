@@ -8,6 +8,8 @@ const suites=[
   "tests/browser_runtime.test.mjs",
   "tests/recovery_core.test.mjs",
   "tests/recovery_ui.test.mjs",
+  "tests/builtin_plugins_stage1.test.mjs",
+  "tests/builtin_plugins_ui.test.mjs",
   "tests/browser_build.test.mjs",
   "tests/qr_login.test.mjs",
   "tests/signed_wasm_web.test.mjs",
