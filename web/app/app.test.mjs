@@ -789,6 +789,11 @@ test("only-unread filter ignores read chats but never deletes Telegram data",asy
 });
 
 test("composer counter and optional confirmation are local; denied sends never invoke TDLib",async()=>{
+  const html = readFileSync(new URL("./index.html", import.meta.url), "utf8");
+  assert.match(html, /id="confirm-send"/);
+  assert.match(html, /id="streamer-mode"/);
+  assert.match(html, /id="unread-filter"/);
+  assert.match(html, /id="compose-counter"/);
   const app=client(null,[],false);
   await new Promise(resolve=>setImmediate(resolve));
   app.emit({"@type":"chat",id:911,title:"Потвърждение",unread_count:1,
