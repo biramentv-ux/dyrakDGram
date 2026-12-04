@@ -1,4 +1,4 @@
-// Original MIT implementation. Session journal remains RAM-only.
+// Original implementation. Session journal remains RAM-only.
 // Optional capture callbacks receive copies for explicitly unlocked encrypted vaults.
 // Never writes Telegram message contents to localStorage, IndexedDB or logs.
 (function (root) {
