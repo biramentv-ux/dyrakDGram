@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:dyrakdgram_mobile/stage4_tools.dart';
 import 'package:dyrakdgram_mobile/stage4_sheet.dart';
+import 'package:dyrakdgram_mobile/full_catalog_registry.dart';
+import 'package:dyrakdgram_mobile/full_catalog_sheet.dart';
 import 'package:dyrakdgram_mobile/telegram_controller.dart';
 import 'package:dyrakdgram_mobile/td_transport.dart';
 import 'package:material_ui/material_ui.dart';
@@ -36,6 +38,25 @@ void main(){
   expect(catalog['total_source_integrated_all_platforms'],24);
   expect(catalog['total_integrated_all_platforms'],0);
   for(final id in Stage4Tools.ids){expect(ids.contains(id),isTrue);}
+ });
+ test('all 105 mobile registry rows match the shared execution plan',(){
+  final plan=jsonDecode(File('../shared/plugins/full_catalog_execution_plan.json')
+    .readAsStringSync()) as Map<String,dynamic>;
+  final definitions=plan['definitions'] as List;
+  expect(FullCatalogRegistry.all.length,105);
+  for(var i=0;i<105;i++){
+   final expected=definitions[i] as Map<String,dynamic>;
+   final actual=FullCatalogRegistry.all[i];
+   expect(actual.id,expected['id'],reason:actual.id);
+   expect(actual.name,expected['name'],reason:actual.id);
+   expect(actual.lifecycle,expected['lifecycle'],reason:actual.id);
+   expect(actual.category,expected['category'],reason:actual.id);
+  }
+  expect(FullCatalogRegistry.filter('',kind:'source').length,24);
+  expect(FullCatalogRegistry.filter('',kind:'restricted').length,6);
+  expect(FullCatalogRegistry.filter('',kind:'planned').length,75);
+  expect(FullCatalogRegistry.filter('legacy-105').single.name,'Habit tracker');
+  expect(()=>FullCatalogRegistry.filter('a'*81),throwsFormatException);
  });
  test('stage-four permissions are opt-in, invalid IDs rejected and grants erased',(){
   final tool=Stage4Tools();
@@ -107,6 +128,19 @@ void main(){
   tool.reset();expect(tool.habits,isEmpty);
   tool.setEnabled('legacy-103',true);
   expect(tool.waterStatus().scheduled,isFalse);
+ });
+ testWidgets('read-only full catalog renders search and 105 entries without any grants',
+ (tester) async {
+  await tester.pumpWidget(const MaterialApp(
+    home:Scaffold(body:FullCatalogSheet())));
+  await tester.pump();
+  expect(find.byKey(const Key('full-catalog-search')),findsOneWidget);
+  expect(find.byKey(const Key('full-catalog-count')),findsOneWidget);
+  expect(find.textContaining('105 /105'),findsOneWidget);
+  expect(find.byType(SwitchListTile),findsNothing);
+  await tester.enterText(find.byKey(const Key('full-catalog-search')),'legacy-105');
+  await tester.pump();
+  expect(find.textContaining('Habit tracker'),findsOneWidget);
  });
  testWidgets('stage-four switches cannot operate without authorized normal chat',
  (tester) async {
