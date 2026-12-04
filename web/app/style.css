@@ -290,3 +290,36 @@ body:has(.browser-notice) main{height:calc(100dvh - 140px)}
  transition:none!important;scroll-behavior:auto!important}
 @media(max-width:600px){.ten-pack-panel{max-height:40dvh;margin:6px}
  .ten-pack-toggles{grid-template-columns:1fr 1fr}.ten-pack-content section{gap:4px}}
+
+
+/* Stage four is a per-chat, opt-in and ephemeral first-party tool suite. */
+.stage4-panel,.full-catalog-panel{margin:8px 12px;border:1px solid #536e88;
+ border-radius:10px;background:#102a40;color:#eff8ff;padding:10px;
+ overflow:auto;max-height:46dvh;flex-shrink:0}
+.stage4-panel summary,.full-catalog-panel summary{cursor:pointer;font-weight:700}
+.stage4-panel p,.full-catalog-panel p{font-size:12px;color:#c0d8eb}
+.stage4-item{padding:9px 3px;border-top:1px solid #405d75}
+.stage4-item > label{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600}
+.stage4-item > label input{width:auto;margin:0}
+.stage4-body{padding:8px 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:7px;align-items:center}
+.stage4-body label{display:block;font-size:12px;min-width:0}
+.stage4-body input,.stage4-body textarea{display:block;width:100%;margin-top:4px;
+ background:#193d58;border:1px solid #7795b4;border-radius:6px;color:#f3fcff;padding:7px}
+.stage4-body textarea{min-height:100px;grid-column:1/-1}
+.stage4-body button{margin:0;padding:7px 10px}
+.stage4-body output,.stage4-body p{overflow-wrap:anywhere;white-space:pre-wrap}
+.stage4-record{grid-column:1/-1;display:flex;align-items:center;gap:8px;
+ border:1px solid #2b536e;border-radius:6px;padding:5px}
+.stage4-record span{flex:1;overflow-wrap:anywhere;white-space:pre-wrap}
+.stage4-panel[data-water-due="true"] summary{color:#ffd591}
+.full-catalog-toolbar{display:flex;flex-wrap:wrap;gap:8px;padding:7px 0}
+.full-catalog-toolbar input,.full-catalog-toolbar select{flex:1;min-width:150px;max-width:100%;
+ padding:7px;border-radius:7px;background:#173951;color:#f5fcff;border:1px solid #7895af}
+.full-catalog-results{max-height:230px;overflow:auto;display:grid;gap:6px}
+.full-catalog-entry{display:flex;align-items:center;flex-wrap:wrap;gap:7px;
+ border:1px solid #345975;border-radius:6px;padding:7px}
+.full-catalog-entry strong{font-size:12px;flex:1;min-width:160px;overflow-wrap:anywhere}
+.full-catalog-entry small{font-size:11px;color:#bad2e2}
+.full-catalog-entry button{font-size:12px;padding:5px 8px}
+@media(max-width:600px){.stage4-panel,.full-catalog-panel{margin:6px;max-height:38dvh}
+ .stage4-body{grid-template-columns:1fr}}
