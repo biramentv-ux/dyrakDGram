@@ -1180,7 +1180,7 @@
       "counts_as_distinct_delivery": true,
       "decision": "candidate",
       "approval_status": "pending",
-      "implementation_status": "not_implemented",
+      "implementation_status": "source_implemented_cross_platform",
       "supported_platforms": [
         "windows",
         "macos",
@@ -1196,7 +1196,7 @@
         "security_review",
         "signed_release"
       ],
-      "rationale": "Requires a concrete product brief, implementation, independent security review and physical cross-platform QA."
+      "rationale": "Stage 4 first-party, session-only limited subfeature: text drafts, fixed jokes, local budget/expenses, curated vocabulary, foreground water timing, local habits. Explicit grants; source tests only; production and physical-device approval remain pending."
     },
     {
       "legacy_number": 45,
@@ -2287,7 +2287,7 @@
       "counts_as_distinct_delivery": true,
       "decision": "candidate",
       "approval_status": "pending",
-      "implementation_status": "not_implemented",
+      "implementation_status": "source_implemented_cross_platform",
       "supported_platforms": [
         "windows",
         "macos",
@@ -2303,7 +2303,7 @@
         "security_review",
         "signed_release"
       ],
-      "rationale": "Requires a concrete product brief, implementation, independent security review and physical cross-platform QA."
+      "rationale": "Stage 4 first-party, session-only limited subfeature: text drafts, fixed jokes, local budget/expenses, curated vocabulary, foreground water timing, local habits. Explicit grants; source tests only; production and physical-device approval remain pending."
     },
     {
       "legacy_number": 86,
@@ -2449,7 +2449,7 @@
       "counts_as_distinct_delivery": true,
       "decision": "security_review_required",
       "approval_status": "pending",
-      "implementation_status": "not_implemented",
+      "implementation_status": "source_implemented_cross_platform",
       "supported_platforms": [
         "windows",
         "macos",
@@ -2465,7 +2465,7 @@
         "security_review",
         "signed_release"
       ],
-      "rationale": "Requires OS permissions, personal-data consent, formal threat model and legal/regulatory review where applicable."
+      "rationale": "Stage 4 first-party, session-only limited subfeature: text drafts, fixed jokes, local budget/expenses, curated vocabulary, foreground water timing, local habits. Explicit grants; source tests only; production and physical-device approval remain pending."
     },
     {
       "legacy_number": 92,
@@ -2476,7 +2476,7 @@
       "counts_as_distinct_delivery": true,
       "decision": "security_review_required",
       "approval_status": "pending",
-      "implementation_status": "not_implemented",
+      "implementation_status": "source_implemented_cross_platform",
       "supported_platforms": [
         "windows",
         "macos",
@@ -2492,7 +2492,7 @@
         "security_review",
         "signed_release"
       ],
-      "rationale": "Requires OS permissions, personal-data consent, formal threat model and legal/regulatory review where applicable."
+      "rationale": "Stage 4 first-party, session-only limited subfeature: text drafts, fixed jokes, local budget/expenses, curated vocabulary, foreground water timing, local habits. Explicit grants; source tests only; production and physical-device approval remain pending."
     },
     {
       "legacy_number": 93,
@@ -2584,7 +2584,7 @@
       "counts_as_distinct_delivery": true,
       "decision": "candidate",
       "approval_status": "pending",
-      "implementation_status": "not_implemented",
+      "implementation_status": "source_implemented_cross_platform",
       "supported_platforms": [
         "windows",
         "macos",
@@ -2600,7 +2600,7 @@
         "security_review",
         "signed_release"
       ],
-      "rationale": "Requires a concrete product brief, implementation, independent security review and physical cross-platform QA."
+      "rationale": "Stage 4 first-party, session-only limited subfeature: text drafts, fixed jokes, local budget/expenses, curated vocabulary, foreground water timing, local habits. Explicit grants; source tests only; production and physical-device approval remain pending."
     },
     {
       "legacy_number": 97,
@@ -2692,7 +2692,7 @@
       "counts_as_distinct_delivery": true,
       "decision": "candidate",
       "approval_status": "pending",
-      "implementation_status": "not_implemented",
+      "implementation_status": "source_implemented_cross_platform",
       "supported_platforms": [
         "windows",
         "macos",
@@ -2708,7 +2708,7 @@
         "security_review",
         "signed_release"
       ],
-      "rationale": "Requires a concrete product brief, implementation, independent security review and physical cross-platform QA."
+      "rationale": "Stage 4 first-party, session-only limited subfeature: text drafts, fixed jokes, local budget/expenses, curated vocabulary, foreground water timing, local habits. Explicit grants; source tests only; production and physical-device approval remain pending."
     },
     {
       "legacy_number": 101,
@@ -2773,7 +2773,7 @@
       "counts_as_distinct_delivery": true,
       "decision": "security_review_required",
       "approval_status": "pending",
-      "implementation_status": "not_implemented",
+      "implementation_status": "source_implemented_cross_platform",
       "supported_platforms": [
         "windows",
         "macos",
@@ -2789,7 +2789,7 @@
         "security_review",
         "signed_release"
       ],
-      "rationale": "Requires OS permissions, personal-data consent, formal threat model and legal/regulatory review where applicable."
+      "rationale": "Stage 4 first-party, session-only limited subfeature: text drafts, fixed jokes, local budget/expenses, curated vocabulary, foreground water timing, local habits. Explicit grants; source tests only; production and physical-device approval remain pending."
     },
     {
       "legacy_number": 104,
@@ -2827,7 +2827,7 @@
       "counts_as_distinct_delivery": true,
       "decision": "security_review_required",
       "approval_status": "pending",
-      "implementation_status": "not_implemented",
+      "implementation_status": "source_implemented_cross_platform",
       "supported_platforms": [
         "windows",
         "macos",
@@ -2843,7 +2843,7 @@
         "security_review",
         "signed_release"
       ],
-      "rationale": "Requires OS permissions, personal-data consent, formal threat model and legal/regulatory review where applicable."
+      "rationale": "Stage 4 first-party, session-only limited subfeature: text drafts, fixed jokes, local budget/expenses, curated vocabulary, foreground water timing, local habits. Explicit grants; source tests only; production and physical-device approval remain pending."
     }
   ]
 }
