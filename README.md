@@ -36,6 +36,3 @@ Ghost Mode спира `viewMessages` и typing **от този клиент**. �
 
 Проверки, които не доказват мрежов вход: `cargo check --workspace`, `cargo test --workspace`, `node --test web/app/app.test.mjs`.
 
-## Лиценз
-
-MIT за кода в репото. Native библиотеките си остават с техните лицензи.
