@@ -1,14 +1,10 @@
-# For most projects, this workflow file will not need changing; you simply need
-# to commit it to your repository.
-#
-# You may wish to alter this file to override the set of languages analyzed,
-# or to provide custom queries or build logic.
-#
-# ******** NOTE ********
-# We have attempted to detect the languages in your repository. Please check
-# the `language` matrix defined below to confirm you have the correct set of
-# supported CodeQL languages.
-#
+# CodeQL first-party languages: Actions, JS/TS, Python and Rust.
+# As of the audited main SHA 415dd00b3ba3df34931e1ff141c55bb0811c300d,
+# there are zero tracked C/C++ source/header files. Official TDLib is an
+# external pinned dependency, not a local CodeQL c-cpp compilation unit.
+# The separate cpp-scope job FAILS if tracked C/C++ appears so the scan cannot
+# silently omit new native code. See docs/RELEASE_READINESS_FIVE_GATES.md.
+
 name: "CodeQL Advanced"
 
 on:
@@ -24,6 +20,18 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  cpp-scope:
+    name: Check C/C++ tracked-source scope
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Require an explicit C/C++ analysis job when first-party sources appear
+        run: |
+          python3 scripts/check_codeql_cpp_scope.py
+          python3 -m unittest discover -s tests -p "test_codeql_cpp_scope.py"
+
   analyze:
     name: Analyze (${{ matrix.language }})
     # Runner size impacts CodeQL analysis time. To learn more, please see:
@@ -48,8 +56,6 @@ jobs:
       matrix:
         include:
         - language: actions
-          build-mode: none
-        - language: c-cpp
           build-mode: none
         - language: javascript-typescript
           build-mode: none
