@@ -22,7 +22,7 @@ All preferences are **ephemeral session-only** in this increment. They are **off
 
 ## Non-negotiable source and security constraints
 
-AyuGram Desktop and exDesktop source trees are **GPL-3.0**, whereas this repository remains **MIT**. This work uses their publicly documented feature descriptions only, not copied implementation code or artwork. Future direct source reuse requires a deliberate license-compatible migration or explicit licensing permission. No automatic import of a GPL executable plugin into the Tauri/Flutter app is implied.
+AyuGram Desktop and exDesktop source trees are **GPL-3.0**. This repository does not currently declare a repository-wide public license. This work uses their publicly documented feature descriptions only, not copied implementation code or artwork. Future direct source reuse requires a separate legal and compatibility review or explicit permission; deleting this repository's license file does not remove third-party GPL obligations. No automatic import of GPL executable plugins into the Tauri/Flutter app is implied.
 
 No claims of fake Telegram Premium/Stars, exposing hidden members, erasing server-side limits, or guaranteed anonymous presence. Read suppression is best-effort **only for explicit calls made by this client**, not a guarantee against TDLib background behavior or other devices. An OS sandbox and signed-package admission verification are separate, unfinished tasks.
 
