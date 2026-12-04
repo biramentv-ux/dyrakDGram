@@ -15,6 +15,7 @@ import 'community_features.dart';
 import 'builtin_plugins.dart';
 import 'builtin_plugins_sheet.dart';
 import 'ten_pack_sheet.dart';
+import 'stage4_sheet.dart';
 import 'signed_wasm_ui.dart';
 import 'spotify_links.dart';
 
@@ -1319,6 +1320,17 @@ class _ChatScreenState extends State<ChatScreen> {
                       ? () => showModalBottomSheet<void>(
                           context: context,isScrollControlled:true,
                           builder: (context) => TenPackSheet(
+                            controller: widget.controller,chatId:widget.chatId))
+                      : null,
+                ),
+                IconButton(
+                  key: const Key('stage4-mobile-open'),
+                  tooltip: '🧩 Stage 4 offline utilities',
+                  icon: const Icon(Icons.grid_view_outlined),
+                  onPressed: widget.controller.builtinAllowed(widget.chatId)
+                      ? () => showModalBottomSheet<void>(
+                          context: context,isScrollControlled:true,
+                          builder: (context) => Stage4Sheet(
                             controller: widget.controller,chatId:widget.chatId))
                       : null,
                 ),
