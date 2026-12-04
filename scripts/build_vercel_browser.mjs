@@ -12,6 +12,7 @@ const suites=[
   "tests/builtin_plugins_ui.test.mjs",
   "tests/builtin_calculator_stage2.test.mjs",
   "tests/ten_pack_core.test.mjs",
+  "tests/stage4_legacy_catalog.test.mjs",
   "tests/browser_build.test.mjs",
   "tests/qr_login.test.mjs",
   "tests/signed_wasm_web.test.mjs",
