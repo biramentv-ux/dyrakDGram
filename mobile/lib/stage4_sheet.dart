@@ -136,9 +136,9 @@ class _Stage4SheetState extends State<Stage4Sheet> {
    }
    if(ready&&(tool.enabled('legacy-091')||tool.enabled('legacy-092'))){
     final sum=tool.budgetSummary();
-    entries.add(Text(
-      '${_t('spent')}: ${Stage4Tools.centsToText(sum.spent)}'
-      '${sum.remaining == null ? '' : ' · ${_t('remain')}: ${Stage4Tools.centsToText(sum.remaining!)}'}',
+    final remaining=sum.remaining==null?'':
+      ' · ${_t('remain')}: ${Stage4Tools.centsToText(sum.remaining!)}';
+    entries.add(Text('${_t('spent')}: ${Stage4Tools.centsToText(sum.spent)}$remaining',
       key:const Key('stage4-finance-summary')));
    }
    if(ready&&tool.enabled('legacy-096')){
