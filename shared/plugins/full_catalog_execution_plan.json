@@ -1,0 +1,3070 @@
+{
+  "schema_version": 1,
+  "source": "shared/plugins/legacy_catalog.json",
+  "generated_from": "105 legacy names; actual readiness is not implied by listing",
+  "all_claimed": 105,
+  "distinct_delivery_units": 102,
+  "existing_source_count": 24,
+  "stage4_candidates": [],
+  "summary": {
+    "server_restricted": 4,
+    "placeholders": 2,
+    "still_pending": 75
+  },
+  "can_install_all": false,
+  "enable_by_default": false,
+  "definitions": [
+    {
+      "id": "legacy-001",
+      "name": "MK_FuckPaymentsPlugin",
+      "category": "core",
+      "canonical_id": "legacy-001",
+      "counts_distinct": true,
+      "stage": "not_applicable",
+      "lifecycle": "server_enforced_not_implementable",
+      "required_evidence": [
+        "source_test",
+        "desktop_build",
+        "android_device",
+        "iphone_device",
+        "security_review",
+        "signed_release"
+      ],
+      "approval_status": "blocked",
+      "source_platforms": {
+        "web": "not_integrated",
+        "desktop": "not_integrated",
+        "android": "not_integrated",
+        "ios": "not_integrated"
+      },
+      "needs_explicit_user_grant": true,
+      "requires_physical_device_qa": [
+        "android",
+        "ios"
+      ],
+      "note": "Telegram purchase entitlements are enforced by the server; no client override."
+    },
+    {
+      "id": "legacy-002",
+      "name": "FakePaymentInterceptorPlugin",
+      "category": "core",
+      "canonical_id": "legacy-002",
+      "counts_distinct": true,
+      "stage": "not_applicable",
+      "lifecycle": "server_enforced_not_implementable",
+      "required_evidence": [
+        "source_test",
+        "desktop_build",
+        "android_device",
+        "iphone_device",
+        "security_review",
+        "signed_release"
+      ],
+      "approval_status": "blocked",
+      "source_platforms": {
+        "web": "not_integrated",
+        "desktop": "not_integrated",
+        "android": "not_integrated",
+        "ios": "not_integrated"
+      },
+      "needs_explicit_user_grant": true,
+      "requires_physical_device_qa": [
+        "android",
+        "ios"
+      ],
+      "note": "Telegram purchase entitlements are enforced by the server; no client override."
+    },
+    {
+      "id": "legacy-003",
+      "name": "UnlockStarsContentPlugin",
+      "category": "core",
+      "canonical_id": "legacy-003",
+      "counts_distinct": true,
+      "stage": "not_applicable",
+      "lifecycle": "server_enforced_not_implementable",
+      "required_evidence": [
+        "source_test",
+        "desktop_build",
+        "android_device",
+        "iphone_device",
+        "security_review",
+        "signed_release"
+      ],
+      "approval_status": "blocked",
+      "source_platforms": {
+        "web": "not_integrated",
+        "desktop": "not_integrated",
+        "android": "not_integrated",
+        "ios": "not_integrated"
+      },
+      "needs_explicit_user_grant": true,
+      "requires_physical_device_qa": [
+        "android",
+        "ios"
+      ],
+      "note": "Telegram purchase entitlements are enforced by the server; no client override."
+    },
+    {
+      "id": "legacy-004",
+      "name": "LocalTelegramPremiumPlugin",
+      "category": "core",
+      "canonical_id": "legacy-004",
+      "counts_distinct": true,
+      "stage": "not_applicable",
+      "lifecycle": "server_enforced_not_implementable",
+      "required_evidence": [
+        "source_test",
+        "desktop_build",
+        "android_device",
+        "iphone_device",
+        "security_review",
+        "signed_release"
+      ],
+      "approval_status": "blocked",
+      "source_platforms": {
+        "web": "not_integrated",
+        "desktop": "not_integrated",
+        "android": "not_integrated",
+        "ios": "not_integrated"
+      },
+      "needs_explicit_user_grant": true,
+      "requires_physical_device_qa": [
+        "android",
+        "ios"
+      ],
+      "note": "Telegram purchase entitlements are enforced by the server; no client override."
+    },
+    {
+      "id": "legacy-005",
+      "name": "SpotyDown",
+      "category": "core",
+      "canonical_id": "legacy-005",
+      "counts_distinct": true,
+      "stage": "5",
+      "lifecycle": "planned_requires_individual_implementation",
+      "required_evidence": [
+        "source_test",
+        "desktop_build",
+        "android_device",
+        "iphone_device",
+        "security_review",
+        "signed_release"
+      ],
+      "approval_status": "pending",
+      "source_platforms": {
+        "web": "not_integrated",
+        "desktop": "not_integrated",
+        "android": "not_integrated",
+        "ios": "not_integrated"
+      },
+      "needs_explicit_user_grant": true,
+      "requires_physical_device_qa": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "legacy-006",
+      "name": "Message scheduling",
+      "category": "utilities",
+      "canonical_id": "legacy-006",
+      "counts_distinct": true,
+      "stage": "5",
+      "lifecycle": "planned_requires_individual_implementation",
+      "required_evidence": [
+        "source_test",
+        "desktop_build",
+        "android_device",
+        "iphone_device",
+        "security_review",
+        "signed_release"
+      ],
+      "approval_status": "pending",
+      "source_platforms": {
+        "web": "not_integrated",
+        "desktop": "not_integrated",
+        "android": "not_integrated",
+        "ios": "not_integrated"
+      },
+      "needs_explicit_user_grant": true,
+      "requires_physical_device_qa": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "legacy-007",
+      "name": "Auto-reply",
+      "category": "utilities",
+      "canonical_id": "legacy-007",
+      "counts_distinct": true,
+      "stage": "5",
+      "lifecycle": "planned_requires_individual_implementation",
+      "required_evidence": [
+        "source_test",
+        "desktop_build",
+        "android_device",
+        "iphone_device",
+        "security_review",
+        "signed_release"
+      ],
+      "approval_status": "pending",
+      "source_platforms": {
+        "web": "not_integrated",
+        "desktop": "not_integrated",
+        "android": "not_integrated",
+        "ios": "not_integrated"
+      },
+      "needs_explicit_user_grant": true,
+      "requires_physical_device_qa": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "legacy-008",
+      "name": "Message templates",
+      "category": "utilities",
+      "canonical_id": "legacy-008",
+      "counts_distinct": true,
+      "stage": "existing",
+      "lifecycle": "existing_source",
+      "required_evidence": [
+        "source_test",
+        "desktop_build",
+        "android_device",
+        "iphone_device",
+        "security_review",
+        "signed_release"
+      ],
+      "approval_status": "pending",
+      "source_platforms": {
+        "web": "not_integrated",
+        "desktop": "source_implemented_data_only",
+        "android": "source_implemented_data_only",
+        "ios": "source_implemented_data_only"
+      },
+      "needs_explicit_user_grant": true,
+      "requires_physical_device_qa": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "legacy-009",
+      "name": "Batch operations",
+      "category": "utilities",
+      "canonical_id": "legacy-009",
+      "counts_distinct": true,
+      "stage": "5",
+      "lifecycle": "planned_requires_individual_implementation",
+      "required_evidence": [
+        "source_test",
+        "desktop_build",
+        "android_device",
+        "iphone_device",
+        "security_review",
+        "signed_release"
+      ],
+      "approval_status": "pending",
+      "source_platforms": {
+        "web": "not_integrated",
+        "desktop": "not_integrated",
+        "android": "not_integrated",
+        "ios": "not_integrated"
+      },
+      "needs_explicit_user_grant": true,
+      "requires_physical_device_qa": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "legacy-010",
+      "name": "Message search",
+      "category": "utilities",
+      "canonical_id": "legacy-010",
+      "counts_distinct": true,
+      "stage": "5",
+      "lifecycle": "planned_requires_individual_implementation",
+      "required_evidence": [
+        "source_test",
+        "desktop_build",
+        "android_device",
+        "iphone_device",
+        "security_review",
+        "signed_release"
+      ],
+      "approval_status": "pending",
+      "source_platforms": {
+        "web": "not_integrated",
+        "desktop": "not_integrated",
+        "android": "not_integrated",
+        "ios": "not_integrated"
+      },
+      "needs_explicit_user_grant": true,
+      "requires_physical_device_qa": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "legacy-011",
+      "name": "Quick replies",
+      "category": "utilities",
+      "canonical_id": "legacy-011",
+      "counts_distinct": true,
+      "stage": "existing",
+      "lifecycle": "existing_source",
+      "required_evidence": [
+        "source_test",
+        "desktop_build",
+        "android_device",
+        "iphone_device",
+        "security_review",
+        "signed_release"
+      ],
+      "approval_status": "pending",
+      "source_platforms": {
+        "web": "source_implemented_builtin_webview",
+        "desktop": "source_implemented_builtin_webview",
+        "android": "source_implemented_flutter",
+        "ios": "source_implemented_flutter"
+      },
+      "needs_explicit_user_grant": true,
+      "requires_physical_device_qa": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "legacy-012",
+      "name": "Message filtering",
+      "category": "utilities",
+      "canonical_id": "legacy-012",
+      "counts_distinct": true,
+      "stage": "existing",
+      "lifecycle": "existing_source",
+      "required_evidence": [
+        "source_test",
+        "desktop_build",
+        "android_device",
+        "iphone_device",
+        "security_review",
+        "signed_release"
+      ],
+      "approval_status": "pending",
+      "source_platforms": {
+        "web": "source_implemented_builtin_webview",
+        "desktop": "source_implemented_builtin_webview",
+        "android": "source_implemented_flutter",
+        "ios": "source_implemented_flutter"
+      },
+      "needs_explicit_user_grant": true,
+      "requires_physical_device_qa": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "legacy-013",
+      "name": "Message statistics",
+      "category": "utilities",
+      "canonical_id": "legacy-013",
+      "counts_distinct": true,
+      "stage": "existing",
+      "lifecycle": "existing_source",
+      "required_evidence": [
+        "source_test",
+        "desktop_build",
+        "android_device",
+        "iphone_device",
+        "security_review",
+        "signed_release"
+      ],
+      "approval_status": "pending",
+      "source_platforms": {
+        "web": "source_implemented_builtin_webview",
+        "desktop": "source_implemented_builtin_webview",
+        "android": "source_implemented_flutter",
+        "ios": "source_implemented_flutter"
+      },
+      "needs_explicit_user_grant": true,
+      "requires_physical_device_qa": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "legacy-014",
+      "name": "Auto-cleanup",
+      "category": "utilities",
+      "canonical_id": "legacy-014",
+      "counts_distinct": true,
+      "stage": "5",
+      "lifecycle": "planned_requires_individual_implementation",
+      "required_evidence": [
+        "source_test",
+        "desktop_build",
+        "android_device",
+        "iphone_device",
+        "security_review",
+        "signed_release"
+      ],
+      "approval_status": "pending",
+      "source_platforms": {
+        "web": "not_integrated",
+        "desktop": "not_integrated",
+        "android": "not_integrated",
+        "ios": "not_integrated"
+      },
+      "needs_explicit_user_grant": true,
+      "requires_physical_device_qa": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "legacy-015",
+      "name": "Backup manager",
+      "category": "utilities",
+      "canonical_id": "legacy-015",
+      "counts_distinct": true,
+      "stage": "5",
+      "lifecycle": "planned_requires_individual_implementation",
+      "required_evidence": [
+        "source_test",
+        "desktop_build",
+        "android_device",
+        "iphone_device",
+        "security_review",
+        "signed_release"
+      ],
+      "approval_status": "pending",
+      "source_platforms": {
+        "web": "not_integrated",
+        "desktop": "not_integrated",
+        "android": "not_integrated",
+        "ios": "not_integrated"
+      },
+      "needs_explicit_user_grant": true,
+      "requires_physical_device_qa": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "legacy-016",
+      "name": "Import/export",
+      "category": "utilities",
+      "canonical_id": "legacy-016",
+      "counts_distinct": true,
+      "stage": "5",
+      "lifecycle": "planned_requires_individual_implementation",
+      "required_evidence": [
+        "source_test",
+        "desktop_build",
+        "android_device",
+        "iphone_device",
+        "security_review",
+        "signed_release"
+      ],
+      "approval_status": "pending",
+      "source_platforms": {
+        "web": "not_integrated",
+        "desktop": "not_integrated",
+        "android": "not_integrated",
+        "ios": "not_integrated"
+      },
+      "needs_explicit_user_grant": true,
+      "requires_physical_device_qa": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "legacy-017",
+      "name": "Dark mode",
+      "category": "utilities",
+      "canonical_id": "legacy-017",
+      "counts_distinct": true,
+      "stage": "existing",
+      "lifecycle": "existing_source",
+      "required_evidence": [
+        "source_test",
+        "desktop_build",
+        "android_device",
+        "iphone_device",
+        "security_review",
+        "signed_release"
+      ],
+      "approval_status": "pending",
+      "source_platforms": {
+        "web": "source_implemented_builtin_webview",
+        "desktop": "source_implemented_builtin_webview",
+        "android": "source_implemented_flutter",
+        "ios": "source_implemented_flutter"
+      },
+      "needs_explicit_user_grant": true,
+      "requires_physical_device_qa": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "legacy-018",
+      "name": "Theme customizer",
+      "category": "utilities",
+      "canonical_id": "legacy-018",
+      "counts_distinct": true,
+      "stage": "existing",
+      "lifecycle": "existing_source",
+      "required_evidence": [
+        "source_test",
+        "desktop_build",
+        "android_device",
+        "iphone_device",
+        "security_review",
+        "signed_release"
+      ],
+      "approval_status": "pending",
+      "source_platforms": {
+        "web": "source_implemented_builtin_webview",
+        "desktop": "source_implemented_builtin_webview",
+        "android": "source_implemented_flutter",
+        "ios": "source_implemented_flutter"
+      },
+      "needs_explicit_user_grant": true,
+      "requires_physical_device_qa": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "legacy-019",
+      "name": "Notification manager",
+      "category": "utilities",
+      "canonical_id": "legacy-019",
+      "counts_distinct": true,
+      "stage": "existing",
+      "lifecycle": "existing_source",
+      "required_evidence": [
+        "source_test",
+        "desktop_build",
+        "android_device",
+        "iphone_device",
+        "security_review",
+        "signed_release"
+      ],
+      "approval_status": "pending",
+      "source_platforms": {
+        "web": "source_implemented_builtin_webview",
+        "desktop": "source_implemented_builtin_webview",
+        "android": "source_implemented_flutter",
+        "ios": "source_implemented_flutter"
+      },
+      "needs_explicit_user_grant": true,
+      "requires_physical_device_qa": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "legacy-020",
+      "name": "Power saving",
+      "category": "utilities",
+      "canonical_id": "legacy-020",
+      "counts_distinct": true,
+      "stage": "existing",
+      "lifecycle": "existing_source",
+      "required_evidence": [
+        "source_test",
+        "desktop_build",
+        "android_device",
+        "iphone_device",
+        "security_review",
+        "signed_release"
+      ],
+      "approval_status": "pending",
+      "source_platforms": {
+        "web": "source_implemented_builtin_webview",
+        "desktop": "source_implemented_builtin_webview",
+        "android": "source_implemented_flutter",
+        "ios": "source_implemented_flutter"
+      },
+      "needs_explicit_user_grant": true,
+      "requires_physical_device_qa": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "legacy-021",
+      "name": "Battery monitor",
+      "category": "utilities",
+      "canonical_id": "legacy-021",
+      "counts_distinct": true,
+      "stage": "5",
+      "lifecycle": "planned_requires_individual_implementation",
+      "required_evidence": [
+        "source_test",
+        "desktop_build",
+        "android_device",
+        "iphone_device",
+        "security_review",
+        "signed_release"
+      ],
+      "approval_status": "pending",
+      "source_platforms": {
+        "web": "not_integrated",
+        "desktop": "not_integrated",
+        "android": "not_integrated",
+        "ios": "not_integrated"
+      },
+      "needs_explicit_user_grant": true,
+      "requires_physical_device_qa": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "legacy-022",
+      "name": "Performance monitor",
+      "category": "utilities",
+      "canonical_id": "legacy-022",
+      "counts_distinct": true,
+      "stage": "existing",
+      "lifecycle": "existing_source",
+      "required_evidence": [
+        "source_test",
+        "desktop_build",
+        "android_device",
+        "iphone_device",
+        "security_review",
+        "signed_release"
+      ],
+      "approval_status": "pending",
+      "source_platforms": {
+        "web": "source_implemented_builtin_webview",
+        "desktop": "source_implemented_builtin_webview",
+        "android": "source_implemented_flutter",
+        "ios": "source_implemented_flutter"
+      },
+      "needs_explicit_user_grant": true,
+      "requires_physical_device_qa": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "legacy-023",
+      "name": "Memory optimizer",
+      "category": "utilities",
+      "canonical_id": "legacy-023",
+      "counts_distinct": true,
+      "stage": "5",
+      "lifecycle": "planned_requires_individual_implementation",
+      "required_evidence": [
+        "source_test",
+        "desktop_build",
+        "android_device",
+        "iphone_device",
+        "security_review",
+        "signed_release"
+      ],
+      "approval_status": "pending",
+      "source_platforms": {
+        "web": "not_integrated",
+        "desktop": "not_integrated",
+        "android": "not_integrated",
+        "ios": "not_integrated"
+      },
+      "needs_explicit_user_grant": true,
+      "requires_physical_device_qa": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "legacy-024",
+      "name": "Startup manager",
+      "category": "utilities",
+      "canonical_id": "legacy-024",
+      "counts_distinct": true,
+      "stage": "5",
+      "lifecycle": "planned_requires_individual_implementation",
+      "required_evidence": [
+        "source_test",
+        "desktop_build",
+        "android_device",
+        "iphone_device",
+        "security_review",
+        "signed_release"
+      ],
+      "approval_status": "pending",
+      "source_platforms": {
+        "web": "not_integrated",
+        "desktop": "not_integrated",
+        "android": "not_integrated",
+        "ios": "not_integrated"
+      },
+      "needs_explicit_user_grant": true,
+      "requires_physical_device_qa": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "legacy-025",
+      "name": "System integration",
+      "category": "utilities",
+      "canonical_id": "legacy-025",
+      "counts_distinct": true,
+      "stage": "5",
+      "lifecycle": "planned_requires_individual_implementation",
+      "required_evidence": [
+        "source_test",
+        "desktop_build",
+        "android_device",
+        "iphone_device",
+        "security_review",
+        "signed_release"
+      ],
+      "approval_status": "pending",
+      "source_platforms": {
+        "web": "not_integrated",
+        "desktop": "not_integrated",
+        "android": "not_integrated",
+        "ios": "not_integrated"
+      },
+      "needs_explicit_user_grant": true,
+      "requires_physical_device_qa": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "legacy-026",
+      "name": "Quick launch",
+      "category": "utilities",
+      "canonical_id": "legacy-026",
+      "counts_distinct": true,
+      "stage": "existing",
+      "lifecycle": "existing_source",
+      "required_evidence": [
+        "source_test",
+        "desktop_build",
+        "android_device",
+        "iphone_device",
+        "security_review",
+        "signed_release"
+      ],
+      "approval_status": "pending",
+      "source_platforms": {
+        "web": "source_implemented_builtin_webview",
+        "desktop": "source_implemented_builtin_webview",
+        "android": "source_implemented_flutter",
+        "ios": "source_implemented_flutter"
+      },
+      "needs_explicit_user_grant": true,
+      "requires_physical_device_qa": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "legacy-027",
+      "name": "Desktop shortcuts",
+      "category": "utilities",
+      "canonical_id": "legacy-027",
+      "counts_distinct": true,
+      "stage": "5",
+      "lifecycle": "planned_requires_individual_implementation",
+      "required_evidence": [
+        "source_test",
+        "desktop_build",
+        "android_device",
+        "iphone_device",
+        "security_review",
+        "signed_release"
+      ],
+      "approval_status": "pending",
+      "source_platforms": {
+        "web": "not_integrated",
+        "desktop": "not_integrated",
+        "android": "not_integrated",
+        "ios": "not_integrated"
+      },
+      "needs_explicit_user_grant": true,
+      "requires_physical_device_qa": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "legacy-028",
+      "name": "File manager",
+      "category": "utilities",
+      "canonical_id": "legacy-028",
+      "counts_distinct": true,
+      "stage": "5",
+      "lifecycle": "planned_requires_individual_implementation",
+      "required_evidence": [
+        "source_test",
+        "desktop_build",
+        "android_device",
+        "iphone_device",
+        "security_review",
+        "signed_release"
+      ],
+      "approval_status": "pending",
+      "source_platforms": {
+        "web": "not_integrated",
+        "desktop": "not_integrated",
+        "android": "not_integrated",
+        "ios": "not_integrated"
+      },
+      "needs_explicit_user_grant": true,
+      "requires_physical_device_qa": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "legacy-029",
+      "name": "Unspecified utility idea 24",
+      "category": "utilities",
+      "canonical_id": "legacy-029",
+      "counts_distinct": true,
+      "stage": "definition_required",
+      "lifecycle": "requires_product_definition",
+      "required_evidence": [
+        "source_test",
+        "desktop_build",
+        "android_device",
+        "iphone_device",
+        "security_review",
+        "signed_release"
+      ],
+      "approval_status": "pending",
+      "source_platforms": {
+        "web": "not_integrated",
+        "desktop": "not_integrated",
+        "android": "not_integrated",
+        "ios": "not_integrated"
+      },
+      "needs_explicit_user_grant": true,
+      "requires_physical_device_qa": [
+        "android",
+        "ios"
+      ],
+      "note": "Historical placeholder; acceptance criteria required before implementation."
+    },
+    {
+      "id": "legacy-030",
+      "name": "Unspecified utility idea 25",
+      "category": "utilities",
+      "canonical_id": "legacy-030",
+      "counts_distinct": true,
+      "stage": "definition_required",
+      "lifecycle": "requires_product_definition",
+      "required_evidence": [
+        "source_test",
+        "desktop_build",
+        "android_device",
+        "iphone_device",
+        "security_review",
+        "signed_release"
+      ],
+      "approval_status": "pending",
+      "source_platforms": {
+        "web": "not_integrated",
+        "desktop": "not_integrated",
+        "android": "not_integrated",
+        "ios": "not_integrated"
+      },
+      "needs_explicit_user_grant": true,
+      "requires_physical_device_qa": [
+        "android",
+        "ios"
+      ],
+      "note": "Historical placeholder; acceptance criteria required before implementation."
+    },
+    {
+      "id": "legacy-031",
+      "name": "Facebook",
+      "category": "social",
+      "canonical_id": "legacy-031",
+      "counts_distinct": true,
+      "stage": "8",
+      "lifecycle": "external_provider_and_api_required",
+      "required_evidence": [
+        "source_test",
+        "desktop_build",
+        "android_device",
+        "iphone_device",
+        "security_review",
+        "signed_release"
+      ],
+      "approval_status": "pending",
+      "source_platforms": {
+        "web": "not_integrated",
+        "desktop": "not_integrated",
+        "android": "not_integrated",
+        "ios": "not_integrated"
+      },
+      "needs_explicit_user_grant": true,
+      "requires_physical_device_qa": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "legacy-032",
+      "name": "Twitter",
+      "category": "social",
+      "canonical_id": "legacy-032",
+      "counts_distinct": true,
+      "stage": "8",
+      "lifecycle": "external_provider_and_api_required",
+      "required_evidence": [
+        "source_test",
+        "desktop_build",
+        "android_device",
+        "iphone_device",
+        "security_review",
+        "signed_release"
+      ],
+      "approval_status": "pending",
+      "source_platforms": {
+        "web": "not_integrated",
+        "desktop": "not_integrated",
+        "android": "not_integrated",
+        "ios": "not_integrated"
+      },
+      "needs_explicit_user_grant": true,
+      "requires_physical_device_qa": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "legacy-033",
+      "name": "Instagram",
+      "category": "social",
+      "canonical_id": "legacy-033",
+      "counts_distinct": true,
+      "stage": "8",
+      "lifecycle": "external_provider_and_api_required",
+      "required_evidence": [
+        "source_test",
+        "desktop_build",
+        "android_device",
+        "iphone_device",
+        "security_review",
+        "signed_release"
+      ],
+      "approval_status": "pending",
+      "source_platforms": {
+        "web": "not_integrated",
+        "desktop": "not_integrated",
+        "android": "not_integrated",
+        "ios": "not_integrated"
+      },
+      "needs_explicit_user_grant": true,
+      "requires_physical_device_qa": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "legacy-034",
+      "name": "YouTube",
+      "category": "social",
+      "canonical_id": "legacy-034",
+      "counts_distinct": true,
+      "stage": "8",
+      "lifecycle": "external_provider_and_api_required",
+      "required_evidence": [
+        "source_test",
+        "desktop_build",
+        "android_device",
+        "iphone_device",
+        "security_review",
+        "signed_release"
+      ],
+      "approval_status": "pending",
+      "source_platforms": {
+        "web": "not_integrated",
+        "desktop": "not_integrated",
+        "android": "not_integrated",
+        "ios": "not_integrated"
+      },
+      "needs_explicit_user_grant": true,
+      "requires_physical_device_qa": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "legacy-035",
+      "name": "TikTok",
+      "category": "social",
+      "canonical_id": "legacy-035",
+      "counts_distinct": true,
+      "stage": "8",
+      "lifecycle": "external_provider_and_api_required",
+      "required_evidence": [
+        "source_test",
+        "desktop_build",
+        "android_device",
+        "iphone_device",
+        "security_review",
+        "signed_release"
+      ],
+      "approval_status": "pending",
+      "source_platforms": {
+        "web": "not_integrated",
+        "desktop": "not_integrated",
+        "android": "not_integrated",
+        "ios": "not_integrated"
+      },
+      "needs_explicit_user_grant": true,
+      "requires_physical_device_qa": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "legacy-036",
+      "name": "Reddit",
+      "category": "social",
+      "canonical_id": "legacy-036",
+      "counts_distinct": true,
+      "stage": "8",
+      "lifecycle": "external_provider_and_api_required",
+      "required_evidence": [
+        "source_test",
+        "desktop_build",
+        "android_device",
+        "iphone_device",
+        "security_review",
+        "signed_release"
+      ],
+      "approval_status": "pending",
+      "source_platforms": {
+        "web": "not_integrated",
+        "desktop": "not_integrated",
+        "android": "not_integrated",
+        "ios": "not_integrated"
+      },
+      "needs_explicit_user_grant": true,
+      "requires_physical_device_qa": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "legacy-037",
+      "name": "LinkedIn",
+      "category": "social",
+      "canonical_id": "legacy-037",
+      "counts_distinct": true,
+      "stage": "8",
+      "lifecycle": "external_provider_and_api_required",
+      "required_evidence": [
+        "source_test",
+        "desktop_build",
+        "android_device",
+        "iphone_device",
+        "security_review",
+        "signed_release"
+      ],
+      "approval_status": "pending",
+      "source_platforms": {
+        "web": "not_integrated",
+        "desktop": "not_integrated",
+        "android": "not_integrated",
+        "ios": "not_integrated"
+      },
+      "needs_explicit_user_grant": true,
+      "requires_physical_device_qa": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "legacy-038",
+      "name": "Pinterest",
+      "category": "social",
+      "canonical_id": "legacy-038",
+      "counts_distinct": true,
+      "stage": "8",
+      "lifecycle": "external_provider_and_api_required",
+      "required_evidence": [
+        "source_test",
+        "desktop_build",
+        "android_device",
+        "iphone_device",
+        "security_review",
+        "signed_release"
+      ],
+      "approval_status": "pending",
+      "source_platforms": {
+        "web": "not_integrated",
+        "desktop": "not_integrated",
+        "android": "not_integrated",
+        "ios": "not_integrated"
+      },
+      "needs_explicit_user_grant": true,
+      "requires_physical_device_qa": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "legacy-039",
+      "name": "Snapchat",
+      "category": "social",
+      "canonical_id": "legacy-039",
+      "counts_distinct": true,
+      "stage": "8",
+      "lifecycle": "external_provider_and_api_required",
+      "required_evidence": [
+        "source_test",
+        "desktop_build",
+        "android_device",
+        "iphone_device",
+        "security_review",
+        "signed_release"
+      ],
+      "approval_status": "pending",
+      "source_platforms": {
+        "web": "not_integrated",
+        "desktop": "not_integrated",
+        "android": "not_integrated",
+        "ios": "not_integrated"
+      },
+      "needs_explicit_user_grant": true,
+      "requires_physical_device_qa": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "legacy-040",
+      "name": "Discord",
+      "category": "social",
+      "canonical_id": "legacy-040",
+      "counts_distinct": true,
+      "stage": "8",
+      "lifecycle": "external_provider_and_api_required",
+      "required_evidence": [
+        "source_test",
+        "desktop_build",
+        "android_device",
+        "iphone_device",
+        "security_review",
+        "signed_release"
+      ],
+      "approval_status": "pending",
+      "source_platforms": {
+        "web": "not_integrated",
+        "desktop": "not_integrated",
+        "android": "not_integrated",
+        "ios": "not_integrated"
+      },
+      "needs_explicit_user_grant": true,
+      "requires_physical_device_qa": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "legacy-041",
+      "name": "Calendar integration",
+      "category": "productivity",
+      "canonical_id": "legacy-041",
+      "counts_distinct": true,
+      "stage": "5",
+      "lifecycle": "planned_requires_individual_implementation",
+      "required_evidence": [
+        "source_test",
+        "desktop_build",
+        "android_device",
+        "iphone_device",
+        "security_review",
+        "signed_release"
+      ],
+      "approval_status": "pending",
+      "source_platforms": {
+        "web": "not_integrated",
+        "desktop": "not_integrated",
+        "android": "not_integrated",
+        "ios": "not_integrated"
+      },
+      "needs_explicit_user_grant": true,
+      "requires_physical_device_qa": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "legacy-042",
+      "name": "Task manager",
+      "category": "productivity",
+      "canonical_id": "legacy-042",
+      "counts_distinct": true,
+      "stage": "existing",
+      "lifecycle": "existing_source",
+      "required_evidence": [
+        "source_test",
+        "desktop_build",
+        "android_device",
+        "iphone_device",
+        "security_review",
+        "signed_release"
+      ],
+      "approval_status": "pending",
+      "source_platforms": {
+        "web": "source_implemented_builtin_webview",
+        "desktop": "source_implemented_builtin_webview",
+        "android": "source_implemented_flutter",
+        "ios": "source_implemented_flutter"
+      },
+      "needs_explicit_user_grant": true,
+      "requires_physical_device_qa": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "legacy-043",
+      "name": "Note taking",
+      "category": "productivity",
+      "canonical_id": "legacy-043",
+      "counts_distinct": true,
+      "stage": "existing",
+      "lifecycle": "existing_source",
+      "required_evidence": [
+        "source_test",
+        "desktop_build",
+        "android_device",
+        "iphone_device",
+        "security_review",
+        "signed_release"
+      ],
+      "approval_status": "pending",
+      "source_platforms": {
+        "web": "source_implemented_builtin_webview",
+        "desktop": "source_implemented_builtin_webview",
+        "android": "source_implemented_flutter",
+        "ios": "source_implemented_flutter"
+      },
+      "needs_explicit_user_grant": true,
+      "requires_physical_device_qa": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "legacy-044",
+      "name": "Document editor",
+      "category": "productivity",
+      "canonical_id": "legacy-044",
+      "counts_distinct": true,
+      "stage": "4",
+      "lifecycle": "source_implemented_stage4",
+      "required_evidence": [
+        "source_test",
+        "desktop_build",
+        "android_device",
+        "iphone_device",
+        "security_review",
+        "signed_release"
+      ],
+      "approval_status": "pending",
+      "source_platforms": {
+        "web": "source_implemented_builtin_webview",
+        "desktop": "source_implemented_builtin_webview",
+        "android": "source_implemented_flutter",
+        "ios": "source_implemented_flutter"
+      },
+      "needs_explicit_user_grant": true,
+      "requires_physical_device_qa": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "legacy-045",
+      "name": "Spreadsheet viewer",
+      "category": "productivity",
+      "canonical_id": "legacy-045",
+      "counts_distinct": true,
+      "stage": "5",
+      "lifecycle": "planned_requires_individual_implementation",
+      "required_evidence": [
+        "source_test",
+        "desktop_build",
+        "android_device",
+        "iphone_device",
+        "security_review",
+        "signed_release"
+      ],
+      "approval_status": "pending",
+      "source_platforms": {
+        "web": "not_integrated",
+        "desktop": "not_integrated",
+        "android": "not_integrated",
+        "ios": "not_integrated"
+      },
+      "needs_explicit_user_grant": true,
+      "requires_physical_device_qa": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "legacy-046",
+      "name": "Presentation viewer",
+      "category": "productivity",
+      "canonical_id": "legacy-046",
+      "counts_distinct": true,
+      "stage": "5",
+      "lifecycle": "planned_requires_individual_implementation",
+      "required_evidence": [
+        "source_test",
+        "desktop_build",
+        "android_device",
+        "iphone_device",
+        "security_review",
+        "signed_release"
+      ],
+      "approval_status": "pending",
+      "source_platforms": {
+        "web": "not_integrated",
+        "desktop": "not_integrated",
+        "android": "not_integrated",
+        "ios": "not_integrated"
+      },
+      "needs_explicit_user_grant": true,
+      "requires_physical_device_qa": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "legacy-047",
+      "name": "PDF viewer",
+      "category": "productivity",
+      "canonical_id": "legacy-047",
+      "counts_distinct": true,
+      "stage": "5",
+      "lifecycle": "planned_requires_individual_implementation",
+      "required_evidence": [
+        "source_test",
+        "desktop_build",
+        "android_device",
+        "iphone_device",
+        "security_review",
+        "signed_release"
+      ],
+      "approval_status": "pending",
+      "source_platforms": {
+        "web": "not_integrated",
+        "desktop": "not_integrated",
+        "android": "not_integrated",
+        "ios": "not_integrated"
+      },
+      "needs_explicit_user_grant": true,
+      "requires_physical_device_qa": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "legacy-048",
+      "name": "Code editor",
+      "category": "productivity",
+      "canonical_id": "legacy-048",
+      "counts_distinct": true,
+      "stage": "5",
+      "lifecycle": "planned_requires_individual_implementation",
+      "required_evidence": [
+        "source_test",
+        "desktop_build",
+        "android_device",
+        "iphone_device",
+        "security_review",
+        "signed_release"
+      ],
+      "approval_status": "pending",
+      "source_platforms": {
+        "web": "not_integrated",
+        "desktop": "not_integrated",
+        "android": "not_integrated",
+        "ios": "not_integrated"
+      },
+      "needs_explicit_user_grant": true,
+      "requires_physical_device_qa": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "legacy-049",
+      "name": "Terminal emulator",
+      "category": "productivity",
+      "canonical_id": "legacy-049",
+      "counts_distinct": true,
+      "stage": "5",
+      "lifecycle": "planned_requires_individual_implementation",
+      "required_evidence": [
+        "source_test",
+        "desktop_build",
+        "android_device",
+        "iphone_device",
+        "security_review",
+        "signed_release"
+      ],
+      "approval_status": "pending",
+      "source_platforms": {
+        "web": "not_integrated",
+        "desktop": "not_integrated",
+        "android": "not_integrated",
+        "ios": "not_integrated"
+      },
+      "needs_explicit_user_grant": true,
+      "requires_physical_device_qa": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "legacy-050",
+      "name": "System monitor",
+      "category": "productivity",
+      "canonical_id": "legacy-050",
+      "counts_distinct": true,
+      "stage": "5",
+      "lifecycle": "planned_requires_individual_implementation",
+      "required_evidence": [
+        "source_test",
+        "desktop_build",
+        "android_device",
+        "iphone_device",
+        "security_review",
+        "signed_release"
+      ],
+      "approval_status": "pending",
+      "source_platforms": {
+        "web": "not_integrated",
+        "desktop": "not_integrated",
+        "android": "not_integrated",
+        "ios": "not_integrated"
+      },
+      "needs_explicit_user_grant": true,
+      "requires_physical_device_qa": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "legacy-051",
+      "name": "Audio player",
+      "category": "multimedia",
+      "canonical_id": "legacy-051",
+      "counts_distinct": true,
+      "stage": "5",
+      "lifecycle": "planned_requires_individual_implementation",
+      "required_evidence": [
+        "source_test",
+        "desktop_build",
+        "android_device",
+        "iphone_device",
+        "security_review",
+        "signed_release"
+      ],
+      "approval_status": "pending",
+      "source_platforms": {
+        "web": "not_integrated",
+        "desktop": "not_integrated",
+        "android": "not_integrated",
+        "ios": "not_integrated"
+      },
+      "needs_explicit_user_grant": true,
+      "requires_physical_device_qa": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "legacy-052",
+      "name": "Video player",
+      "category": "multimedia",
+      "canonical_id": "legacy-052",
+      "counts_distinct": true,
+      "stage": "5",
+      "lifecycle": "planned_requires_individual_implementation",
+      "required_evidence": [
+        "source_test",
+        "desktop_build",
+        "android_device",
+        "iphone_device",
+        "security_review",
+        "signed_release"
+      ],
+      "approval_status": "pending",
+      "source_platforms": {
+        "web": "not_integrated",
+        "desktop": "not_integrated",
+        "android": "not_integrated",
+        "ios": "not_integrated"
+      },
+      "needs_explicit_user_grant": true,
+      "requires_physical_device_qa": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "legacy-053",
+      "name": "Image editor",
+      "category": "multimedia",
+      "canonical_id": "legacy-053",
+      "counts_distinct": true,
+      "stage": "5",
+      "lifecycle": "planned_requires_individual_implementation",
+      "required_evidence": [
+        "source_test",
+        "desktop_build",
+        "android_device",
+        "iphone_device",
+        "security_review",
+        "signed_release"
+      ],
+      "approval_status": "pending",
+      "source_platforms": {
+        "web": "not_integrated",
+        "desktop": "not_integrated",
+        "android": "not_integrated",
+        "ios": "not_integrated"
+      },
+      "needs_explicit_user_grant": true,
+      "requires_physical_device_qa": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "legacy-054",
+      "name": "GIF maker",
+      "category": "multimedia",
+      "canonical_id": "legacy-054",
+      "counts_distinct": true,
+      "stage": "5",
+      "lifecycle": "planned_requires_individual_implementation",
+      "required_evidence": [
+        "source_test",
+        "desktop_build",
+        "android_device",
+        "iphone_device",
+        "security_review",
+        "signed_release"
+      ],
+      "approval_status": "pending",
+      "source_platforms": {
+        "web": "not_integrated",
+        "desktop": "not_integrated",
+        "android": "not_integrated",
+        "ios": "not_integrated"
+      },
+      "needs_explicit_user_grant": true,
+      "requires_physical_device_qa": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "legacy-055",
+      "name": "Screen recorder",
+      "category": "multimedia",
+      "canonical_id": "legacy-055",
+      "counts_distinct": true,
+      "stage": "5",
+      "lifecycle": "planned_requires_individual_implementation",
+      "required_evidence": [
+        "source_test",
+        "desktop_build",
+        "android_device",
+        "iphone_device",
+        "security_review",
+        "signed_release"
+      ],
+      "approval_status": "pending",
+      "source_platforms": {
+        "web": "not_integrated",
+        "desktop": "not_integrated",
+        "android": "not_integrated",
+        "ios": "not_integrated"
+      },
+      "needs_explicit_user_grant": true,
+      "requires_physical_device_qa": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "legacy-056",
+      "name": "Voice recorder",
+      "category": "multimedia",
+      "canonical_id": "legacy-056",
+      "counts_distinct": true,
+      "stage": "5",
+      "lifecycle": "planned_requires_individual_implementation",
+      "required_evidence": [
+        "source_test",
+        "desktop_build",
+        "android_device",
+        "iphone_device",
+        "security_review",
+        "signed_release"
+      ],
+      "approval_status": "pending",
+      "source_platforms": {
+        "web": "not_integrated",
+        "desktop": "not_integrated",
+        "android": "not_integrated",
+        "ios": "not_integrated"
+      },
+      "needs_explicit_user_grant": true,
+      "requires_physical_device_qa": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "legacy-057",
+      "name": "Audio converter",
+      "category": "multimedia",
+      "canonical_id": "legacy-057",
+      "counts_distinct": true,
+      "stage": "5",
+      "lifecycle": "planned_requires_individual_implementation",
+      "required_evidence": [
+        "source_test",
+        "desktop_build",
+        "android_device",
+        "iphone_device",
+        "security_review",
+        "signed_release"
+      ],
+      "approval_status": "pending",
+      "source_platforms": {
+        "web": "not_integrated",
+        "desktop": "not_integrated",
+        "android": "not_integrated",
+        "ios": "not_integrated"
+      },
+      "needs_explicit_user_grant": true,
+      "requires_physical_device_qa": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "legacy-058",
+      "name": "Video converter",
+      "category": "multimedia",
+      "canonical_id": "legacy-058",
+      "counts_distinct": true,
+      "stage": "5",
+      "lifecycle": "planned_requires_individual_implementation",
+      "required_evidence": [
+        "source_test",
+        "desktop_build",
+        "android_device",
+        "iphone_device",
+        "security_review",
+        "signed_release"
+      ],
+      "approval_status": "pending",
+      "source_platforms": {
+        "web": "not_integrated",
+        "desktop": "not_integrated",
+        "android": "not_integrated",
+        "ios": "not_integrated"
+      },
+      "needs_explicit_user_grant": true,
+      "requires_physical_device_qa": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "legacy-059",
+      "name": "Image converter",
+      "category": "multimedia",
+      "canonical_id": "legacy-059",
+      "counts_distinct": true,
+      "stage": "5",
+      "lifecycle": "planned_requires_individual_implementation",
+      "required_evidence": [
+        "source_test",
+        "desktop_build",
+        "android_device",
+        "iphone_device",
+        "security_review",
+        "signed_release"
+      ],
+      "approval_status": "pending",
+      "source_platforms": {
+        "web": "not_integrated",
+        "desktop": "not_integrated",
+        "android": "not_integrated",
+        "ios": "not_integrated"
+      },
+      "needs_explicit_user_grant": true,
+      "requires_physical_device_qa": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "legacy-060",
+      "name": "Media organizer",
+      "category": "multimedia",
+      "canonical_id": "legacy-060",
+      "counts_distinct": true,
+      "stage": "5",
+      "lifecycle": "planned_requires_individual_implementation",
+      "required_evidence": [
+        "source_test",
+        "desktop_build",
+        "android_device",
+        "iphone_device",
+        "security_review",
+        "signed_release"
+      ],
+      "approval_status": "pending",
+      "source_platforms": {
+        "web": "not_integrated",
+        "desktop": "not_integrated",
+        "android": "not_integrated",
+        "ios": "not_integrated"
+      },
+      "needs_explicit_user_grant": true,
+      "requires_physical_device_qa": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "legacy-061",
+      "name": "Message encryption",
+      "category": "security",
+      "canonical_id": "legacy-061",
+      "counts_distinct": true,
+      "stage": "7",
+      "lifecycle": "high_risk_requires_security_design",
+      "required_evidence": [
+        "source_test",
+        "desktop_build",
+        "android_device",
+        "iphone_device",
+        "security_review",
+        "signed_release"
+      ],
+      "approval_status": "pending",
+      "source_platforms": {
+        "web": "not_integrated",
+        "desktop": "not_integrated",
+        "android": "not_integrated",
+        "ios": "not_integrated"
+      },
+      "needs_explicit_user_grant": true,
+      "requires_physical_device_qa": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "legacy-062",
+      "name": "File encryption",
+      "category": "security",
+      "canonical_id": "legacy-062",
+      "counts_distinct": true,
+      "stage": "7",
+      "lifecycle": "high_risk_requires_security_design",
+      "required_evidence": [
+        "source_test",
+        "desktop_build",
+        "android_device",
+        "iphone_device",
+        "security_review",
+        "signed_release"
+      ],
+      "approval_status": "pending",
+      "source_platforms": {
+        "web": "not_integrated",
+        "desktop": "not_integrated",
+        "android": "not_integrated",
+        "ios": "not_integrated"
+      },
+      "needs_explicit_user_grant": true,
+      "requires_physical_device_qa": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "legacy-063",
+      "name": "VPN integration",
+      "category": "security",
+      "canonical_id": "legacy-063",
+      "counts_distinct": true,
+      "stage": "7",
+      "lifecycle": "high_risk_requires_security_design",
+      "required_evidence": [
+        "source_test",
+        "desktop_build",
+        "android_device",
+        "iphone_device",
+        "security_review",
+        "signed_release"
+      ],
+      "approval_status": "pending",
+      "source_platforms": {
+        "web": "not_integrated",
+        "desktop": "not_integrated",
+        "android": "not_integrated",
+        "ios": "not_integrated"
+      },
+      "needs_explicit_user_grant": true,
+      "requires_physical_device_qa": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "legacy-064",
+      "name": "Ad blocker",
+      "category": "security",
+      "canonical_id": "legacy-064",
+      "counts_distinct": true,
+      "stage": "7",
+      "lifecycle": "high_risk_requires_security_design",
+      "required_evidence": [
+        "source_test",
+        "desktop_build",
+        "android_device",
+        "iphone_device",
+        "security_review",
+        "signed_release"
+      ],
+      "approval_status": "pending",
+      "source_platforms": {
+        "web": "not_integrated",
+        "desktop": "not_integrated",
+        "android": "not_integrated",
+        "ios": "not_integrated"
+      },
+      "needs_explicit_user_grant": true,
+      "requires_physical_device_qa": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "legacy-065",
+      "name": "Tracker blocker",
+      "category": "security",
+      "canonical_id": "legacy-065",
+      "counts_distinct": true,
+      "stage": "7",
+      "lifecycle": "high_risk_requires_security_design",
+      "required_evidence": [
+        "source_test",
+        "desktop_build",
+        "android_device",
+        "iphone_device",
+        "security_review",
+        "signed_release"
+      ],
+      "approval_status": "pending",
+      "source_platforms": {
+        "web": "not_integrated",
+        "desktop": "not_integrated",
+        "android": "not_integrated",
+        "ios": "not_integrated"
+      },
+      "needs_explicit_user_grant": true,
+      "requires_physical_device_qa": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "legacy-066",
+      "name": "Privacy manager",
+      "category": "security",
+      "canonical_id": "legacy-066",
+      "counts_distinct": true,
+      "stage": "7",
+      "lifecycle": "high_risk_requires_security_design",
+      "required_evidence": [
+        "source_test",
+        "desktop_build",
+        "android_device",
+        "iphone_device",
+        "security_review",
+        "signed_release"
+      ],
+      "approval_status": "pending",
+      "source_platforms": {
+        "web": "not_integrated",
+        "desktop": "not_integrated",
+        "android": "not_integrated",
+        "ios": "not_integrated"
+      },
+      "needs_explicit_user_grant": true,
+      "requires_physical_device_qa": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "legacy-067",
+      "name": "Security auditor",
+      "category": "security",
+      "canonical_id": "legacy-067",
+      "counts_distinct": true,
+      "stage": "7",
+      "lifecycle": "high_risk_requires_security_design",
+      "required_evidence": [
+        "source_test",
+        "desktop_build",
+        "android_device",
+        "iphone_device",
+        "security_review",
+        "signed_release"
+      ],
+      "approval_status": "pending",
+      "source_platforms": {
+        "web": "not_integrated",
+        "desktop": "not_integrated",
+        "android": "not_integrated",
+        "ios": "not_integrated"
+      },
+      "needs_explicit_user_grant": true,
+      "requires_physical_device_qa": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "legacy-068",
+      "name": "Password manager",
+      "category": "security",
+      "canonical_id": "legacy-068",
+      "counts_distinct": true,
+      "stage": "7",
+      "lifecycle": "high_risk_requires_security_design",
+      "required_evidence": [
+        "source_test",
+        "desktop_build",
+        "android_device",
+        "iphone_device",
+        "security_review",
+        "signed_release"
+      ],
+      "approval_status": "pending",
+      "source_platforms": {
+        "web": "not_integrated",
+        "desktop": "not_integrated",
+        "android": "not_integrated",
+        "ios": "not_integrated"
+      },
+      "needs_explicit_user_grant": true,
+      "requires_physical_device_qa": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "legacy-069",
+      "name": "Two-factor authentication",
+      "category": "security",
+      "canonical_id": "legacy-069",
+      "counts_distinct": true,
+      "stage": "7",
+      "lifecycle": "high_risk_requires_security_design",
+      "required_evidence": [
+        "source_test",
+        "desktop_build",
+        "android_device",
+        "iphone_device",
+        "security_review",
+        "signed_release"
+      ],
+      "approval_status": "pending",
+      "source_platforms": {
+        "web": "not_integrated",
+        "desktop": "not_integrated",
+        "android": "not_integrated",
+        "ios": "not_integrated"
+      },
+      "needs_explicit_user_grant": true,
+      "requires_physical_device_qa": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "legacy-070",
+      "name": "Biometric authentication",
+      "category": "security",
+      "canonical_id": "legacy-070",
+      "counts_distinct": true,
+      "stage": "7",
+      "lifecycle": "high_risk_requires_security_design",
+      "required_evidence": [
+        "source_test",
+        "desktop_build",
+        "android_device",
+        "iphone_device",
+        "security_review",
+        "signed_release"
+      ],
+      "approval_status": "pending",
+      "source_platforms": {
+        "web": "not_integrated",
+        "desktop": "not_integrated",
+        "android": "not_integrated",
+        "ios": "not_integrated"
+      },
+      "needs_explicit_user_grant": true,
+      "requires_physical_device_qa": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "legacy-071",
+      "name": "Auto-responder",
+      "category": "automation",
+      "canonical_id": "legacy-007",
+      "counts_distinct": false,
+      "stage": "7",
+      "lifecycle": "high_risk_requires_security_design",
+      "required_evidence": [
+        "source_test",
+        "desktop_build",
+        "android_device",
+        "iphone_device",
+        "security_review",
+        "signed_release"
+      ],
+      "approval_status": "pending",
+      "source_platforms": {
+        "web": "not_integrated",
+        "desktop": "not_integrated",
+        "android": "not_integrated",
+        "ios": "not_integrated"
+      },
+      "needs_explicit_user_grant": true,
+      "requires_physical_device_qa": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "legacy-072",
+      "name": "Message scheduler",
+      "category": "automation",
+      "canonical_id": "legacy-006",
+      "counts_distinct": false,
+      "stage": "7",
+      "lifecycle": "high_risk_requires_security_design",
+      "required_evidence": [
+        "source_test",
+        "desktop_build",
+        "android_device",
+        "iphone_device",
+        "security_review",
+        "signed_release"
+      ],
+      "approval_status": "pending",
+      "source_platforms": {
+        "web": "not_integrated",
+        "desktop": "not_integrated",
+        "android": "not_integrated",
+        "ios": "not_integrated"
+      },
+      "needs_explicit_user_grant": true,
+      "requires_physical_device_qa": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "legacy-073",
+      "name": "Chat bot",
+      "category": "automation",
+      "canonical_id": "legacy-073",
+      "counts_distinct": true,
+      "stage": "7",
+      "lifecycle": "high_risk_requires_security_design",
+      "required_evidence": [
+        "source_test",
+        "desktop_build",
+        "android_device",
+        "iphone_device",
+        "security_review",
+        "signed_release"
+      ],
+      "approval_status": "pending",
+      "source_platforms": {
+        "web": "not_integrated",
+        "desktop": "not_integrated",
+        "android": "not_integrated",
+        "ios": "not_integrated"
+      },
+      "needs_explicit_user_grant": true,
+      "requires_physical_device_qa": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "legacy-074",
+      "name": "Workflow automation",
+      "category": "automation",
+      "canonical_id": "legacy-074",
+      "counts_distinct": true,
+      "stage": "7",
+      "lifecycle": "high_risk_requires_security_design",
+      "required_evidence": [
+        "source_test",
+        "desktop_build",
+        "android_device",
+        "iphone_device",
+        "security_review",
+        "signed_release"
+      ],
+      "approval_status": "pending",
+      "source_platforms": {
+        "web": "not_integrated",
+        "desktop": "not_integrated",
+        "android": "not_integrated",
+        "ios": "not_integrated"
+      },
+      "needs_explicit_user_grant": true,
+      "requires_physical_device_qa": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "legacy-075",
+      "name": "Macro recorder",
+      "category": "automation",
+      "canonical_id": "legacy-075",
+      "counts_distinct": true,
+      "stage": "7",
+      "lifecycle": "high_risk_requires_security_design",
+      "required_evidence": [
+        "source_test",
+        "desktop_build",
+        "android_device",
+        "iphone_device",
+        "security_review",
+        "signed_release"
+      ],
+      "approval_status": "pending",
+      "source_platforms": {
+        "web": "not_integrated",
+        "desktop": "not_integrated",
+        "android": "not_integrated",
+        "ios": "not_integrated"
+      },
+      "needs_explicit_user_grant": true,
+      "requires_physical_device_qa": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "legacy-076",
+      "name": "API tester",
+      "category": "developer",
+      "canonical_id": "legacy-076",
+      "counts_distinct": true,
+      "stage": "7",
+      "lifecycle": "high_risk_requires_security_design",
+      "required_evidence": [
+        "source_test",
+        "desktop_build",
+        "android_device",
+        "iphone_device",
+        "security_review",
+        "signed_release"
+      ],
+      "approval_status": "pending",
+      "source_platforms": {
+        "web": "not_integrated",
+        "desktop": "not_integrated",
+        "android": "not_integrated",
+        "ios": "not_integrated"
+      },
+      "needs_explicit_user_grant": true,
+      "requires_physical_device_qa": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "legacy-077",
+      "name": "WebSocket client",
+      "category": "developer",
+      "canonical_id": "legacy-077",
+      "counts_distinct": true,
+      "stage": "7",
+      "lifecycle": "high_risk_requires_security_design",
+      "required_evidence": [
+        "source_test",
+        "desktop_build",
+        "android_device",
+        "iphone_device",
+        "security_review",
+        "signed_release"
+      ],
+      "approval_status": "pending",
+      "source_platforms": {
+        "web": "not_integrated",
+        "desktop": "not_integrated",
+        "android": "not_integrated",
+        "ios": "not_integrated"
+      },
+      "needs_explicit_user_grant": true,
+      "requires_physical_device_qa": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "legacy-078",
+      "name": "HTTP client",
+      "category": "developer",
+      "canonical_id": "legacy-078",
+      "counts_distinct": true,
+      "stage": "7",
+      "lifecycle": "high_risk_requires_security_design",
+      "required_evidence": [
+        "source_test",
+        "desktop_build",
+        "android_device",
+        "iphone_device",
+        "security_review",
+        "signed_release"
+      ],
+      "approval_status": "pending",
+      "source_platforms": {
+        "web": "not_integrated",
+        "desktop": "not_integrated",
+        "android": "not_integrated",
+        "ios": "not_integrated"
+      },
+      "needs_explicit_user_grant": true,
+      "requires_physical_device_qa": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "legacy-079",
+      "name": "Code debugger",
+      "category": "developer",
+      "canonical_id": "legacy-079",
+      "counts_distinct": true,
+      "stage": "7",
+      "lifecycle": "high_risk_requires_security_design",
+      "required_evidence": [
+        "source_test",
+        "desktop_build",
+        "android_device",
+        "iphone_device",
+        "security_review",
+        "signed_release"
+      ],
+      "approval_status": "pending",
+      "source_platforms": {
+        "web": "not_integrated",
+        "desktop": "not_integrated",
+        "android": "not_integrated",
+        "ios": "not_integrated"
+      },
+      "needs_explicit_user_grant": true,
+      "requires_physical_device_qa": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "legacy-080",
+      "name": "Terminal",
+      "category": "developer",
+      "canonical_id": "legacy-049",
+      "counts_distinct": false,
+      "stage": "7",
+      "lifecycle": "high_risk_requires_security_design",
+      "required_evidence": [
+        "source_test",
+        "desktop_build",
+        "android_device",
+        "iphone_device",
+        "security_review",
+        "signed_release"
+      ],
+      "approval_status": "pending",
+      "source_platforms": {
+        "web": "not_integrated",
+        "desktop": "not_integrated",
+        "android": "not_integrated",
+        "ios": "not_integrated"
+      },
+      "needs_explicit_user_grant": true,
+      "requires_physical_device_qa": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "legacy-081",
+      "name": "Game center",
+      "category": "entertainment",
+      "canonical_id": "legacy-081",
+      "counts_distinct": true,
+      "stage": "5",
+      "lifecycle": "planned_requires_individual_implementation",
+      "required_evidence": [
+        "source_test",
+        "desktop_build",
+        "android_device",
+        "iphone_device",
+        "security_review",
+        "signed_release"
+      ],
+      "approval_status": "pending",
+      "source_platforms": {
+        "web": "not_integrated",
+        "desktop": "not_integrated",
+        "android": "not_integrated",
+        "ios": "not_integrated"
+      },
+      "needs_explicit_user_grant": true,
+      "requires_physical_device_qa": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "legacy-082",
+      "name": "Emoji picker",
+      "category": "entertainment",
+      "canonical_id": "legacy-082",
+      "counts_distinct": true,
+      "stage": "existing",
+      "lifecycle": "existing_source",
+      "required_evidence": [
+        "source_test",
+        "desktop_build",
+        "android_device",
+        "iphone_device",
+        "security_review",
+        "signed_release"
+      ],
+      "approval_status": "pending",
+      "source_platforms": {
+        "web": "source_implemented_builtin_webview",
+        "desktop": "source_implemented_builtin_webview",
+        "android": "source_implemented_flutter",
+        "ios": "source_implemented_flutter"
+      },
+      "needs_explicit_user_grant": true,
+      "requires_physical_device_qa": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "legacy-083",
+      "name": "Sticker maker",
+      "category": "entertainment",
+      "canonical_id": "legacy-083",
+      "counts_distinct": true,
+      "stage": "5",
+      "lifecycle": "planned_requires_individual_implementation",
+      "required_evidence": [
+        "source_test",
+        "desktop_build",
+        "android_device",
+        "iphone_device",
+        "security_review",
+        "signed_release"
+      ],
+      "approval_status": "pending",
+      "source_platforms": {
+        "web": "not_integrated",
+        "desktop": "not_integrated",
+        "android": "not_integrated",
+        "ios": "not_integrated"
+      },
+      "needs_explicit_user_grant": true,
+      "requires_physical_device_qa": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "legacy-084",
+      "name": "Meme generator",
+      "category": "entertainment",
+      "canonical_id": "legacy-084",
+      "counts_distinct": true,
+      "stage": "5",
+      "lifecycle": "planned_requires_individual_implementation",
+      "required_evidence": [
+        "source_test",
+        "desktop_build",
+        "android_device",
+        "iphone_device",
+        "security_review",
+        "signed_release"
+      ],
+      "approval_status": "pending",
+      "source_platforms": {
+        "web": "not_integrated",
+        "desktop": "not_integrated",
+        "android": "not_integrated",
+        "ios": "not_integrated"
+      },
+      "needs_explicit_user_grant": true,
+      "requires_physical_device_qa": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "legacy-085",
+      "name": "Joke generator",
+      "category": "entertainment",
+      "canonical_id": "legacy-085",
+      "counts_distinct": true,
+      "stage": "4",
+      "lifecycle": "source_implemented_stage4",
+      "required_evidence": [
+        "source_test",
+        "desktop_build",
+        "android_device",
+        "iphone_device",
+        "security_review",
+        "signed_release"
+      ],
+      "approval_status": "pending",
+      "source_platforms": {
+        "web": "source_implemented_builtin_webview",
+        "desktop": "source_implemented_builtin_webview",
+        "android": "source_implemented_flutter",
+        "ios": "source_implemented_flutter"
+      },
+      "needs_explicit_user_grant": true,
+      "requires_physical_device_qa": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "legacy-086",
+      "name": "News feed",
+      "category": "news",
+      "canonical_id": "legacy-086",
+      "counts_distinct": true,
+      "stage": "8",
+      "lifecycle": "external_provider_and_api_required",
+      "required_evidence": [
+        "source_test",
+        "desktop_build",
+        "android_device",
+        "iphone_device",
+        "security_review",
+        "signed_release"
+      ],
+      "approval_status": "pending",
+      "source_platforms": {
+        "web": "not_integrated",
+        "desktop": "not_integrated",
+        "android": "not_integrated",
+        "ios": "not_integrated"
+      },
+      "needs_explicit_user_grant": true,
+      "requires_physical_device_qa": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "legacy-087",
+      "name": "Weather",
+      "category": "news",
+      "canonical_id": "legacy-087",
+      "counts_distinct": true,
+      "stage": "8",
+      "lifecycle": "external_provider_and_api_required",
+      "required_evidence": [
+        "source_test",
+        "desktop_build",
+        "android_device",
+        "iphone_device",
+        "security_review",
+        "signed_release"
+      ],
+      "approval_status": "pending",
+      "source_platforms": {
+        "web": "not_integrated",
+        "desktop": "not_integrated",
+        "android": "not_integrated",
+        "ios": "not_integrated"
+      },
+      "needs_explicit_user_grant": true,
+      "requires_physical_device_qa": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "legacy-088",
+      "name": "Stocks",
+      "category": "news",
+      "canonical_id": "legacy-088",
+      "counts_distinct": true,
+      "stage": "8",
+      "lifecycle": "external_provider_and_api_required",
+      "required_evidence": [
+        "source_test",
+        "desktop_build",
+        "android_device",
+        "iphone_device",
+        "security_review",
+        "signed_release"
+      ],
+      "approval_status": "pending",
+      "source_platforms": {
+        "web": "not_integrated",
+        "desktop": "not_integrated",
+        "android": "not_integrated",
+        "ios": "not_integrated"
+      },
+      "needs_explicit_user_grant": true,
+      "requires_physical_device_qa": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "legacy-089",
+      "name": "Cryptocurrency",
+      "category": "news",
+      "canonical_id": "legacy-089",
+      "counts_distinct": true,
+      "stage": "8",
+      "lifecycle": "external_provider_and_api_required",
+      "required_evidence": [
+        "source_test",
+        "desktop_build",
+        "android_device",
+        "iphone_device",
+        "security_review",
+        "signed_release"
+      ],
+      "approval_status": "pending",
+      "source_platforms": {
+        "web": "not_integrated",
+        "desktop": "not_integrated",
+        "android": "not_integrated",
+        "ios": "not_integrated"
+      },
+      "needs_explicit_user_grant": true,
+      "requires_physical_device_qa": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "legacy-090",
+      "name": "Sports",
+      "category": "news",
+      "canonical_id": "legacy-090",
+      "counts_distinct": true,
+      "stage": "8",
+      "lifecycle": "external_provider_and_api_required",
+      "required_evidence": [
+        "source_test",
+        "desktop_build",
+        "android_device",
+        "iphone_device",
+        "security_review",
+        "signed_release"
+      ],
+      "approval_status": "pending",
+      "source_platforms": {
+        "web": "not_integrated",
+        "desktop": "not_integrated",
+        "android": "not_integrated",
+        "ios": "not_integrated"
+      },
+      "needs_explicit_user_grant": true,
+      "requires_physical_device_qa": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "legacy-091",
+      "name": "Budget tracker",
+      "category": "finance",
+      "canonical_id": "legacy-091",
+      "counts_distinct": true,
+      "stage": "4",
+      "lifecycle": "source_implemented_stage4",
+      "required_evidence": [
+        "source_test",
+        "desktop_build",
+        "android_device",
+        "iphone_device",
+        "security_review",
+        "signed_release"
+      ],
+      "approval_status": "pending",
+      "source_platforms": {
+        "web": "source_implemented_builtin_webview",
+        "desktop": "source_implemented_builtin_webview",
+        "android": "source_implemented_flutter",
+        "ios": "source_implemented_flutter"
+      },
+      "needs_explicit_user_grant": true,
+      "requires_physical_device_qa": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "legacy-092",
+      "name": "Expense manager",
+      "category": "finance",
+      "canonical_id": "legacy-092",
+      "counts_distinct": true,
+      "stage": "4",
+      "lifecycle": "source_implemented_stage4",
+      "required_evidence": [
+        "source_test",
+        "desktop_build",
+        "android_device",
+        "iphone_device",
+        "security_review",
+        "signed_release"
+      ],
+      "approval_status": "pending",
+      "source_platforms": {
+        "web": "source_implemented_builtin_webview",
+        "desktop": "source_implemented_builtin_webview",
+        "android": "source_implemented_flutter",
+        "ios": "source_implemented_flutter"
+      },
+      "needs_explicit_user_grant": true,
+      "requires_physical_device_qa": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "legacy-093",
+      "name": "Tax calculator",
+      "category": "finance",
+      "canonical_id": "legacy-093",
+      "counts_distinct": true,
+      "stage": "6",
+      "lifecycle": "planned_requires_individual_implementation",
+      "required_evidence": [
+        "source_test",
+        "desktop_build",
+        "android_device",
+        "iphone_device",
+        "security_review",
+        "signed_release"
+      ],
+      "approval_status": "pending",
+      "source_platforms": {
+        "web": "not_integrated",
+        "desktop": "not_integrated",
+        "android": "not_integrated",
+        "ios": "not_integrated"
+      },
+      "needs_explicit_user_grant": true,
+      "requires_physical_device_qa": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "legacy-094",
+      "name": "Investment tracker",
+      "category": "finance",
+      "canonical_id": "legacy-094",
+      "counts_distinct": true,
+      "stage": "6",
+      "lifecycle": "planned_requires_individual_implementation",
+      "required_evidence": [
+        "source_test",
+        "desktop_build",
+        "android_device",
+        "iphone_device",
+        "security_review",
+        "signed_release"
+      ],
+      "approval_status": "pending",
+      "source_platforms": {
+        "web": "not_integrated",
+        "desktop": "not_integrated",
+        "android": "not_integrated",
+        "ios": "not_integrated"
+      },
+      "needs_explicit_user_grant": true,
+      "requires_physical_device_qa": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "legacy-095",
+      "name": "Crypto wallet",
+      "category": "finance",
+      "canonical_id": "legacy-095",
+      "counts_distinct": true,
+      "stage": "6",
+      "lifecycle": "planned_requires_individual_implementation",
+      "required_evidence": [
+        "source_test",
+        "desktop_build",
+        "android_device",
+        "iphone_device",
+        "security_review",
+        "signed_release"
+      ],
+      "approval_status": "pending",
+      "source_platforms": {
+        "web": "not_integrated",
+        "desktop": "not_integrated",
+        "android": "not_integrated",
+        "ios": "not_integrated"
+      },
+      "needs_explicit_user_grant": true,
+      "requires_physical_device_qa": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "legacy-096",
+      "name": "Language learner",
+      "category": "education",
+      "canonical_id": "legacy-096",
+      "counts_distinct": true,
+      "stage": "4",
+      "lifecycle": "source_implemented_stage4",
+      "required_evidence": [
+        "source_test",
+        "desktop_build",
+        "android_device",
+        "iphone_device",
+        "security_review",
+        "signed_release"
+      ],
+      "approval_status": "pending",
+      "source_platforms": {
+        "web": "source_implemented_builtin_webview",
+        "desktop": "source_implemented_builtin_webview",
+        "android": "source_implemented_flutter",
+        "ios": "source_implemented_flutter"
+      },
+      "needs_explicit_user_grant": true,
+      "requires_physical_device_qa": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "legacy-097",
+      "name": "Flashcards",
+      "category": "education",
+      "canonical_id": "legacy-097",
+      "counts_distinct": true,
+      "stage": "existing",
+      "lifecycle": "existing_source",
+      "required_evidence": [
+        "source_test",
+        "desktop_build",
+        "android_device",
+        "iphone_device",
+        "security_review",
+        "signed_release"
+      ],
+      "approval_status": "pending",
+      "source_platforms": {
+        "web": "source_implemented_builtin_webview",
+        "desktop": "source_implemented_builtin_webview",
+        "android": "source_implemented_flutter",
+        "ios": "source_implemented_flutter"
+      },
+      "needs_explicit_user_grant": true,
+      "requires_physical_device_qa": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "legacy-098",
+      "name": "Calculator",
+      "category": "education",
+      "canonical_id": "legacy-098",
+      "counts_distinct": true,
+      "stage": "existing",
+      "lifecycle": "existing_source",
+      "required_evidence": [
+        "source_test",
+        "desktop_build",
+        "android_device",
+        "iphone_device",
+        "security_review",
+        "signed_release"
+      ],
+      "approval_status": "pending",
+      "source_platforms": {
+        "web": "source_implemented_builtin_webview",
+        "desktop": "source_implemented_builtin_webview",
+        "android": "source_implemented_flutter",
+        "ios": "source_implemented_flutter"
+      },
+      "needs_explicit_user_grant": true,
+      "requires_physical_device_qa": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "legacy-099",
+      "name": "Unit converter",
+      "category": "education",
+      "canonical_id": "legacy-099",
+      "counts_distinct": true,
+      "stage": "existing",
+      "lifecycle": "existing_source",
+      "required_evidence": [
+        "source_test",
+        "desktop_build",
+        "android_device",
+        "iphone_device",
+        "security_review",
+        "signed_release"
+      ],
+      "approval_status": "pending",
+      "source_platforms": {
+        "web": "source_implemented_builtin_webview",
+        "desktop": "source_implemented_builtin_webview",
+        "android": "source_implemented_flutter",
+        "ios": "source_implemented_flutter"
+      },
+      "needs_explicit_user_grant": true,
+      "requires_physical_device_qa": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "legacy-100",
+      "name": "Dictionary",
+      "category": "education",
+      "canonical_id": "legacy-100",
+      "counts_distinct": true,
+      "stage": "4",
+      "lifecycle": "source_implemented_stage4",
+      "required_evidence": [
+        "source_test",
+        "desktop_build",
+        "android_device",
+        "iphone_device",
+        "security_review",
+        "signed_release"
+      ],
+      "approval_status": "pending",
+      "source_platforms": {
+        "web": "source_implemented_builtin_webview",
+        "desktop": "source_implemented_builtin_webview",
+        "android": "source_implemented_flutter",
+        "ios": "source_implemented_flutter"
+      },
+      "needs_explicit_user_grant": true,
+      "requires_physical_device_qa": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "legacy-101",
+      "name": "Fitness tracker",
+      "category": "health",
+      "canonical_id": "legacy-101",
+      "counts_distinct": true,
+      "stage": "6",
+      "lifecycle": "planned_requires_individual_implementation",
+      "required_evidence": [
+        "source_test",
+        "desktop_build",
+        "android_device",
+        "iphone_device",
+        "security_review",
+        "signed_release"
+      ],
+      "approval_status": "pending",
+      "source_platforms": {
+        "web": "not_integrated",
+        "desktop": "not_integrated",
+        "android": "not_integrated",
+        "ios": "not_integrated"
+      },
+      "needs_explicit_user_grant": true,
+      "requires_physical_device_qa": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "legacy-102",
+      "name": "Meditation guide",
+      "category": "health",
+      "canonical_id": "legacy-102",
+      "counts_distinct": true,
+      "stage": "6",
+      "lifecycle": "planned_requires_individual_implementation",
+      "required_evidence": [
+        "source_test",
+        "desktop_build",
+        "android_device",
+        "iphone_device",
+        "security_review",
+        "signed_release"
+      ],
+      "approval_status": "pending",
+      "source_platforms": {
+        "web": "not_integrated",
+        "desktop": "not_integrated",
+        "android": "not_integrated",
+        "ios": "not_integrated"
+      },
+      "needs_explicit_user_grant": true,
+      "requires_physical_device_qa": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "legacy-103",
+      "name": "Water reminder",
+      "category": "health",
+      "canonical_id": "legacy-103",
+      "counts_distinct": true,
+      "stage": "4",
+      "lifecycle": "source_implemented_stage4",
+      "required_evidence": [
+        "source_test",
+        "desktop_build",
+        "android_device",
+        "iphone_device",
+        "security_review",
+        "signed_release"
+      ],
+      "approval_status": "pending",
+      "source_platforms": {
+        "web": "source_implemented_builtin_webview",
+        "desktop": "source_implemented_builtin_webview",
+        "android": "source_implemented_flutter",
+        "ios": "source_implemented_flutter"
+      },
+      "needs_explicit_user_grant": true,
+      "requires_physical_device_qa": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "legacy-104",
+      "name": "Sleep tracker",
+      "category": "health",
+      "canonical_id": "legacy-104",
+      "counts_distinct": true,
+      "stage": "6",
+      "lifecycle": "planned_requires_individual_implementation",
+      "required_evidence": [
+        "source_test",
+        "desktop_build",
+        "android_device",
+        "iphone_device",
+        "security_review",
+        "signed_release"
+      ],
+      "approval_status": "pending",
+      "source_platforms": {
+        "web": "not_integrated",
+        "desktop": "not_integrated",
+        "android": "not_integrated",
+        "ios": "not_integrated"
+      },
+      "needs_explicit_user_grant": true,
+      "requires_physical_device_qa": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "id": "legacy-105",
+      "name": "Habit tracker",
+      "category": "health",
+      "canonical_id": "legacy-105",
+      "counts_distinct": true,
+      "stage": "4",
+      "lifecycle": "source_implemented_stage4",
+      "required_evidence": [
+        "source_test",
+        "desktop_build",
+        "android_device",
+        "iphone_device",
+        "security_review",
+        "signed_release"
+      ],
+      "approval_status": "pending",
+      "source_platforms": {
+        "web": "source_implemented_builtin_webview",
+        "desktop": "source_implemented_builtin_webview",
+        "android": "source_implemented_flutter",
+        "ios": "source_implemented_flutter"
+      },
+      "needs_explicit_user_grant": true,
+      "requires_physical_device_qa": [
+        "android",
+        "ios"
+      ]
+    }
+  ],
+  "stage4_source_count": 8
+}

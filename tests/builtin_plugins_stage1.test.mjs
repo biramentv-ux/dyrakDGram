@@ -19,14 +19,14 @@ test("stage-one catalog keeps 105 unique historical entries and four truthful We
  assert.equal(inventory.legacy_plugins.length,105);
  assert.equal(new Set(inventory.legacy_plugins.map(x=>x.id)).size,105);
  assert.equal(inventory.total_integrated_all_platforms,0);
- assert.equal(inventory.total_source_integrated_all_platforms,16);
+ assert.equal(inventory.total_source_integrated_all_platforms,24);
  assert.equal(inventory.stage1_source_implemented_browser_webview,4);
- assert.equal(inventory.legacy_plugins.filter(x=>x.web==="source_implemented_builtin_webview").length,15);
- assert.equal(inventory.legacy_plugins.filter(x=>x.desktop==="source_implemented_builtin_webview").length,15);
+ assert.equal(inventory.legacy_plugins.filter(x=>x.web==="source_implemented_builtin_webview").length,23);
+ assert.equal(inventory.legacy_plugins.filter(x=>x.desktop==="source_implemented_builtin_webview").length,23);
  assert.ok(inventory.legacy_plugins.filter(x=>ids.includes(x.id)).every(x=>
    x.android==="source_implemented_flutter"&&x.ios==="source_implemented_flutter"&&x.stage===1));
  assert.equal(scope.entries.length,105);
- assert.equal(scope.entries.filter(x=>x.implementation_status==="source_implemented_cross_platform").length,15);
+ assert.equal(scope.entries.filter(x=>x.implementation_status==="source_implemented_cross_platform").length,23);
  assert.ok(scope.entries.filter(x=>ids.includes(x.legacy_id)).every(x=>x.approval_status==="pending"));
 });
 test("quick replies have translations and are inserted into a draft, never sent",()=>{
