@@ -9,8 +9,11 @@ Baseline main at triage: `415dd00b3ba3df34931e1ff141c55bb0811c300d`.
   `mobile/test/builtin_plugins_test.dart`,
   `mobile/test/ten_pack_test.dart`,
   `mobile/test/stage4_tools_test.dart`.
-- Tests now wait for native stream shutdown in `tester.runAsync` with a
-  10-second completion bound. The permission assertions remain unchanged.
+- The three unauthenticated widget denial cases now construct the controller
+  without starting a fake TDLib stream. They assert disabled switches and no
+  send operations synchronously, then unmount and dispose the controller.
+  Separate transport-enabled unit tests still cover real authorization-state
+  transitions and revocation. No Flutter test timeout is raised to mask hangs.
 - Acceptance requires BOTH `Flutter source + android` and
   `Flutter source + ios` to complete successfully on the same final **main**
   SHA, plus real TDLib authorization-state smoke on Android emulator and
