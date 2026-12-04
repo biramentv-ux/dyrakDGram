@@ -1,4 +1,4 @@
-// Original MIT-licensed implementation. Session-only UI privacy controls.
+// Original implementation. Session-only UI privacy controls.
 // No MTProto interception, no Telegram entitlement forgery, no third-party code.
 (function (root) {
   "use strict";
