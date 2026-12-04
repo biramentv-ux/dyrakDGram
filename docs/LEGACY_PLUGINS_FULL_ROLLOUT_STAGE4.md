@@ -12,6 +12,9 @@
   Съдържа 105 записа, canonical ID, платформи, статус, етап, доказателства.
 - Достъпен Web/Desktop преглед на целия каталог: търсене по име и ID,
   филтър по реална готовност. Планираните записи НЕ могат да се активират.
+- Същият четим каталог за Flutter Android/iOS чрез
+  mobile/lib/full_catalog_registry.dart и mobile/lib/full_catalog_sheet.dart.
+  Това не разширява правата на нито един плъгин.
 - Осем нови вградени, opt-in и session-only функции със споделени
   Javascript / Flutter source реализации:
 
