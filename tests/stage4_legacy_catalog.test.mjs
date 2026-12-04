@@ -19,16 +19,17 @@ test("all 105 real IDs have an explicit truthful lifecycle and exact static UI r
  assert.deepEqual(FULL_CATALOG.map(x=>x.id),catalog.legacy_plugins.map(x=>x.id));
  assert.deepEqual(FULL_CATALOG.map(x=>x.name),catalog.legacy_plugins.map(x=>x.name));
  assert.deepEqual(FULL_CATALOG.map(x=>x.lifecycle),plan.definitions.map(x=>x.lifecycle));
- assert.equal(plan.existing_source_count,24);
+ assert.equal(plan.existing_source_count,29);
+ assert.equal(plan.stage5_webview_source_count,5);
  assert.equal(plan.stage4_source_count,8);
  assert.equal(catalog.total_source_integrated_all_platforms,24);
  assert.equal(catalog.total_integrated_all_platforms,0);
  assert.equal(scope.unique_delivery_unit_count,102);
  assert.equal(plan.summary.server_restricted,4);
  assert.equal(plan.summary.placeholders,2);
- assert.equal(plan.summary.still_pending,75);
+ assert.equal(plan.summary.still_pending,70);
  const source=new Set(FULL_CATALOG.filter(x=>x.has_source).map(x=>x.id));
- assert.equal(source.size,24);
+ assert.equal(source.size,29);
  assert.equal(plan.definitions.filter(x=>x.lifecycle==="source_implemented_stage4").length,8);
  assert.ok(plan.definitions.filter(x=>["server_enforced_not_implementable",
    "requires_product_definition","planned_requires_individual_implementation"].includes(x.lifecycle))
