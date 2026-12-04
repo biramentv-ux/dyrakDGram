@@ -6,38 +6,8 @@ on:
     # including web-only changes that can publish to GitHub Pages.
     branches: [main, "feature/ios-android-*"]
   pull_request:
+    # Always run for required branch-protection checks, including CI/docs changes.
     branches: [main]
-    paths:
-      - "mobile/**"
-      - "shared/**"
-      - "scripts/mobile_coverage.py"
-      - "scripts/apple_simulator_ci.py"
-      - "tests/test_apple_simulator_ci.py"
-      - ".github/workflows/apple-preview.yml"
-      - "tests/test_mobile_coverage.py"
-      - "scripts/stage_android_tdlib.py"
-      - "tests/test_stage_android_tdlib.py"
-      - "scripts/plugin_security.mjs"
-      - "scripts/release_gate.mjs"
-      - "tests/plugin_security.test.mjs"
-      - "tests/release_gate.test.mjs"
-      - "scripts/six_client_candidate.py"
-      - "tests/test_six_client_candidate.py"
-      - "scripts/tdlib_e2e.py"
-      - "scripts/tdlib_e2e_pair.py"
-      - "tests/test_tdlib_e2e.py"
-      - "tests/test_tdlib_e2e_pair.py"
-      - "scripts/sign_ios_ipa.sh"
-      - "scripts/sign_android_apk.sh"
-      - "scripts/sign_notarize_macos.sh"
-      - "scripts/sign_linux_archive.sh"
-      - "scripts/stage_six_client_prerelease.py"
-      - "tests/test_stage_six_client_prerelease.py"
-      - ".github/workflows/publish-six-client-alpha2.yml"
-      - "docs/RELEASE_050_ALPHA2.md"
-      - "tests/test_owner_signing_scripts.py"
-      - ".github/workflows/six-client-candidate.yml"
-      - ".github/workflows/mobile.yml"
   workflow_dispatch:
 
 permissions:
