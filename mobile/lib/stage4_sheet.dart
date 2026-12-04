@@ -82,7 +82,7 @@ class _Stage4SheetState extends State<Stage4Sheet> {
    final entries=<Widget>[];
    for(var index=0;index<Stage4Tools.ids.length;index++){
     final id=Stage4Tools.ids[index];
-    entries.add(SwitchListTile(key:Key('stage4-grant-'+id),
+    entries.add(SwitchListTile(key:Key('stage4-grant-$id'),
      title:Text((Stage4Tools.titles[AppLanguage.code]??Stage4Tools.titles['bg']!)[index]),
      value:ready&&tool.enabled(id),
      onChanged:ready?(value){
@@ -126,7 +126,7 @@ class _Stage4SheetState extends State<Stage4Sheet> {
       tool.addExpense(expense.text,amount.text);expense.clear();amount.clear();
      }),child:Text(_t('add'))));
     for(final entry in tool.expenses){
-     entries.add(ListTile(key:Key('stage4-expense-'+entry.id.toString()),
+     entries.add(ListTile(key:Key('stage4-expense-${entry.id}'),
       title:Text(entry.name),subtitle:Text(Stage4Tools.centsToText(entry.cents)),
       trailing:IconButton(icon:const Icon(Icons.delete_outline),
        tooltip:_t('delete'),onPressed:()=>mutate('legacy-092',(){
@@ -136,13 +136,14 @@ class _Stage4SheetState extends State<Stage4Sheet> {
    }
    if(ready&&(tool.enabled('legacy-091')||tool.enabled('legacy-092'))){
     final sum=tool.budgetSummary();
-    entries.add(Text(_t('spent')+': '+Stage4Tools.centsToText(sum.spent)+
-      (sum.remaining==null?'':' · '+_t('remain')+': '+
-      Stage4Tools.centsToText(sum.remaining!)),key:const Key('stage4-finance-summary')));
+    entries.add(Text(
+      '${_t('spent')}: ${Stage4Tools.centsToText(sum.spent)}'
+      '${sum.remaining == null ? '' : ' · ${_t('remain')}: ${Stage4Tools.centsToText(sum.remaining!)}'}',
+      key:const Key('stage4-finance-summary')));
    }
    if(ready&&tool.enabled('legacy-096')){
     final q=Stage4Tools.wordQuiz(tool.quizIndex%Stage4Tools.words.length,AppLanguage.code);
-    entries.add(Text(q['prompt']!+' → '+AppLanguage.code.toUpperCase()));
+    entries.add(Text('${q['prompt']!} → ${AppLanguage.code.toUpperCase()}'));
     entries.add(TextField(key:const Key('stage4-answer'),controller:guess,maxLength:80,
      decoration:InputDecoration(labelText:_t('answer'))));
     entries.add(OutlinedButton(key:const Key('stage4-answer-check'),
@@ -161,7 +162,7 @@ class _Stage4SheetState extends State<Stage4Sheet> {
      onPressed:()=>mutate('legacy-100',(){
       final found=Stage4Tools.lookupWord(word.text);
       result=found==null?_t('notfound'):
-       found['bg']!+' · '+found['en']!+' · '+found['ru']!;
+       '${found['bg']!} · ${found['en']!} · ${found['ru']!}';
      }),child:Text(_t('search'))));
    }
    if(ready&&result.isNotEmpty){
@@ -183,7 +184,7 @@ class _Stage4SheetState extends State<Stage4Sheet> {
      }),child:Text(_t('start'))));
     final status=tool.waterStatus();
     entries.add(Text(!status.scheduled?_t('empty'):
-      status.due?_t('due'):_t('minutes')+': '+status.minutesLeft.toString(),
+      status.due?_t('due'):'${_t('minutes')}: ${status.minutesLeft}',
       key:const Key('stage4-water-status')));
     entries.add(OutlinedButton(key:const Key('stage4-water-check'),
      onPressed:()=>mutate('legacy-103',(){result='';}),
@@ -198,7 +199,7 @@ class _Stage4SheetState extends State<Stage4Sheet> {
      }),child:Text(_t('add'))));
     for(final entry in tool.habits){
      final checked=entry.days.contains(Stage4Tools.utcToday());
-     entries.add(ListTile(key:Key('stage4-habit-'+entry.id.toString()),
+     entries.add(ListTile(key:Key('stage4-habit-${entry.id}'),
       title:Text(entry.name),subtitle:Text(checked?_t('completed'):_t('notcompleted')),
       trailing:Row(mainAxisSize:MainAxisSize.min,children:[
        IconButton(icon:const Icon(Icons.check_circle_outline),tooltip:_t('today'),
