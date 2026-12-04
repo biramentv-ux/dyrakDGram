@@ -220,9 +220,9 @@ export const FULL_CATALOG=Object.freeze([
     "id": "legacy-028",
     "name": "File manager",
     "category": "utilities",
-    "lifecycle": "planned_requires_individual_implementation",
-    "stage": "5",
-    "has_source": false
+    "lifecycle": "source_implemented_stage5_webview",
+    "stage": "5A",
+    "has_source": true
   },
   {
     "id": "legacy-029",
@@ -404,17 +404,17 @@ export const FULL_CATALOG=Object.freeze([
     "id": "legacy-051",
     "name": "Audio player",
     "category": "multimedia",
-    "lifecycle": "planned_requires_individual_implementation",
-    "stage": "5",
-    "has_source": false
+    "lifecycle": "source_implemented_stage5_webview",
+    "stage": "5A",
+    "has_source": true
   },
   {
     "id": "legacy-052",
     "name": "Video player",
     "category": "multimedia",
-    "lifecycle": "planned_requires_individual_implementation",
-    "stage": "5",
-    "has_source": false
+    "lifecycle": "source_implemented_stage5_webview",
+    "stage": "5A",
+    "has_source": true
   },
   {
     "id": "legacy-053",
@@ -468,17 +468,17 @@ export const FULL_CATALOG=Object.freeze([
     "id": "legacy-059",
     "name": "Image converter",
     "category": "multimedia",
-    "lifecycle": "planned_requires_individual_implementation",
-    "stage": "5",
-    "has_source": false
+    "lifecycle": "source_implemented_stage5_webview",
+    "stage": "5A",
+    "has_source": true
   },
   {
     "id": "legacy-060",
     "name": "Media organizer",
     "category": "multimedia",
-    "lifecycle": "planned_requires_individual_implementation",
-    "stage": "5",
-    "has_source": false
+    "lifecycle": "source_implemented_stage5_webview",
+    "stage": "5A",
+    "has_source": true
   },
   {
     "id": "legacy-061",
