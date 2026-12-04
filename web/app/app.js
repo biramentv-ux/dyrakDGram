@@ -242,6 +242,7 @@ function changeStreamerMode() {
   window.DyrakBuiltInPlugins?.noteChatChange();
   window.DyrakTenPack?.noteChatChange();
     window.DyrakStage4?.noteChatChange();
+    window.DyrakStage5?.noteChatChange();
 }
 
 function toast(value) {
@@ -289,6 +290,7 @@ async function refreshProfiles() {
     window.DyrakBuiltInPlugins?.reset();
     window.DyrakTenPack?.reset();
     window.DyrakStage4?.reset();
+    window.DyrakStage5?.reset();
     renderPluginManager([]);
     renderForeignPlugins([]);
     $("foreign-plugin-import").disabled=true;
@@ -314,6 +316,7 @@ async function activateProfile(profileId) {
   window.DyrakBuiltInPlugins?.reset();
     window.DyrakTenPack?.reset();
     window.DyrakStage4?.reset();
+    window.DyrakStage5?.reset();
   renderTemplates([]);
   renderPluginManager([]);
   $("template-import").disabled = true;
@@ -813,6 +816,7 @@ function authorization(state, details=null) {
     window.DyrakBuiltInPlugins?.reset();
     window.DyrakTenPack?.reset();
     window.DyrakStage4?.reset();
+    window.DyrakStage5?.reset();
     window.DyrakSignedPlugins?.reset();
     // Never display conversations from a previous logged-out account.
     chats.clear(); messages.clear(); history.clear(); files.clear(); drafts.clear();
@@ -878,6 +882,7 @@ function authorization(state, details=null) {
     window.DyrakBuiltInPlugins?.refresh();
       window.DyrakTenPack?.refresh();
       window.DyrakStage4?.refresh();
+      window.DyrakStage5?.refresh();
     refresh();
     const epoch = ++ghostAuthEpoch;
     request("getMe", {}, "ghost-account:" + epoch).catch(() => {});
@@ -1132,11 +1137,13 @@ function openChat(chat) {
       window.DyrakBuiltInPlugins?.noteChatChange();
   window.DyrakTenPack?.noteChatChange();
     window.DyrakStage4?.noteChatChange();
+    window.DyrakStage5?.noteChatChange();
       clearPythonPreview();
       activeChat = chat.id;
       window.DyrakBuiltInPlugins?.refresh();
       window.DyrakTenPack?.refresh();
       window.DyrakStage4?.refresh();
+      window.DyrakStage5?.refresh();
       activeThreadId = 0;
       topicCache = [];
       renderTopics([]);
@@ -2208,6 +2215,7 @@ async function boot() {
       window.DyrakBuiltInPlugins?.reset();
     window.DyrakTenPack?.reset();
     window.DyrakStage4?.reset();
+    window.DyrakStage5?.reset();
       resetGlobalSearch(true);
       window.DyrakSignedPlugins?.reset();
       request("logOut").catch(toast);
