@@ -100,7 +100,8 @@ void main(){
  testWidgets('ten-pack grants cannot run without confirmed Telegram account',
  (tester) async {
   final td=_LocalTransport(),app=TelegramController(td);
-  await app.start();
+  // No TDLib transport is started: this is a strict denial test for
+  // an unconfirmed account/chat, independent of fake async stream closure.
   await tester.pumpWidget(MaterialApp(
     home:Scaffold(body:TenPackSheet(controller:app,chatId:'42'))));
   await tester.pump();
@@ -111,7 +112,6 @@ void main(){
   }
   expect(td.sent.where((x)=>x['@type']=='sendMessage'),isEmpty);
   await tester.pumpWidget(const SizedBox());
-  await app.shutdown();
   app.dispose();
  });
 }

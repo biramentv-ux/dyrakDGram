@@ -19,15 +19,16 @@ function reset(){
   status(tr('Сесията е сменена. Всички ключове и разрешения са отнети.'));
 }
 function noteChatSwitch(){
-  host.cancelActive(tr('Разговорът се смени.'));invalidate();
+  host.cancelActive(tr('Разговорът се смени.'));invalidate();render();
 }
-window.DyrakSignedPlugins={reset,noteChatSwitch};
+window.DyrakSignedPlugins={reset,noteChatSwitch,refresh:render};
 function selected(){
   return host.list().find(x=>x.id===$('signed-plugin-choice').value);
 }
 function composerReady(){
   const field=$('message');
-  return !!field&&!field.disabled&&$('messenger').hidden===false;
+  return !!field&&!field.disabled&&$('messenger').hidden===false&&
+    window.DyrakBuiltInContext?.available()===true;
 }
 function render(){
   const entries=host.list(),select=$('signed-plugin-choice');
@@ -42,7 +43,7 @@ function render(){
   select.disabled=entries.length===0;
   select.value=entries.some(x=>x.id===previous)?previous:(entries[0]?.id||'');
   const entry=selected();
-  $('signed-plugin-run').disabled=!entry?.granted||pending;
+  $('signed-plugin-run').disabled=!entry?.granted||pending||!composerReady();
   $('signed-plugin-revoke').disabled=!entry?.granted||pending;
   $('signed-plugin-remove').disabled=!entry||pending;
   $('signed-plugin-revoke-signer').disabled=!entry||pending;

@@ -1134,6 +1134,7 @@ function openChat(chat) {
     window.DyrakStage4?.noteChatChange();
       clearPythonPreview();
       activeChat = chat.id;
+      window.DyrakSignedPlugins?.refresh();
       window.DyrakBuiltInPlugins?.refresh();
       window.DyrakTenPack?.refresh();
       window.DyrakStage4?.refresh();

@@ -121,11 +121,8 @@ test("real Chromium loads self-hosted TDWeb worker and reaches Telegram login se
     signer_key_id:"chromium-test-key"
   };
   const manifest={...body,signature_ed25519:sign(null,Buffer.from(canonical(body)),privateKey).toString("base64")};
-  await page.evaluate(()=>{
-    document.querySelector("#messenger").hidden=false;
-    document.querySelector("#message").disabled=false;
-    document.querySelector("#message").value="Тест за подписан WASM";
-  });
+  // No authenticated chat exists. Install verification is allowed, but
+  // execution and draft insertion MUST remain unavailable without TDLib authorization.
   // No authenticated chat in this smoke test, so TDWeb can hide the sidebar.\n  await page.evaluate(()=>{document.getElementById("signed-wasm-manager").open=true;});
   await page.locator("#signed-plugin-manifest").setInputFiles({
     name:"plugin.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify(manifest))
@@ -145,24 +142,11 @@ test("real Chromium loads self-hosted TDWeb worker and reaches Telegram login se
   },publicKey.export({format:"der",type:"spki"}).toString("base64"));
   await page.waitForFunction(()=>document.getElementById("signed-plugin-status")
     ?.textContent.includes("Подписът е проверен"));
-  await page.evaluate(()=>{
-    document.getElementById("messenger").hidden=false;
-    const message=document.getElementById("message");
-    message.disabled=false;
-    message.value="Тест за подписан WASM";
-    document.getElementById("signed-plugin-run").click();
-  });
-  await page.waitForFunction(()=>document.getElementById("signed-plugin-insert")
-    ?.disabled===false);
-  assert.equal(await page.locator("#signed-plugin-preview").inputValue(),"Тест за подписан WASM");
-  assert.equal(await page.locator("#message").inputValue(),"Тест за подписан WASM");
-  await page.evaluate(()=>{
-    document.getElementById("messenger").hidden=false;
-    document.getElementById("message").disabled=false;
-    document.getElementById("signed-plugin-insert").click();
-  });
-  assert.equal(await page.locator("#message").inputValue(),"Тест за подписан WASM");
-  assert.match(await page.locator("#signed-plugin-status").textContent(),/вмъкнат само в редактора/);
+  // The actual signed manifest is verified without credentials, while
+  // a session-only grant is still not authorization to access Telegram drafts.
+  assert.equal(await page.locator("#signed-plugin-run").isDisabled(),true);
+  assert.equal(await page.locator("#signed-plugin-insert").isDisabled(),true);
+  assert.equal(await page.locator("#signed-plugin-preview").inputValue(),"");
   await page.evaluate(()=>document.getElementById("signed-plugin-revoke").click());
   assert.equal(await page.locator("#signed-plugin-run").isDisabled(),true);
   assert.match(await page.locator("#signed-plugin-details").textContent(),/ОТНЕТО/);

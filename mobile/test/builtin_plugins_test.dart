@@ -186,7 +186,8 @@ void main(){
   final td=_FakeTransport();
   final app=TelegramController(td,keyStore:_Keys(),
     supportDirectory:()async=>Directory.systemTemp.path);
-  await app.start();
+  // No TDLib transport is started: this is a strict denial test for
+  // an unconfirmed account/chat, independent of fake async stream closure.
   await tester.pumpWidget(MaterialApp(
     home:Scaffold(body:BuiltinPluginsSheet(controller:app,chatId:'42'))));
   await tester.pump();
@@ -199,7 +200,6 @@ void main(){
    }
   expect(td.sent.where((e)=>e['@type']=='sendMessage'),isEmpty);
   await tester.pumpWidget(const SizedBox());
-  await app.shutdown();
   app.dispose();
  });
 }
