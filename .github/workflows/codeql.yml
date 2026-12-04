@@ -31,6 +31,7 @@ jobs:
         run: |
           python3 scripts/check_codeql_cpp_scope.py
           python3 -m unittest discover -s tests -p "test_codeql_cpp_scope.py"
+          python3 -m unittest discover -s tests -p "test_required_ci_routing.py"
 
   analyze:
     name: Analyze (${{ matrix.language }})
