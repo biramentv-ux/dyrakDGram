@@ -348,7 +348,7 @@ export const FULL_CATALOG=Object.freeze([
     "id": "legacy-044",
     "name": "Document editor",
     "category": "productivity",
-    "lifecycle": "stage4_source_candidate",
+    "lifecycle": "source_implemented_stage4",
     "stage": "4",
     "has_source": true
   },
@@ -676,7 +676,7 @@ export const FULL_CATALOG=Object.freeze([
     "id": "legacy-085",
     "name": "Joke generator",
     "category": "entertainment",
-    "lifecycle": "stage4_source_candidate",
+    "lifecycle": "source_implemented_stage4",
     "stage": "4",
     "has_source": true
   },
@@ -724,7 +724,7 @@ export const FULL_CATALOG=Object.freeze([
     "id": "legacy-091",
     "name": "Budget tracker",
     "category": "finance",
-    "lifecycle": "stage4_source_candidate",
+    "lifecycle": "source_implemented_stage4",
     "stage": "4",
     "has_source": true
   },
@@ -732,7 +732,7 @@ export const FULL_CATALOG=Object.freeze([
     "id": "legacy-092",
     "name": "Expense manager",
     "category": "finance",
-    "lifecycle": "stage4_source_candidate",
+    "lifecycle": "source_implemented_stage4",
     "stage": "4",
     "has_source": true
   },
@@ -764,7 +764,7 @@ export const FULL_CATALOG=Object.freeze([
     "id": "legacy-096",
     "name": "Language learner",
     "category": "education",
-    "lifecycle": "stage4_source_candidate",
+    "lifecycle": "source_implemented_stage4",
     "stage": "4",
     "has_source": true
   },
@@ -796,7 +796,7 @@ export const FULL_CATALOG=Object.freeze([
     "id": "legacy-100",
     "name": "Dictionary",
     "category": "education",
-    "lifecycle": "stage4_source_candidate",
+    "lifecycle": "source_implemented_stage4",
     "stage": "4",
     "has_source": true
   },
@@ -820,7 +820,7 @@ export const FULL_CATALOG=Object.freeze([
     "id": "legacy-103",
     "name": "Water reminder",
     "category": "health",
-    "lifecycle": "stage4_source_candidate",
+    "lifecycle": "source_implemented_stage4",
     "stage": "4",
     "has_source": true
   },
@@ -836,7 +836,7 @@ export const FULL_CATALOG=Object.freeze([
     "id": "legacy-105",
     "name": "Habit tracker",
     "category": "health",
-    "lifecycle": "stage4_source_candidate",
+    "lifecycle": "source_implemented_stage4",
     "stage": "4",
     "has_source": true
   }
