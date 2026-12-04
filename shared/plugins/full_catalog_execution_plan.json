@@ -4,17 +4,8 @@
   "generated_from": "105 legacy names; actual readiness is not implied by listing",
   "all_claimed": 105,
   "distinct_delivery_units": 102,
-  "existing_source_count": 16,
-  "stage4_candidates": [
-    "legacy-044",
-    "legacy-085",
-    "legacy-091",
-    "legacy-092",
-    "legacy-096",
-    "legacy-100",
-    "legacy-103",
-    "legacy-105"
-  ],
+  "existing_source_count": 24,
+  "stage4_candidates": [],
   "summary": {
     "server_restricted": 4,
     "placeholders": 2,
@@ -1283,7 +1274,7 @@
       "canonical_id": "legacy-044",
       "counts_distinct": true,
       "stage": "4",
-      "lifecycle": "stage4_source_candidate",
+      "lifecycle": "source_implemented_stage4",
       "required_evidence": [
         "source_test",
         "desktop_build",
@@ -1294,10 +1285,10 @@
       ],
       "approval_status": "pending",
       "source_platforms": {
-        "web": "not_integrated",
-        "desktop": "not_integrated",
-        "android": "not_integrated",
-        "ios": "not_integrated"
+        "web": "source_implemented_builtin_webview",
+        "desktop": "source_implemented_builtin_webview",
+        "android": "source_implemented_flutter",
+        "ios": "source_implemented_flutter"
       },
       "needs_explicit_user_grant": true,
       "requires_physical_device_qa": [
@@ -2472,7 +2463,7 @@
       "canonical_id": "legacy-085",
       "counts_distinct": true,
       "stage": "4",
-      "lifecycle": "stage4_source_candidate",
+      "lifecycle": "source_implemented_stage4",
       "required_evidence": [
         "source_test",
         "desktop_build",
@@ -2483,10 +2474,10 @@
       ],
       "approval_status": "pending",
       "source_platforms": {
-        "web": "not_integrated",
-        "desktop": "not_integrated",
-        "android": "not_integrated",
-        "ios": "not_integrated"
+        "web": "source_implemented_builtin_webview",
+        "desktop": "source_implemented_builtin_webview",
+        "android": "source_implemented_flutter",
+        "ios": "source_implemented_flutter"
       },
       "needs_explicit_user_grant": true,
       "requires_physical_device_qa": [
@@ -2646,7 +2637,7 @@
       "canonical_id": "legacy-091",
       "counts_distinct": true,
       "stage": "4",
-      "lifecycle": "stage4_source_candidate",
+      "lifecycle": "source_implemented_stage4",
       "required_evidence": [
         "source_test",
         "desktop_build",
@@ -2657,10 +2648,10 @@
       ],
       "approval_status": "pending",
       "source_platforms": {
-        "web": "not_integrated",
-        "desktop": "not_integrated",
-        "android": "not_integrated",
-        "ios": "not_integrated"
+        "web": "source_implemented_builtin_webview",
+        "desktop": "source_implemented_builtin_webview",
+        "android": "source_implemented_flutter",
+        "ios": "source_implemented_flutter"
       },
       "needs_explicit_user_grant": true,
       "requires_physical_device_qa": [
@@ -2675,7 +2666,7 @@
       "canonical_id": "legacy-092",
       "counts_distinct": true,
       "stage": "4",
-      "lifecycle": "stage4_source_candidate",
+      "lifecycle": "source_implemented_stage4",
       "required_evidence": [
         "source_test",
         "desktop_build",
@@ -2686,10 +2677,10 @@
       ],
       "approval_status": "pending",
       "source_platforms": {
-        "web": "not_integrated",
-        "desktop": "not_integrated",
-        "android": "not_integrated",
-        "ios": "not_integrated"
+        "web": "source_implemented_builtin_webview",
+        "desktop": "source_implemented_builtin_webview",
+        "android": "source_implemented_flutter",
+        "ios": "source_implemented_flutter"
       },
       "needs_explicit_user_grant": true,
       "requires_physical_device_qa": [
@@ -2791,7 +2782,7 @@
       "canonical_id": "legacy-096",
       "counts_distinct": true,
       "stage": "4",
-      "lifecycle": "stage4_source_candidate",
+      "lifecycle": "source_implemented_stage4",
       "required_evidence": [
         "source_test",
         "desktop_build",
@@ -2802,10 +2793,10 @@
       ],
       "approval_status": "pending",
       "source_platforms": {
-        "web": "not_integrated",
-        "desktop": "not_integrated",
-        "android": "not_integrated",
-        "ios": "not_integrated"
+        "web": "source_implemented_builtin_webview",
+        "desktop": "source_implemented_builtin_webview",
+        "android": "source_implemented_flutter",
+        "ios": "source_implemented_flutter"
       },
       "needs_explicit_user_grant": true,
       "requires_physical_device_qa": [
@@ -2907,7 +2898,7 @@
       "canonical_id": "legacy-100",
       "counts_distinct": true,
       "stage": "4",
-      "lifecycle": "stage4_source_candidate",
+      "lifecycle": "source_implemented_stage4",
       "required_evidence": [
         "source_test",
         "desktop_build",
@@ -2918,10 +2909,10 @@
       ],
       "approval_status": "pending",
       "source_platforms": {
-        "web": "not_integrated",
-        "desktop": "not_integrated",
-        "android": "not_integrated",
-        "ios": "not_integrated"
+        "web": "source_implemented_builtin_webview",
+        "desktop": "source_implemented_builtin_webview",
+        "android": "source_implemented_flutter",
+        "ios": "source_implemented_flutter"
       },
       "needs_explicit_user_grant": true,
       "requires_physical_device_qa": [
@@ -2994,7 +2985,7 @@
       "canonical_id": "legacy-103",
       "counts_distinct": true,
       "stage": "4",
-      "lifecycle": "stage4_source_candidate",
+      "lifecycle": "source_implemented_stage4",
       "required_evidence": [
         "source_test",
         "desktop_build",
@@ -3005,10 +2996,10 @@
       ],
       "approval_status": "pending",
       "source_platforms": {
-        "web": "not_integrated",
-        "desktop": "not_integrated",
-        "android": "not_integrated",
-        "ios": "not_integrated"
+        "web": "source_implemented_builtin_webview",
+        "desktop": "source_implemented_builtin_webview",
+        "android": "source_implemented_flutter",
+        "ios": "source_implemented_flutter"
       },
       "needs_explicit_user_grant": true,
       "requires_physical_device_qa": [
@@ -3052,7 +3043,7 @@
       "canonical_id": "legacy-105",
       "counts_distinct": true,
       "stage": "4",
-      "lifecycle": "stage4_source_candidate",
+      "lifecycle": "source_implemented_stage4",
       "required_evidence": [
         "source_test",
         "desktop_build",
@@ -3063,10 +3054,10 @@
       ],
       "approval_status": "pending",
       "source_platforms": {
-        "web": "not_integrated",
-        "desktop": "not_integrated",
-        "android": "not_integrated",
-        "ios": "not_integrated"
+        "web": "source_implemented_builtin_webview",
+        "desktop": "source_implemented_builtin_webview",
+        "android": "source_implemented_flutter",
+        "ios": "source_implemented_flutter"
       },
       "needs_explicit_user_grant": true,
       "requires_physical_device_qa": [
@@ -3074,5 +3065,6 @@
         "ios"
       ]
     }
-  ]
+  ],
+  "stage4_source_count": 8
 }
