@@ -118,6 +118,9 @@ class Stage4Tools {
   if(_expenses.length>=64)throw StateError('Expense limit');
   final cents=moneyToCents(amount);
   if(cents==0)throw const FormatException('Zero expense');
+  if(_expenses.fold<int>(0,(sum,item)=>sum+item.cents)+cents>10000000000){
+   throw const FormatException('Total expense limit');
+  }
   final title=limitedText(name,80);
   _expenses.add(LocalExpense(++counter,title,cents));
  }
