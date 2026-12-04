@@ -110,7 +110,7 @@ class Stage4Tools {
   if(cents.abs()>10000000000)throw const FormatException('Amount out of bounds');
   final sign=cents<0?'-':'';
   final value=cents.abs();
-  return sign+(value ~/ 100).toString()+'.'+(value%100).toString().padLeft(2,'0');
+  return '$sign${value ~/ 100}.${(value%100).toString().padLeft(2,'0')}';
  }
  void setBudget(String input){require('legacy-091');budgetCents=moneyToCents(input);}
  void addExpense(String name,String amount){
