@@ -170,10 +170,4 @@ Built with ❤️ for the dyrakDGram community.
 
 ---
 
-## 📄 License
-
-This plugin is part of the dyrakDGram project and follows its licensing terms.
-
----
-
 **🎵 Ready for production deployment!**

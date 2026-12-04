@@ -51,4 +51,4 @@
 
 Сорс и граници: `docs/SIGNED_WASM_MOBILE.md`, `docs/SIGNED_WASM_WEBVIEW.md`, `docs/SIGNED_WASM_PLUGINS.md`, `docs/PLUGIN_INTEGRATION.md`, `docs/MOBILE_RELEASE.md`, `docs/BROWSER_APP.md`, `docs/SECURITY_MODEL.md`, `docs/DEVICE_QA_RELEASE_GATE.md`.
 
-**Лиценз:** MIT за собствен код; трети библиотеки имат собствени лицензи. Независим проект, не е официален Telegram клиент.
+**Бележка:** Това е исторически release документ. Настоящият клон на проекта не декларира общ лиценз. Третите библиотеки запазват собствените си лицензи. Независим проект, не е официален Telegram клиент.

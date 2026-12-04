@@ -4,7 +4,7 @@ Source reviewed: https://github.com/morethanwords/tweb (Telegram Web K), default
 
 ## License boundary (mandatory)
 
-Upstream **tweb is GPL-3.0-only**, while dyrakDGram's own source is **MIT**. Do **not** copy, translate, or adapt tweb source, CSS, templates, icons, bundler output or other protectable assets into the MIT project. This PR implements original code using only general interaction requirements and the existing dyrakDGram DOM. GPL-based embedding/forking needs a separately reviewed licensing and distribution decision, with corresponding source obligations. This note is not legal advice.
+Upstream **tweb is GPL-3.0-only**; dyrakDGram currently has no repository-wide public license declaration. Do **not** copy, translate, or adapt tweb source, CSS, templates, icons, bundler output or other protectable assets into this project without reviewing GPL obligations and obtaining any permissions necessary. This PR implements original code using only general interaction requirements and the existing dyrakDGram DOM. GPL-based embedding/forking needs a separately reviewed licensing and distribution decision, with corresponding source obligations. This note is not legal advice.
 
 ## Systems are different
 

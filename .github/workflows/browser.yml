@@ -56,6 +56,8 @@ jobs:
         run: |
           node --check web/app/keyboard_navigation.js
           node --test tests/tweb_keyboard_navigation.test.mjs
+      - name: Verify repository license metadata is removed without touching external notices
+        run: python3 -m unittest discover -s tests -p "test_repository_unlicensed.py"
       - name: Verify Bulgarian, English and Russian translations and browser safety
         run: |
           python3 scripts/generate_i18n.py --check

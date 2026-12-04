@@ -1,7 +1,7 @@
 # Ghost Mode, encrypted text archive, Stories and Presence
 
 **Status (2026-11-29): source implementation, not a certified privacy product.**
-Original MIT code for Windows/macOS/Linux (Tauri), TDWeb browser and
+Original project code for Windows/macOS/Linux (Tauri), TDWeb browser and
 Flutter Android/iOS. No GPL source has been copied from AyuGram/exDesktop.
 
 ## Real Ghost controls
