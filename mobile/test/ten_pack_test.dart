@@ -111,7 +111,9 @@ void main(){
   }
   expect(td.sent.where((x)=>x['@type']=='sendMessage'),isEmpty);
   await tester.pumpWidget(const SizedBox());
-  await app.shutdown();
+  // Stream cancellation uses a real async completion. Avoid fake-async deadlock.
+  await tester.runAsync(() async => app.shutdown().timeout(
+    const Duration(seconds: 10)));
   app.dispose();
  });
 }
