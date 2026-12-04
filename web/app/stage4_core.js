@@ -120,6 +120,8 @@ export class Stage4Session{
   if(this.expenses.length>=64)throw new Error("Expense limit");
   const cents=moneyToCents(amount);
   if(cents===0)throw new Error("Zero expense");
+  if(this.expenses.reduce((total,row)=>total+row.cents,0)+cents>MAX_CENTS)
+    throw new Error("Total expense limit");
   const item=Object.freeze({id:++this.counter,name:checkText(name,80),cents});
   this.expenses.push(item);
   return item;
