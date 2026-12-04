@@ -93,7 +93,7 @@ to the browser document path.
 
 ## Security and capability boundaries
 
-- TDWeb npm package `tdweb@1.8.0` is MIT-licensed and old. This first-party frontend is original MIT code. **Review this dependency and its bundled WASM before public production use.** No AyuGram/exDesktop GPL code was copied.
+- TDWeb npm package `tdweb@1.8.0` is MIT-licensed and old. This first-party frontend uses original project code. **Review this dependency and its bundled WASM before public production use.** No AyuGram/exDesktop GPL code was copied.
 - This version constructs TDWeb with `useDatabase:false` for a non-persistent TDLib chat database. TDWeb's own browser file caches/IndexedDB behavior and browser profile privacy still require audit. The **desktop database passphrase is not used or sent** in web mode. Do not assume the browser provides the desktop app's Argon2/OS key protection.
 - Never log in on a shared or untrusted browser. Use browser site-data clearing or Telegram's official active sessions to revoke access if needed.
 - Browser mode supports phone/code/2FA/email/registration methods supported by the TDWeb package, basic chat lists and text messaging, editing, deletion, reactions, loaded-chat search, and one-time scheduling *subject to live TDWeb and Telegram capabilities*. The UI is not considered end-to-end tested.
