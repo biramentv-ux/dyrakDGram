@@ -44,6 +44,8 @@ jobs:
           node --check web/app/ten_pack_ui.js
           node --check web/app/stage4_core.js
           node --check web/app/stage4_ui.js
+          node --check web/app/stage5_files_core.js
+          node --check web/app/stage5_files_ui.js
           node --check web/app/full_catalog_registry.js
           node --check web/app/full_catalog_ui.js
           node --check web/app/browser_bootstrap.js
@@ -77,7 +79,7 @@ jobs:
         run: node --test tests/recovery_core.test.mjs tests/recovery_ui.test.mjs
       - name: Test stage-one built-in legacy plugins and privacy-gated controls
         run: |
-          node --test tests/builtin_plugins_stage1.test.mjs tests/builtin_plugins_ui.test.mjs tests/builtin_calculator_stage2.test.mjs tests/ten_pack_core.test.mjs tests/stage4_legacy_catalog.test.mjs
+          node --test tests/builtin_plugins_stage1.test.mjs tests/builtin_plugins_ui.test.mjs tests/builtin_calculator_stage2.test.mjs tests/ten_pack_core.test.mjs tests/stage4_legacy_catalog.test.mjs tests/stage5_files_media.test.mjs
           python3 -m unittest discover -s tests -p "test_plugin_catalog.py"
           python3 -m unittest discover -s tests -p "test_plugin_scope.py"
       - name: Test official Spotify share-link handling without credentials or downloads
@@ -118,6 +120,8 @@ jobs:
           test -s web/browser-dist/ten_pack_ui.js
           test -s web/browser-dist/stage4_core.js
           test -s web/browser-dist/stage4_ui.js
+          test -s web/browser-dist/stage5_files_core.js
+          test -s web/browser-dist/stage5_files_ui.js
           test -s web/browser-dist/full_catalog_registry.js
           test -s web/browser-dist/full_catalog_ui.js
           find web/browser-dist -maxdepth 1 -name '*.wasm' -size +0c | grep -q .
