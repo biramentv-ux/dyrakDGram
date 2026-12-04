@@ -45,4 +45,4 @@
 
 Проект и документация: [GitHub Actions](https://github.com/biramentv-ux/dyrakDGram/actions), [six-client gate](SIX_CLIENT_CANDIDATE.md), [production gate](PRODUCTION_RELEASE_VERIFICATION.md), [контролирани тестове](CONTROLLED_E2E.md).
 
-Независим MIT проект, неофициален Telegram клиент. Лицензите на използваните зависимости са отделни.
+Независим проект, неофициален Telegram клиент. Настоящият клон не декларира общ лиценз; исторически разпространените версии и външните зависимости запазват приложимите за тях условия.
