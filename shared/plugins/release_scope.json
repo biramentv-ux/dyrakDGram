@@ -748,13 +748,12 @@
       "counts_as_distinct_delivery": true,
       "decision": "candidate",
       "approval_status": "pending",
-      "implementation_status": "not_implemented",
+      "implementation_status": "source_implemented_webview_only",
       "supported_platforms": [
+        "web",
         "windows",
         "macos",
-        "linux",
-        "android",
-        "ios"
+        "linux"
       ],
       "required_evidence": [
         "source_test",
@@ -764,7 +763,7 @@
         "security_review",
         "signed_release"
       ],
-      "rationale": "Requires a concrete product brief, implementation, independent security review and physical cross-platform QA."
+      "rationale": "Stage 5A: browser/Tauri WebView only; explicit local file picker, in-memory metadata, bounded audio/video playback or image conversion. No Telegram sending, server uploads, persistent disk access or real-device acceptance. Android/iOS not yet implemented."
     },
     {
       "legacy_number": 29,
@@ -1369,13 +1368,12 @@
       "counts_as_distinct_delivery": true,
       "decision": "candidate",
       "approval_status": "pending",
-      "implementation_status": "not_implemented",
+      "implementation_status": "source_implemented_webview_only",
       "supported_platforms": [
+        "web",
         "windows",
         "macos",
-        "linux",
-        "android",
-        "ios"
+        "linux"
       ],
       "required_evidence": [
         "source_test",
@@ -1385,7 +1383,7 @@
         "security_review",
         "signed_release"
       ],
-      "rationale": "Requires a concrete product brief, implementation, independent security review and physical cross-platform QA."
+      "rationale": "Stage 5A: browser/Tauri WebView only; explicit local file picker, in-memory metadata, bounded audio/video playback or image conversion. No Telegram sending, server uploads, persistent disk access or real-device acceptance. Android/iOS not yet implemented."
     },
     {
       "legacy_number": 52,
@@ -1396,13 +1394,12 @@
       "counts_as_distinct_delivery": true,
       "decision": "candidate",
       "approval_status": "pending",
-      "implementation_status": "not_implemented",
+      "implementation_status": "source_implemented_webview_only",
       "supported_platforms": [
+        "web",
         "windows",
         "macos",
-        "linux",
-        "android",
-        "ios"
+        "linux"
       ],
       "required_evidence": [
         "source_test",
@@ -1412,7 +1409,7 @@
         "security_review",
         "signed_release"
       ],
-      "rationale": "Requires a concrete product brief, implementation, independent security review and physical cross-platform QA."
+      "rationale": "Stage 5A: browser/Tauri WebView only; explicit local file picker, in-memory metadata, bounded audio/video playback or image conversion. No Telegram sending, server uploads, persistent disk access or real-device acceptance. Android/iOS not yet implemented."
     },
     {
       "legacy_number": 53,
@@ -1585,13 +1582,12 @@
       "counts_as_distinct_delivery": true,
       "decision": "candidate",
       "approval_status": "pending",
-      "implementation_status": "not_implemented",
+      "implementation_status": "source_implemented_webview_only",
       "supported_platforms": [
+        "web",
         "windows",
         "macos",
-        "linux",
-        "android",
-        "ios"
+        "linux"
       ],
       "required_evidence": [
         "source_test",
@@ -1601,7 +1597,7 @@
         "security_review",
         "signed_release"
       ],
-      "rationale": "Requires a concrete product brief, implementation, independent security review and physical cross-platform QA."
+      "rationale": "Stage 5A: browser/Tauri WebView only; explicit local file picker, in-memory metadata, bounded audio/video playback or image conversion. No Telegram sending, server uploads, persistent disk access or real-device acceptance. Android/iOS not yet implemented."
     },
     {
       "legacy_number": 60,
@@ -1612,13 +1608,12 @@
       "counts_as_distinct_delivery": true,
       "decision": "candidate",
       "approval_status": "pending",
-      "implementation_status": "not_implemented",
+      "implementation_status": "source_implemented_webview_only",
       "supported_platforms": [
+        "web",
         "windows",
         "macos",
-        "linux",
-        "android",
-        "ios"
+        "linux"
       ],
       "required_evidence": [
         "source_test",
@@ -1628,7 +1623,7 @@
         "security_review",
         "signed_release"
       ],
-      "rationale": "Requires a concrete product brief, implementation, independent security review and physical cross-platform QA."
+      "rationale": "Stage 5A: browser/Tauri WebView only; explicit local file picker, in-memory metadata, bounded audio/video playback or image conversion. No Telegram sending, server uploads, persistent disk access or real-device acceptance. Android/iOS not yet implemented."
     },
     {
       "legacy_number": 61,

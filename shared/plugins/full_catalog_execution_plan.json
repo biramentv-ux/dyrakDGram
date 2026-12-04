@@ -4,12 +4,12 @@
   "generated_from": "105 legacy names; actual readiness is not implied by listing",
   "all_claimed": 105,
   "distinct_delivery_units": 102,
-  "existing_source_count": 24,
+  "existing_source_count": 29,
   "stage4_candidates": [],
   "summary": {
     "server_restricted": 4,
     "placeholders": 2,
-    "still_pending": 75
+    "still_pending": 70
   },
   "can_install_all": false,
   "enable_by_default": false,
@@ -807,8 +807,8 @@
       "category": "utilities",
       "canonical_id": "legacy-028",
       "counts_distinct": true,
-      "stage": "5",
-      "lifecycle": "planned_requires_individual_implementation",
+      "stage": "5A",
+      "lifecycle": "source_implemented_stage5_webview",
       "required_evidence": [
         "source_test",
         "desktop_build",
@@ -819,8 +819,8 @@
       ],
       "approval_status": "pending",
       "source_platforms": {
-        "web": "not_integrated",
-        "desktop": "not_integrated",
+        "web": "source_implemented_builtin_webview",
+        "desktop": "source_implemented_builtin_webview",
         "android": "not_integrated",
         "ios": "not_integrated"
       },
@@ -828,7 +828,8 @@
       "requires_physical_device_qa": [
         "android",
         "ios"
-      ]
+      ],
+      "note": "Stage 5A: browser/Tauri WebView only; explicit local file picker, in-memory metadata, bounded audio/video playback or image conversion. No Telegram sending, server uploads, persistent disk access or real-device acceptance. Android/iOS not yet implemented."
     },
     {
       "id": "legacy-029",
@@ -1476,8 +1477,8 @@
       "category": "multimedia",
       "canonical_id": "legacy-051",
       "counts_distinct": true,
-      "stage": "5",
-      "lifecycle": "planned_requires_individual_implementation",
+      "stage": "5A",
+      "lifecycle": "source_implemented_stage5_webview",
       "required_evidence": [
         "source_test",
         "desktop_build",
@@ -1488,8 +1489,8 @@
       ],
       "approval_status": "pending",
       "source_platforms": {
-        "web": "not_integrated",
-        "desktop": "not_integrated",
+        "web": "source_implemented_builtin_webview",
+        "desktop": "source_implemented_builtin_webview",
         "android": "not_integrated",
         "ios": "not_integrated"
       },
@@ -1497,7 +1498,8 @@
       "requires_physical_device_qa": [
         "android",
         "ios"
-      ]
+      ],
+      "note": "Stage 5A: browser/Tauri WebView only; explicit local file picker, in-memory metadata, bounded audio/video playback or image conversion. No Telegram sending, server uploads, persistent disk access or real-device acceptance. Android/iOS not yet implemented."
     },
     {
       "id": "legacy-052",
@@ -1505,8 +1507,8 @@
       "category": "multimedia",
       "canonical_id": "legacy-052",
       "counts_distinct": true,
-      "stage": "5",
-      "lifecycle": "planned_requires_individual_implementation",
+      "stage": "5A",
+      "lifecycle": "source_implemented_stage5_webview",
       "required_evidence": [
         "source_test",
         "desktop_build",
@@ -1517,8 +1519,8 @@
       ],
       "approval_status": "pending",
       "source_platforms": {
-        "web": "not_integrated",
-        "desktop": "not_integrated",
+        "web": "source_implemented_builtin_webview",
+        "desktop": "source_implemented_builtin_webview",
         "android": "not_integrated",
         "ios": "not_integrated"
       },
@@ -1526,7 +1528,8 @@
       "requires_physical_device_qa": [
         "android",
         "ios"
-      ]
+      ],
+      "note": "Stage 5A: browser/Tauri WebView only; explicit local file picker, in-memory metadata, bounded audio/video playback or image conversion. No Telegram sending, server uploads, persistent disk access or real-device acceptance. Android/iOS not yet implemented."
     },
     {
       "id": "legacy-053",
@@ -1708,8 +1711,8 @@
       "category": "multimedia",
       "canonical_id": "legacy-059",
       "counts_distinct": true,
-      "stage": "5",
-      "lifecycle": "planned_requires_individual_implementation",
+      "stage": "5A",
+      "lifecycle": "source_implemented_stage5_webview",
       "required_evidence": [
         "source_test",
         "desktop_build",
@@ -1720,8 +1723,8 @@
       ],
       "approval_status": "pending",
       "source_platforms": {
-        "web": "not_integrated",
-        "desktop": "not_integrated",
+        "web": "source_implemented_builtin_webview",
+        "desktop": "source_implemented_builtin_webview",
         "android": "not_integrated",
         "ios": "not_integrated"
       },
@@ -1729,7 +1732,8 @@
       "requires_physical_device_qa": [
         "android",
         "ios"
-      ]
+      ],
+      "note": "Stage 5A: browser/Tauri WebView only; explicit local file picker, in-memory metadata, bounded audio/video playback or image conversion. No Telegram sending, server uploads, persistent disk access or real-device acceptance. Android/iOS not yet implemented."
     },
     {
       "id": "legacy-060",
@@ -1737,8 +1741,8 @@
       "category": "multimedia",
       "canonical_id": "legacy-060",
       "counts_distinct": true,
-      "stage": "5",
-      "lifecycle": "planned_requires_individual_implementation",
+      "stage": "5A",
+      "lifecycle": "source_implemented_stage5_webview",
       "required_evidence": [
         "source_test",
         "desktop_build",
@@ -1749,8 +1753,8 @@
       ],
       "approval_status": "pending",
       "source_platforms": {
-        "web": "not_integrated",
-        "desktop": "not_integrated",
+        "web": "source_implemented_builtin_webview",
+        "desktop": "source_implemented_builtin_webview",
         "android": "not_integrated",
         "ios": "not_integrated"
       },
@@ -1758,7 +1762,8 @@
       "requires_physical_device_qa": [
         "android",
         "ios"
-      ]
+      ],
+      "note": "Stage 5A: browser/Tauri WebView only; explicit local file picker, in-memory metadata, bounded audio/video playback or image conversion. No Telegram sending, server uploads, persistent disk access or real-device acceptance. Android/iOS not yet implemented."
     },
     {
       "id": "legacy-061",
@@ -3066,5 +3071,6 @@
       ]
     }
   ],
-  "stage4_source_count": 8
+  "stage4_source_count": 8,
+  "stage5_webview_source_count": 5
 }
