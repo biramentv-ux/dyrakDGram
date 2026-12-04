@@ -323,3 +323,25 @@ body:has(.browser-notice) main{height:calc(100dvh - 140px)}
 .full-catalog-entry button{font-size:12px;padding:5px 8px}
 @media(max-width:600px){.stage4-panel,.full-catalog-panel{margin:6px;max-height:38dvh}
  .stage4-body{grid-template-columns:1fr}}
+
+
+/* Browser and desktop WebView file/media workbench; never overlays chat composer. */
+.stage5-panel{margin:8px 12px;border:1px solid #477b92;border-radius:10px;
+ background:#102a40;color:#eff8ff;padding:10px;overflow:auto;max-height:46dvh;flex-shrink:0}
+.stage5-panel summary{font-weight:700;cursor:pointer}
+.stage5-panel p{font-size:12px;color:#c0d8eb}
+.stage5-grants{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:7px;margin:9px 0}
+.stage5-grants label{display:flex;align-items:center;gap:7px;padding:5px;border:1px solid #345975;border-radius:6px;font-size:12px}
+.stage5-grants input{width:auto;margin:0}
+.stage5-panel > div > label{display:block;font-size:12px;margin:9px 0}
+.stage5-panel input[type="file"],.stage5-panel select{display:block;max-width:100%;
+ padding:7px;margin-top:4px;color:#eff8ff;background:#183c59;border:1px solid #799ab0;border-radius:6px}
+.stage5-record{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:6px 0;
+ padding:8px;border:1px solid #345975;border-radius:7px;overflow-wrap:anywhere}
+.stage5-record strong{flex:1;min-width:120px;font-size:12px}
+.stage5-record small{color:#c0d8eb}
+.stage5-record button{font-size:12px;padding:6px 8px}
+.stage5-player{width:100%}
+.stage5-player audio,.stage5-player video{max-width:100%;width:100%;max-height:260px}
+@media(max-width:600px){.stage5-panel{margin:6px;max-height:38dvh}
+ .stage5-grants{grid-template-columns:1fr}}
