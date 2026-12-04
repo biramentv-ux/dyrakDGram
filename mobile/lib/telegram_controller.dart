@@ -17,6 +17,7 @@ import 'encrypted_ghost_vault.dart';
 import 'signed_wasm_plugins.dart';
 import 'builtin_plugins.dart';
 import 'ten_pack.dart';
+import 'stage4_tools.dart';
 
 abstract class DatabaseKeyStore {
   Future<String?> read(String key);
@@ -63,6 +64,12 @@ class TelegramController extends ChangeNotifier {
   final TdTransport transport;
   final BuiltinPlugins builtins = BuiltinPlugins();
   final TenPackStore tenPack = TenPackStore();
+  final Stage4Tools stage4Tools = Stage4Tools();
+  void setStage4Enabled(String chatId,String id,bool enabled) {
+    if(!builtinAllowed(chatId))throw StateError('Chat not authorized');
+    stage4Tools.setEnabled(id,enabled);
+    notifyListeners();
+  }
   final ValueNotifier<int> tenPackThemeEpoch = ValueNotifier<int>(0);
   void refreshTenPackTheme() {
     tenPackThemeEpoch.value++;
@@ -269,6 +276,7 @@ class TelegramController extends ChangeNotifier {
       clearGlobalSearch();
       builtins.reset();
       tenPack.reset();
+      stage4Tools.reset();
       tenPackThemeEpoch.value++;
     }
     notifyListeners();
@@ -382,6 +390,7 @@ class TelegramController extends ChangeNotifier {
     signedWasm.reset();
     builtins.reset();
     tenPack.reset();
+      stage4Tools.reset();
     tenPackThemeEpoch.value++;
     _pluginAccount = null;
     _pluginRoot = base;
@@ -531,6 +540,7 @@ class TelegramController extends ChangeNotifier {
     searchResults.clear();
     activeChatId = id;
     tenPack.reset();
+      stage4Tools.reset();
     tenPackThemeEpoch.value++;
     activeThreadId = 0;
     forumTopics.clear();
@@ -1019,6 +1029,7 @@ class TelegramController extends ChangeNotifier {
     signedWasm.reset();
     builtins.reset();
     tenPack.reset();
+      stage4Tools.reset();
     tenPackThemeEpoch.value++;
     encryptedVault.lock();
     ghostAccountId = null;
@@ -1128,6 +1139,7 @@ class TelegramController extends ChangeNotifier {
           signedWasm.reset();
           builtins.reset();
           tenPack.reset();
+      stage4Tools.reset();
           tenPackThemeEpoch.value++;
           activeChatId = null;
           pendingReplyMessageId = null;
@@ -1144,6 +1156,7 @@ class TelegramController extends ChangeNotifier {
             signedWasm.reset();
             builtins.reset();
             tenPack.reset();
+      stage4Tools.reset();
             tenPackThemeEpoch.value++;
             _pluginAccount = null;
             transport.send({
@@ -1417,6 +1430,7 @@ class TelegramController extends ChangeNotifier {
     signedWasm.reset();
     builtins.reset();
     tenPack.reset();
+      stage4Tools.reset();
     tenPackThemeEpoch.value++;
     await _subscription?.cancel();
     await transport.stop();
