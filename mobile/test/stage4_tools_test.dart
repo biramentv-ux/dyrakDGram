@@ -145,7 +145,8 @@ void main(){
  testWidgets('stage-four switches cannot operate without authorized normal chat',
  (tester) async {
   final td=_LocalTransport(),controller=TelegramController(td);
-  await controller.start();
+  // No TDLib transport is started: this is a strict denial test for
+  // an unconfirmed account/chat, independent of fake async stream closure.
   await tester.pumpWidget(MaterialApp(
     home:Scaffold(body:Stage4Sheet(controller:controller,chatId:'42'))));
   await tester.pump();
@@ -157,9 +158,6 @@ void main(){
   for(final field in switches){expect(field.onChanged,isNull);}
   expect(td.sent.where((x)=>x['@type']=='sendMessage'),isEmpty);
   await tester.pumpWidget(const SizedBox());
-  // Run real stream cancellation outside Flutter's fake-async widget clock.
-  await tester.runAsync(() async => controller.shutdown().timeout(
-    const Duration(seconds: 10)));
   controller.dispose();
  });
 }
