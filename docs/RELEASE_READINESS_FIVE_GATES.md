@@ -68,11 +68,16 @@ Baseline main at triage: `415dd00b3ba3df34931e1ff141c55bb0811c300d`.
    Include required exact-SHA native TDLib build/Simulator/emulator checks
    once their check names are stable. Do not make a check required if path
    filters can skip it; ensure all required workflows run for every PR.
-3. Restrict bypass permissions and test a deliberately failing PR.
-4. Save screenshots/API proof of enforced rules and the failed merge attempt.
-5. After merging, collect `push` workflow runs on the resulting 40-character
+3. The `mobile.yml` and `apple-preview.yml` checks now run on every PR and
+   `main` commit without `paths` filters; their regression test executes
+   in CodeQL's `cpp-scope` job. Require the exact check names shown in the
+   GitHub Actions UI, including both Flutter platform jobs. Simulator-only
+   builds are not proof of native TDLib login.
+4. Restrict bypass permissions and test a deliberately failing PR.
+5. Save screenshots/API proof of enforced rules and the failed merge attempt.
+6. After merging, collect `push` workflow runs on the resulting 40-character
    `main` SHA; PR-head green does not equal merge-SHA green.
-6. Confirm the gated six-client archive has that same SHA, manifests and
+7. Confirm the gated six-client archive has that same SHA, manifests and
    hashes; unsigned review bundles are NOT signable releases.
 
 ## P1: Physical iPhone and Android (#4, #30)
