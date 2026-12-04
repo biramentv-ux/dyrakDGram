@@ -157,7 +157,9 @@ void main(){
   for(final field in switches){expect(field.onChanged,isNull);}
   expect(td.sent.where((x)=>x['@type']=='sendMessage'),isEmpty);
   await tester.pumpWidget(const SizedBox());
-  await controller.shutdown();
+  // Run real stream cancellation outside Flutter's fake-async widget clock.
+  await tester.runAsync(() async => controller.shutdown().timeout(
+    const Duration(seconds: 10)));
   controller.dispose();
  });
 }
