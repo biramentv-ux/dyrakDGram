@@ -84,6 +84,7 @@ export function mountStage5(){
      check.addEventListener("change",()=>{
        if(!can())return;
        state.enable(id,check.checked);
+       if(!check.checked)generation++; // Invalidate any in-flight conversion on grant revocation.
        if(id==="legacy-028"&&!check.checked){generation++;bytes.clear();filter="all";}
        render();notice("done");
      });
