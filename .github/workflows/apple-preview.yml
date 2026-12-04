@@ -3,23 +3,11 @@ name: Apple developer previews (iOS Simulator + macOS)
 on:
   workflow_dispatch:
   push:
+    # Simulator packaging evidence must exist on each main SHA.
     branches: [main]
-    paths:
-      - "mobile/**"
-      - "src-tauri/**"
-      - "web/app/**"
-      - "scripts/apple_simulator_ci.py"
-      - "tests/test_apple_simulator_ci.py"
-      - ".github/workflows/apple-preview.yml"
   pull_request:
+    # Always run for required branch-protection checks, including CI/docs changes.
     branches: [main]
-    paths:
-      - "mobile/**"
-      - "src-tauri/**"
-      - "web/app/**"
-      - "scripts/apple_simulator_ci.py"
-      - "tests/test_apple_simulator_ci.py"
-      - ".github/workflows/apple-preview.yml"
 
 permissions:
   contents: read
