@@ -484,10 +484,14 @@
       "id": "legacy-044",
       "name": "Document editor",
       "category": "productivity",
-      "desktop": "not_integrated",
-      "android": "not_integrated",
-      "ios": "not_integrated",
-      "reason": "No verified implementation in all platforms"
+      "desktop": "source_implemented_builtin_webview",
+      "android": "source_implemented_flutter",
+      "ios": "source_implemented_flutter",
+      "reason": "Stage 4: opt-in, session-only, bounded first-party subfeature. Text editor is plain text; jokes and dictionary have small curated sets; budget and expenses are local; water reminder is foreground/in-page only; habits do not sync. Source tests only. No device acceptance, persistence or signed release.",
+      "web": "source_implemented_builtin_webview",
+      "stage": 4,
+      "implementation_module": "web/app/stage4_ui.js",
+      "mobile_module": "mobile/lib/stage4_sheet.dart"
     },
     {
       "legacy_number": 45,
@@ -898,10 +902,14 @@
       "id": "legacy-085",
       "name": "Joke generator",
       "category": "entertainment",
-      "desktop": "not_integrated",
-      "android": "not_integrated",
-      "ios": "not_integrated",
-      "reason": "No verified implementation in all platforms"
+      "desktop": "source_implemented_builtin_webview",
+      "android": "source_implemented_flutter",
+      "ios": "source_implemented_flutter",
+      "reason": "Stage 4: opt-in, session-only, bounded first-party subfeature. Text editor is plain text; jokes and dictionary have small curated sets; budget and expenses are local; water reminder is foreground/in-page only; habits do not sync. Source tests only. No device acceptance, persistence or signed release.",
+      "web": "source_implemented_builtin_webview",
+      "stage": 4,
+      "implementation_module": "web/app/stage4_ui.js",
+      "mobile_module": "mobile/lib/stage4_sheet.dart"
     },
     {
       "legacy_number": 86,
@@ -958,20 +966,28 @@
       "id": "legacy-091",
       "name": "Budget tracker",
       "category": "finance",
-      "desktop": "not_integrated",
-      "android": "not_integrated",
-      "ios": "not_integrated",
-      "reason": "No verified implementation in all platforms"
+      "desktop": "source_implemented_builtin_webview",
+      "android": "source_implemented_flutter",
+      "ios": "source_implemented_flutter",
+      "reason": "Stage 4: opt-in, session-only, bounded first-party subfeature. Text editor is plain text; jokes and dictionary have small curated sets; budget and expenses are local; water reminder is foreground/in-page only; habits do not sync. Source tests only. No device acceptance, persistence or signed release.",
+      "web": "source_implemented_builtin_webview",
+      "stage": 4,
+      "implementation_module": "web/app/stage4_ui.js",
+      "mobile_module": "mobile/lib/stage4_sheet.dart"
     },
     {
       "legacy_number": 92,
       "id": "legacy-092",
       "name": "Expense manager",
       "category": "finance",
-      "desktop": "not_integrated",
-      "android": "not_integrated",
-      "ios": "not_integrated",
-      "reason": "No verified implementation in all platforms"
+      "desktop": "source_implemented_builtin_webview",
+      "android": "source_implemented_flutter",
+      "ios": "source_implemented_flutter",
+      "reason": "Stage 4: opt-in, session-only, bounded first-party subfeature. Text editor is plain text; jokes and dictionary have small curated sets; budget and expenses are local; water reminder is foreground/in-page only; habits do not sync. Source tests only. No device acceptance, persistence or signed release.",
+      "web": "source_implemented_builtin_webview",
+      "stage": 4,
+      "implementation_module": "web/app/stage4_ui.js",
+      "mobile_module": "mobile/lib/stage4_sheet.dart"
     },
     {
       "legacy_number": 93,
@@ -1008,10 +1024,14 @@
       "id": "legacy-096",
       "name": "Language learner",
       "category": "education",
-      "desktop": "not_integrated",
-      "android": "not_integrated",
-      "ios": "not_integrated",
-      "reason": "No verified implementation in all platforms"
+      "desktop": "source_implemented_builtin_webview",
+      "android": "source_implemented_flutter",
+      "ios": "source_implemented_flutter",
+      "reason": "Stage 4: opt-in, session-only, bounded first-party subfeature. Text editor is plain text; jokes and dictionary have small curated sets; budget and expenses are local; water reminder is foreground/in-page only; habits do not sync. Source tests only. No device acceptance, persistence or signed release.",
+      "web": "source_implemented_builtin_webview",
+      "stage": 4,
+      "implementation_module": "web/app/stage4_ui.js",
+      "mobile_module": "mobile/lib/stage4_sheet.dart"
     },
     {
       "legacy_number": 97,
@@ -1060,10 +1080,14 @@
       "id": "legacy-100",
       "name": "Dictionary",
       "category": "education",
-      "desktop": "not_integrated",
-      "android": "not_integrated",
-      "ios": "not_integrated",
-      "reason": "No verified implementation in all platforms"
+      "desktop": "source_implemented_builtin_webview",
+      "android": "source_implemented_flutter",
+      "ios": "source_implemented_flutter",
+      "reason": "Stage 4: opt-in, session-only, bounded first-party subfeature. Text editor is plain text; jokes and dictionary have small curated sets; budget and expenses are local; water reminder is foreground/in-page only; habits do not sync. Source tests only. No device acceptance, persistence or signed release.",
+      "web": "source_implemented_builtin_webview",
+      "stage": 4,
+      "implementation_module": "web/app/stage4_ui.js",
+      "mobile_module": "mobile/lib/stage4_sheet.dart"
     },
     {
       "legacy_number": 101,
@@ -1090,10 +1114,14 @@
       "id": "legacy-103",
       "name": "Water reminder",
       "category": "health",
-      "desktop": "not_integrated",
-      "android": "not_integrated",
-      "ios": "not_integrated",
-      "reason": "No verified implementation in all platforms"
+      "desktop": "source_implemented_builtin_webview",
+      "android": "source_implemented_flutter",
+      "ios": "source_implemented_flutter",
+      "reason": "Stage 4: opt-in, session-only, bounded first-party subfeature. Text editor is plain text; jokes and dictionary have small curated sets; budget and expenses are local; water reminder is foreground/in-page only; habits do not sync. Source tests only. No device acceptance, persistence or signed release.",
+      "web": "source_implemented_builtin_webview",
+      "stage": 4,
+      "implementation_module": "web/app/stage4_ui.js",
+      "mobile_module": "mobile/lib/stage4_sheet.dart"
     },
     {
       "legacy_number": 104,
@@ -1110,17 +1138,23 @@
       "id": "legacy-105",
       "name": "Habit tracker",
       "category": "health",
-      "desktop": "not_integrated",
-      "android": "not_integrated",
-      "ios": "not_integrated",
-      "reason": "No verified implementation in all platforms"
+      "desktop": "source_implemented_builtin_webview",
+      "android": "source_implemented_flutter",
+      "ios": "source_implemented_flutter",
+      "reason": "Stage 4: opt-in, session-only, bounded first-party subfeature. Text editor is plain text; jokes and dictionary have small curated sets; budget and expenses are local; water reminder is foreground/in-page only; habits do not sync. Source tests only. No device acceptance, persistence or signed release.",
+      "web": "source_implemented_builtin_webview",
+      "stage": 4,
+      "implementation_module": "web/app/stage4_ui.js",
+      "mobile_module": "mobile/lib/stage4_sheet.dart"
     }
   ],
-  "total_source_integrated_all_platforms": 16,
+  "total_source_integrated_all_platforms": 24,
   "stage1_source_implemented_browser_webview": 4,
   "stage2_source_implemented_flutter": 5,
   "stage2_new_browser_webview": 1,
   "stage3_selected_pack_size": 10,
   "stage3_source_implemented_browser_webview": 10,
-  "stage3_source_implemented_flutter": 10
+  "stage3_source_implemented_flutter": 10,
+  "stage4_source_implemented_browser_webview": 8,
+  "stage4_source_implemented_flutter": 8
 }
