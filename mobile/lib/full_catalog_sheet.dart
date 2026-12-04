@@ -60,7 +60,7 @@ class _FullCatalogSheetState extends State<FullCatalogSheet> {
        final row=rows[index];
        final label=FullCatalogRegistry.restricted(row)?'blocked':
          row.hasSource?'implemented':'pending';
-       return ListTile(key:Key('full-catalog-item-'+row.id),
+       return ListTile(key:Key('full-catalog-item-${row.id}'),
         dense:true,title:Text([row.id,row.name].join(' · ')),
         subtitle:Text([row.category,_t(label)].join(' · ')));
       })),
